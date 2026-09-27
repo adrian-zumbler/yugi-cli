@@ -1,0 +1,135 @@
+# Feature: bootstrap-typescript-cli
+
+Locator: `odd/tasks/bootstrap-typescript-cli.md` (Engram mirror topic: `odd/bootstrap-typescript-cli/tasks`)
+
+## Objective
+
+Bootstrap `yugi-cli`, a TypeScript CLI to analyze Yu-Gi-Oh! decks, with a hexagonal skeleton proven end to end by one real vertical slice: `yugi-cli status` reports the remote YGOPRODeck catalog version and compares it with the local SQLite catalog.
+
+## Problem and why
+
+- The user has no prior CLI experience and wants a maintainable base (language, architecture, tooling) before building features.
+- Feature 1 (next document) will mirror the ~14.6k-card YGOPRODeck catalog locally and answer hybrid queries (`yugi-cli question "..."`), later exposed to AI agents through MCP. The bootstrap must de-risk the native dependencies that feature depends on (better-sqlite3 + sqlite-vec on darwin-arm64 / Node 22) and fix the layering so feature work only adds use cases and adapters.
+
+## Verified facts (2026-09-26)
+
+- API: `https://db.ygoprodeck.com/api/v7/cardinfo.php`, 14,586 cards, rate limit 20 req/s (1h ban on excess), docs require storing data locally. `checkDBVer.php` returns `[{"database_version":"147.17","last_update":"2026-09-26 04:02:10"}]`.
+- Card text is English only (`language` supports fr/de/it/pt). Spanish queries need multilingual embeddings later.
+- Environment: Node 22.22.3 (nvm), pnpm 10.34.1, SQLite 3.51 with FTS5, Ollama installed but not running, no bun/cargo.
+- Package versions verified on npm: commander 15.0.0, better-sqlite3 13.0.3, sqlite-vec 0.1.9 (+ `sqlite-vec-darwin-arm64`), typescript 5.9.3 (7.0.2 exists; deferred), vitest 5.0.2, @biomejs/biome 2.5.14, tsx 4.23.15, @modelcontextprotocol/sdk 1.30.1, @huggingface/transformers 4.3.0.
+
+## Decisions
+
+| Decision | Choice | Rationale |
+|---|---|---|
+| Language / runtime | TypeScript on Node 22, ESM, pnpm 10 | User-confirmed. MCP SDK maturity, `npx` distribution for agents, local embeddings via transformers.js later |
+| Architecture | Hexagonal: `domain` → `application` (use cases + ports) → `adapters` (ygoprodeck, sqlite, cli, later mcp) → `composition` root | Core has zero framework deps; CLI and MCP are two adapters over the same use cases |
+| Storage | Single SQLite file `~/.yugi-cli/cards.db` (override with `YUGI_CLI_HOME`), better-sqlite3 + FTS5 + sqlite-vec | Zero servers; FTS + vector in one file; proven in bootstrap via `vec_version()` smoke |
+| CLI framework | commander 15 | Mature, small, testable via `buildProgram(deps)` |
+| Tests | vitest 5, colocated `src/**/*.test.ts`, behavior-first through ports/public APIs, fakes for ports, real SQLite in temp dir, injected `fetch` for HTTP | Per `tdd` skill: no mocking of internals |
+| Lint / format | Biome 2.5 defaults | One tool, no config sprawl |
+| TypeScript | 5.9.x pinned (`^5.9`), `module: NodeNext`, `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax` | TS 7 upgrade is a follow-up once vitest/tsx ecosystem confirms support |
+| Agent-friendly output | Every command gets `--json`; exit 0 ok, 1 error (message on stderr) | Agents (Claude Code, Codex) consume structured output |
+| Agent docs | `AGENTS.md` holds conventions; `CLAUDE.md` contains `@AGENTS.md` | One source of truth for Codex and Claude Code |
+| Git | `git init -b main`, root commit on `main`, then branch `feat/bootstrap-typescript-cli`; Conventional Commits, no AI attribution lines | Per user global rules |
+
+## Scope
+
+In scope:
+- Project tooling and scripts (`build`, `dev`, `test`, `lint`, `typecheck`, `check`).
+- Layered skeleton with one real vertical slice: `status` command (remote version via HTTP adapter, local version via SQLite adapter, comparison in use case).
+- SQLite schema v1 with `meta` table and sqlite-vec extension loading smoke test.
+- README (architecture, commands, dev workflow, roadmap) and `AGENTS.md` conventions.
+
+Out of scope (feature 1, next document): card sync, `Card` domain model, FTS/vector search, `question` command, embeddings, MCP server, LLM integration, publishing to npm.
+
+## Constraints
+
+- Strict TDD: RED observed before implementation, then GREEN, then REFACTOR. Vertical slices (one test → one implementation), never all tests first.
+- Generated artifacts in English, neutral professional register.
+- No network calls in tests. One real `status` run is allowed as runtime verification (well under the rate limit).
+- pnpm 10 blocks dependency build scripts by default: `better-sqlite3` must be allow-listed via `pnpm.onlyBuiltDependencies` in `package.json` or the native binding is missing.
+- Relative imports use `.js` extensions (NodeNext).
+- Never shrink diffs by removing comments, blank lines, docs, or tests.
+
+## TDD configuration
+
+- Mode: **on** (strict). Source: user global `CLAUDE.md` ("Strict TDD Mode: enabled").
+- Runner: `pnpm test` (`vitest run`). Focused runs: `pnpm vitest run <path>`.
+
+## Delivery strategy
+
+- Strategy: `ask-on-risk` (default). Forecast: ~830 authored changed lines (lockfile excluded) > 400 budget.
+- Planned slices if pull requests are opened: slice A = T1 + T2 (~460), slice B = T3 + T4 (~370). Chain strategy (`stacked-to-main` vs `feature-branch-chain`) is pending the user's decision; no remote or PR was requested for this bootstrap, so the question is deferred to PR time. Commits stay linear on `feat/bootstrap-typescript-cli`.
+- Running authored line count: 0 (update per commit).
+
+## Target layout
+
+```
+yugi-cli/
+  AGENTS.md                 conventions for AI agents
+  CLAUDE.md                 "@AGENTS.md"
+  README.md
+  package.json              ESM, bin: yugi-cli -> dist/main.js
+  tsconfig.json / tsconfig.build.json
+  biome.json
+  vitest.config.ts
+  odd/tasks/bootstrap-typescript-cli.md
+  src/
+    main.ts                                   shebang entry, composition + parse
+    domain/
+      catalog-version.ts                      CatalogVersion value object (version, updatedAt, equals)
+    application/
+      ports/card-catalog-source.ts            fetchVersion(): Promise<CatalogVersion>
+      ports/card-repository.ts                getStoredVersion(): Promise<CatalogVersion | null>
+      use-cases/get-catalog-status.ts         -> { remote, local, state: 'not-synced' | 'up-to-date' | 'outdated' }
+    adapters/
+      ygoprodeck/ygoprodeck-catalog-source.ts injected fetch, typed CatalogSourceError
+      sqlite/database.ts                      open file, load sqlite-vec, run migrations
+      sqlite/schema.ts                        v1: meta(key TEXT PK, value TEXT), PRAGMA user_version
+      sqlite/sqlite-card-repository.ts        reads meta.catalog_version / catalog_updated_at
+      cli/program.ts                          buildProgram(deps): Command (name, version, commands)
+      cli/commands/status.ts                  text + --json output
+      config/paths.ts                         YUGI_CLI_HOME ?? ~/.yugi-cli
+    composition/container.ts                  wires real adapters
+```
+
+## Tasks
+
+Route legend: `inline` = parent edits directly; `delegated` = one bounded writer (Agent, model sonnet).
+
+- [ ] **T1** `chore: bootstrap TypeScript project tooling` — pnpm/ESM package.json (scripts, bin, engines, `onlyBuiltDependencies`), tsconfig(s), biome.json, vitest.config.ts, .gitignore, .editorconfig, README stub, AGENTS.md + CLAUDE.md, `src/main.ts` + `src/adapters/cli/program.ts` with `--version`/`--help`. First test: `buildProgram()` exposes name `yugi-cli` and the package.json version. Git: root commit on `main`, then feature branch, then this commit.
+  - Route: delegated (writer trigger: 2+ non-trivial files).
+  - Checks: `pnpm install`, `pnpm check`, `pnpm build && node dist/main.js --version`.
+- [ ] **T2** `feat(status): report remote catalog version` — `CatalogVersion`, `CardCatalogSource` port, `GetCatalogStatus` use case (remote only at this step), `YgoprodeckCatalogSource` with injected `fetch` and typed error on non-200/invalid body, `status` command printing remote version and date, `--json` variant. TDD vertical slices through use case → adapter → CLI.
+  - Route: delegated (same writer).
+  - Checks: `pnpm check`; runtime: `node dist/main.js status` and `status --json` against the real API once.
+- [ ] **T3** `feat(status): compare with local SQLite catalog version` — `CardRepository` port, `database.ts` (open, load sqlite-vec, migrate v1), `schema.ts`, `SqliteCardRepository.getStoredVersion()` (null when never synced), `paths.ts` (`YUGI_CLI_HOME` override), use case computes `state`, CLI prints `local: not synced` / version and state. Smoke test proves `SELECT vec_version()` works through better-sqlite3.
+  - Route: delegated (same writer).
+  - Checks: `pnpm check`; runtime: `YUGI_CLI_HOME=$(mktemp -d) node dist/main.js status --json` shows `"local": null` and `"state": "not-synced"`.
+- [ ] **T4** `docs: architecture and contribution guide` — README: purpose, architecture diagram and layer rules, commands, dev workflow (TDD, checks, commits), roadmap (feature 1: sync, search, question, MCP). AGENTS.md: how to add a use case/adapter, testing rules, output contract.
+  - Route: delegated (same writer).
+  - Checks: `pnpm check` still green; README commands executed as written.
+
+## Acceptance criteria
+
+- `pnpm check` (lint + typecheck + tests) passes on the feature branch head.
+- `node dist/main.js status --json` returns valid JSON with `remote.version`, `local` (null or object), `state`.
+- sqlite-vec loads through better-sqlite3 on this machine (test evidence).
+- No layer imports inward violations: `domain` imports nothing from `application`/`adapters`; `application` imports only `domain`; adapters import `application`/`domain`; only `composition`/`main.ts` import concrete adapters.
+- Each task closed by one Conventional Commit with tests and docs included; commit hashes recorded below.
+
+## Progress and evidence
+
+| Task | Status | Commit | Tests (command → result) | Runtime (command → result) | Notes |
+|---|---|---|---|---|---|
+| T1 | pending | | | | |
+| T2 | pending | | | | |
+| T3 | pending | | | | |
+| T4 | pending | | | | |
+
+Verification tier (RDD off): pending `gentle-ai review assess` after writer returns.
+
+## Next step
+
+Delegate T1–T4 to one bounded writer; parent reads back, runs `gentle-ai review assess`, spot-checks one command, mirrors this document to Engram, and reports.

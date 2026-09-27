@@ -138,6 +138,56 @@ describe('search command', () => {
     expect(calls[0]).toEqual({ name: 'nekroz', limit: 20, offset: 0 });
   });
 
+  it('keeps a multi-word positional argument together as a phrase', async () => {
+    const { searchCards, calls } = fakeSearchCards({ total: 0, cards: [] });
+    const { program } = buildTestProgram(searchCards);
+
+    await program.parseAsync(['search', 'ritual monster', 'hand'], {
+      from: 'user',
+    });
+
+    expect(calls[0]).toEqual({
+      text: '"ritual monster" hand',
+      limit: 20,
+      offset: 0,
+    });
+  });
+
+  it('keeps a multi-word --name value together as a phrase', async () => {
+    const { searchCards, calls } = fakeSearchCards({ total: 0, cards: [] });
+    const { program } = buildTestProgram(searchCards);
+
+    await program.parseAsync(['search', '--name', 'nekroz of'], {
+      from: 'user',
+    });
+
+    expect(calls[0]).toEqual({ name: '"nekroz of"', limit: 20, offset: 0 });
+  });
+
+  it('leaves a single-word positional argument unchanged, including a prefix term', async () => {
+    const { searchCards, calls } = fakeSearchCards({ total: 0, cards: [] });
+    const { program } = buildTestProgram(searchCards);
+
+    await program.parseAsync(['search', 'nekr*'], { from: 'user' });
+
+    expect(calls[0]).toEqual({ text: 'nekr*', limit: 20, offset: 0 });
+  });
+
+  it('removes inner double quotes before wrapping a multi-word argument as a phrase', async () => {
+    const { searchCards, calls } = fakeSearchCards({ total: 0, cards: [] });
+    const { program } = buildTestProgram(searchCards);
+
+    await program.parseAsync(['search', 'Add 1 "Nekroz" Spell'], {
+      from: 'user',
+    });
+
+    expect(calls[0]).toEqual({
+      text: '"Add 1 Nekroz Spell"',
+      limit: 20,
+      offset: 0,
+    });
+  });
+
   it('collects repeatable --type/--frame/--race/--attribute options into arrays', async () => {
     const { searchCards, calls } = fakeSearchCards({ total: 0, cards: [] });
     const { program } = buildTestProgram(searchCards);

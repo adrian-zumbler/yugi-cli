@@ -193,6 +193,39 @@ describe('run', () => {
     expect(typeResult.cards[0].name).toBe('A Bao A Qu, the Lightless Shadow');
   });
 
+  it('searches for a multi-word phrase, where word order matters', async () => {
+    const home = tempHome();
+
+    const syncExitCode = await run(
+      ['node', 'yugi-cli', 'sync', '--json'],
+      { YUGI_CLI_HOME: home },
+      fakeIo(),
+      { fetch: fakeCatalogFetch() },
+    );
+    expect(syncExitCode).toBe(0);
+
+    const matchingIo = fakeIo();
+    const matchingExitCode = await run(
+      ['node', 'yugi-cli', 'search', 'Ritual Summon', '--json'],
+      { YUGI_CLI_HOME: home },
+      matchingIo,
+    );
+    expect(matchingExitCode).toBe(0);
+    const matchingResult = JSON.parse(matchingIo.getStdout());
+    expect(matchingResult.cards).toHaveLength(1);
+    expect(matchingResult.cards[0].name).toBe('Nekroz Kaleidoscope');
+
+    const reversedIo = fakeIo();
+    const reversedExitCode = await run(
+      ['node', 'yugi-cli', 'search', 'Summon Ritual', '--json'],
+      { YUGI_CLI_HOME: home },
+      reversedIo,
+    );
+    expect(reversedExitCode).toBe(0);
+    const reversedResult = JSON.parse(reversedIo.getStdout());
+    expect(reversedResult.cards).toEqual([]);
+  });
+
   it('returns 1 with a single clean stderr line when the database directory cannot be created', async () => {
     if (process.getuid?.() === 0) {
       return;

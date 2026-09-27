@@ -3,6 +3,7 @@ import type { SearchCards } from '../../../application/use-cases/search-cards.js
 import type { Card } from '../../../domain/card.js';
 import type { SearchQuery } from '../../../domain/search-query.js';
 import { parseRange } from '../parse-range.js';
+import { phraseArgument } from '../phrase-argument.js';
 
 interface SearchCommandOptions {
   name?: string;
@@ -68,12 +69,12 @@ function buildQuery(
     offset: options.offset !== undefined ? Number(options.offset) : 0,
   };
 
-  const text = terms.join(' ').trim();
+  const text = terms.map(phraseArgument).join(' ').trim();
   if (text.length > 0) {
     query.text = text;
   }
   if (options.name !== undefined) {
-    query.name = options.name;
+    query.name = phraseArgument(options.name);
   }
   if (options.type.length > 0) {
     query.type = options.type;

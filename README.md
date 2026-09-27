@@ -121,6 +121,15 @@ MCP server are two adapters over the same use cases.
   a syntax error — they are matched as literal text instead. A trailing `*`
   on a bare term is a prefix query (`drag*` matches `Dragon`).
 
+  Ordinary shell quoting is enough to search for a phrase: any positional
+  argument containing whitespace (`"ritual monster"` in
+  `search "ritual monster" hand`) is kept together as one phrase, matching
+  only that exact word order — `search "ritual monster" hand` and
+  `search "monster ritual" hand` are different queries. The same applies to
+  `--name` (`--name "nekroz of"` is one phrase, not two AND terms). A
+  single-word argument such as `nekr*` is never treated as a phrase, so a
+  trailing `*` prefix still works.
+
   Text output is one line per card:
   ```
   <id>  <name> — <type> · <race>[ · <attribute>][ · Level n][ · LINK-n][ · Scale n][ · ATK n[ / DEF n]]

@@ -1,10 +1,8 @@
 #!/usr/bin/env node
-import { createRequire } from 'node:module';
 import { buildProgram } from './adapters/cli/program.js';
+import { buildContainer } from './composition/container.js';
 
-const require = createRequire(import.meta.url);
-const packageJson = require('../package.json') as { version: string };
-
-const program = buildProgram({ version: packageJson.version });
+const container = buildContainer();
+const program = buildProgram(container);
 
 await program.parseAsync(process.argv);

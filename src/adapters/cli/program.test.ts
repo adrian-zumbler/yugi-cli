@@ -1,19 +1,32 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
+import { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
+import { CatalogVersion } from '../../domain/catalog-version.js';
 import { buildProgram } from './program.js';
 
 const require = createRequire(import.meta.url);
 const packageJson = require('../../../package.json') as { version: string };
 
+function testDeps() {
+  return {
+    version: packageJson.version,
+    getCatalogStatus: new GetCatalogStatus({
+      source: {
+        fetchVersion: async () => new CatalogVersion('0.0.0', '1970-01-01'),
+      },
+    }),
+  };
+}
+
 describe('buildProgram', () => {
   it('exposes the CLI name', () => {
-    const program = buildProgram({ version: packageJson.version });
+    const program = buildProgram(testDeps());
 
     expect(program.name()).toBe('yugi-cli');
   });
 
   it('prints the package.json version with --version', () => {
-    const program = buildProgram({ version: packageJson.version });
+    const program = buildProgram(testDeps());
     let output = '';
     program.exitOverride();
     program.configureOutput({

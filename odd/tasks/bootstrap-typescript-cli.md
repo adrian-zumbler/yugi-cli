@@ -101,7 +101,7 @@ Route legend: `inline` = parent edits directly; `delegated` = one bounded writer
 - [x] **T1** `chore: bootstrap TypeScript project tooling` — pnpm/ESM package.json (scripts, bin, engines, `onlyBuiltDependencies`), tsconfig(s), biome.json, vitest.config.ts, .gitignore, .editorconfig, README stub, AGENTS.md + CLAUDE.md, `src/main.ts` + `src/adapters/cli/program.ts` with `--version`/`--help`. First test: `buildProgram()` exposes name `yugi-cli` and the package.json version. Git: root commit on `main`, then feature branch, then this commit.
   - Route: delegated (writer trigger: 2+ non-trivial files).
   - Checks: `pnpm install`, `pnpm check`, `pnpm build && node dist/main.js --version`.
-- [ ] **T2** `feat(status): report remote catalog version` — `CatalogVersion`, `CardCatalogSource` port, `GetCatalogStatus` use case (remote only at this step), `YgoprodeckCatalogSource` with injected `fetch` and typed error on non-200/invalid body, `status` command printing remote version and date, `--json` variant. TDD vertical slices through use case → adapter → CLI.
+- [x] **T2** `feat(status): report remote catalog version` — `CatalogVersion`, `CardCatalogSource` port, `GetCatalogStatus` use case (remote only at this step), `YgoprodeckCatalogSource` with injected `fetch` and typed error on non-200/invalid body, `status` command printing remote version and date, `--json` variant. TDD vertical slices through use case → adapter → CLI.
   - Route: delegated (same writer).
   - Checks: `pnpm check`; runtime: `node dist/main.js status` and `status --json` against the real API once.
 - [ ] **T3** `feat(status): compare with local SQLite catalog version` — `CardRepository` port, `database.ts` (open, load sqlite-vec, migrate v1), `schema.ts`, `SqliteCardRepository.getStoredVersion()` (null when never synced), `paths.ts` (`YUGI_CLI_HOME` override), use case computes `state`, CLI prints `local: not synced` / version and state. Smoke test proves `SELECT vec_version()` works through better-sqlite3.
@@ -123,12 +123,12 @@ Route legend: `inline` = parent edits directly; `delegated` = one bounded writer
 
 | Task | Status | Commit | Tests (command → result) | Runtime (command → result) | Notes |
 |---|---|---|---|---|---|
-| T1 | done | `ff6c294` | `pnpm test` -> 1 file, 2 tests passed | `pnpm build && node dist/main.js --version` -> `0.1.0`; `node dist/main.js --help` -> usage text | `pnpm check` green. better-sqlite3 native binding verified (`sqlite_version` 3.53.4). |
-| T2 | pending | | | | |
+| T1 | done | `a9c549f` | `pnpm test` -> 1 file, 2 tests passed | `pnpm build && node dist/main.js --version` -> `0.1.0`; `node dist/main.js --help` -> usage text | `pnpm check` green. better-sqlite3 native binding verified (`sqlite_version` 3.53.4). |
+| T2 | done | `3406134` | `pnpm test` -> 5 files, 13 tests passed | `node dist/main.js status` -> `remote: 147.17 (2026-09-26 04:02:10)`; `node dist/main.js status --json` -> `{"remote":{"version":"147.17","updatedAt":"2026-09-26 04:02:10"}}` | Real API called exactly once per command, well under the 20 req/s limit. `configureOutput().writeOut` is typed optional by commander; added a small `writeOut` helper with optional chaining to satisfy strict TS. |
 | T3 | pending | | | | |
 | T4 | pending | | | | |
 
-Running authored line count (excluding pnpm-lock.yaml): 186 (T1).
+Running authored line count (excluding pnpm-lock.yaml): 186 (T1) + 402 (T2) = 588.
 
 Verification tier (RDD off): RDD is disabled for this repository; no native review ran. Structural self-check only.
 

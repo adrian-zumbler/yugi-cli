@@ -1,7 +1,10 @@
 import { Command } from 'commander';
+import type { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
+import { registerStatusCommand } from './commands/status.js';
 
 export interface BuildProgramDeps {
   version: string;
+  getCatalogStatus: GetCatalogStatus;
 }
 
 export function buildProgram(deps: BuildProgramDeps): Command {
@@ -9,6 +12,8 @@ export function buildProgram(deps: BuildProgramDeps): Command {
 
   program.name('yugi-cli');
   program.version(deps.version);
+
+  registerStatusCommand(program, deps.getCatalogStatus);
 
   return program;
 }

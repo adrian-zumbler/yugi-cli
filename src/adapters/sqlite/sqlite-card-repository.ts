@@ -1,9 +1,47 @@
 import type { CardRepository } from '../../application/ports/card-repository.js';
+import type { Card } from '../../domain/card.js';
 import { CatalogVersion } from '../../domain/catalog-version.js';
 import type { DatabaseHandle } from './database.js';
 
 interface MetaRow {
   value: string;
+}
+
+interface CountRow {
+  count: number;
+}
+
+interface CardRow {
+  id: number;
+  name: string;
+  type: string;
+  frame_type: string;
+  human_readable_type: string;
+  description: string;
+  race: string;
+  archetype: string | null;
+  attribute: string | null;
+  level: number | null;
+  atk: number | null;
+  def: number | null;
+  link_value: number | null;
+  link_markers: string;
+  pendulum_scale: number | null;
+  pendulum_description: string | null;
+  monster_description: string | null;
+  typeline: string;
+  formats: string;
+  ban_tcg: string | null;
+  ban_ocg: string | null;
+  ban_goat: string | null;
+  konami_id: number | null;
+  tcg_date: string | null;
+  ocg_date: string | null;
+  has_effect: number;
+  md_rarity: string | null;
+  staple: number;
+  image_url: string | null;
+  ygoprodeck_url: string;
 }
 
 export class SqliteCardRepository implements CardRepository {
@@ -24,4 +62,125 @@ export class SqliteCardRepository implements CardRepository {
 
     return new CatalogVersion(versionRow.value, updatedAtRow.value);
   }
+
+  async countCards(): Promise<number> {
+    const db = this.handle.open();
+    const row = db
+      .prepare('select count(*) as count from cards')
+      .get() as CountRow;
+
+    return row.count;
+  }
+
+  async replaceAll(cards: Card[], version: CatalogVersion): Promise<void> {
+    const db = this.handle.open();
+
+    const insertCard = db.prepare(`
+      insert into cards (
+        id, name, type, frame_type, human_readable_type, description, race,
+        archetype, attribute, level, atk, def, link_value, link_markers,
+        pendulum_scale, pendulum_description, monster_description, typeline,
+        formats, ban_tcg, ban_ocg, ban_goat, konami_id, tcg_date, ocg_date,
+        has_effect, md_rarity, staple, image_url, ygoprodeck_url
+      ) values (
+        @id, @name, @type, @frame_type, @human_readable_type, @description,
+        @race, @archetype, @attribute, @level, @atk, @def, @link_value,
+        @link_markers, @pendulum_scale, @pendulum_description,
+        @monster_description, @typeline, @formats, @ban_tcg, @ban_ocg,
+        @ban_goat, @konami_id, @tcg_date, @ocg_date, @has_effect, @md_rarity,
+        @staple, @image_url, @ygoprodeck_url
+      )
+    `);
+    const upsertMeta = db.prepare(
+      'insert into meta (key, value) values (@key, @value) on conflict (key) do update set value = @value',
+    );
+
+    const replace = db.transaction((cardsToStore: Card[]) => {
+      db.prepare('delete from cards').run();
+
+      for (const card of cardsToStore) {
+        insertCard.run(toCardRowParams(card));
+      }
+
+      upsertMeta.run({ key: 'catalog_version', value: version.version });
+      upsertMeta.run({
+        key: 'catalog_updated_at',
+        value: version.updatedAt,
+      });
+    });
+
+    replace(cards);
+  }
+}
+
+function toCardRowParams(card: Card): Record<string, unknown> {
+  return {
+    id: card.id,
+    name: card.name,
+    type: card.type,
+    frame_type: card.frameType,
+    human_readable_type: card.humanReadableType,
+    description: card.description,
+    race: card.race,
+    archetype: card.archetype,
+    attribute: card.attribute,
+    level: card.level,
+    atk: card.atk,
+    def: card.def,
+    link_value: card.linkValue,
+    link_markers: JSON.stringify(card.linkMarkers),
+    pendulum_scale: card.pendulumScale,
+    pendulum_description: card.pendulumDescription,
+    monster_description: card.monsterDescription,
+    typeline: JSON.stringify(card.typeline),
+    formats: JSON.stringify(card.formats),
+    ban_tcg: card.banlist.tcg,
+    ban_ocg: card.banlist.ocg,
+    ban_goat: card.banlist.goat,
+    konami_id: card.konamiId,
+    tcg_date: card.tcgDate,
+    ocg_date: card.ocgDate,
+    has_effect: card.hasEffect ? 1 : 0,
+    md_rarity: card.mdRarity,
+    staple: card.staple ? 1 : 0,
+    image_url: card.imageUrl,
+    ygoprodeck_url: card.ygoprodeckUrl,
+  };
+}
+
+export function cardRowToCard(row: CardRow): Card {
+  return {
+    id: row.id,
+    name: row.name,
+    type: row.type,
+    frameType: row.frame_type,
+    humanReadableType: row.human_readable_type,
+    description: row.description,
+    race: row.race,
+    archetype: row.archetype,
+    attribute: row.attribute,
+    level: row.level,
+    atk: row.atk,
+    def: row.def,
+    linkValue: row.link_value,
+    linkMarkers: JSON.parse(row.link_markers) as string[],
+    pendulumScale: row.pendulum_scale,
+    pendulumDescription: row.pendulum_description,
+    monsterDescription: row.monster_description,
+    typeline: JSON.parse(row.typeline) as string[],
+    formats: JSON.parse(row.formats) as string[],
+    banlist: {
+      tcg: row.ban_tcg,
+      ocg: row.ban_ocg,
+      goat: row.ban_goat,
+    },
+    konamiId: row.konami_id,
+    tcgDate: row.tcg_date,
+    ocgDate: row.ocg_date,
+    hasEffect: row.has_effect === 1,
+    mdRarity: row.md_rarity,
+    staple: row.staple === 1,
+    imageUrl: row.image_url,
+    ygoprodeckUrl: row.ygoprodeck_url,
+  };
 }

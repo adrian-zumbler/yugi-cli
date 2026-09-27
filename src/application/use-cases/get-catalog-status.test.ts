@@ -9,7 +9,11 @@ function fakeSource(remote: CatalogVersion): CardCatalogSource {
 }
 
 function fakeRepository(local: CatalogVersion | null): CardRepository {
-  return { getStoredVersion: async () => local };
+  return {
+    getStoredVersion: async () => local,
+    replaceAll: async () => {},
+    countCards: async () => 0,
+  };
 }
 
 describe('GetCatalogStatus', () => {

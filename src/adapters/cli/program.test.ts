@@ -16,6 +16,8 @@ function testDeps() {
       },
       repository: {
         getStoredVersion: async () => null,
+        replaceAll: async () => {},
+        countCards: async () => 0,
       },
     }),
   };

@@ -21,21 +21,27 @@ describe('openDatabase', () => {
     db.close();
   });
 
-  it('creates the meta table via migrations and records the schema version', () => {
+  it('creates the meta and cards tables via migrations and records the schema version', () => {
     dir = mkdtempSync(join(tmpdir(), 'yugi-cli-'));
     const dbPath = join(dir, 'cards.db');
 
     const db = openDatabase(dbPath);
 
-    const table = db
+    const metaTable = db
       .prepare(
         "select name from sqlite_master where type = 'table' and name = 'meta'",
       )
       .get();
+    const cardsTable = db
+      .prepare(
+        "select name from sqlite_master where type = 'table' and name = 'cards'",
+      )
+      .get();
     const userVersion = db.pragma('user_version', { simple: true });
 
-    expect(table).toBeDefined();
-    expect(userVersion).toBe(1);
+    expect(metaTable).toBeDefined();
+    expect(cardsTable).toBeDefined();
+    expect(userVersion).toBe(2);
     db.close();
   });
 

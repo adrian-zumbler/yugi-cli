@@ -10,7 +10,11 @@ const require = createRequire(import.meta.url);
 const packageJson = require('../../../../package.json') as { version: string };
 
 function fakeRepository(local: CatalogVersion | null): CardRepository {
-  return { getStoredVersion: async () => local };
+  return {
+    getStoredVersion: async () => local,
+    replaceAll: async () => {},
+    countCards: async () => 0,
+  };
 }
 
 function buildTestProgram(

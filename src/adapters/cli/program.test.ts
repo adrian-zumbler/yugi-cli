@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
+import { SearchCards } from '../../application/use-cases/search-cards.js';
 import { SyncCatalog } from '../../application/use-cases/sync-catalog.js';
 import { CatalogVersion } from '../../domain/catalog-version.js';
 import { buildProgram } from './program.js';
@@ -32,6 +33,7 @@ function testDeps() {
     version: packageJson.version,
     getCatalogStatus: new GetCatalogStatus({ source, repository }),
     syncCatalog: new SyncCatalog({ source, repository }),
+    searchCards: new SearchCards({ repository }),
   };
 }
 

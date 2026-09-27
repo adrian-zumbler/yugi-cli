@@ -4,6 +4,7 @@ import { createDatabaseHandle } from '../adapters/sqlite/database.js';
 import { SqliteCardRepository } from '../adapters/sqlite/sqlite-card-repository.js';
 import { YgoprodeckCatalogSource } from '../adapters/ygoprodeck/ygoprodeck-catalog-source.js';
 import { GetCatalogStatus } from '../application/use-cases/get-catalog-status.js';
+import { SearchCards } from '../application/use-cases/search-cards.js';
 import { SyncCatalog } from '../application/use-cases/sync-catalog.js';
 
 const require = createRequire(import.meta.url);
@@ -17,6 +18,7 @@ export interface Container {
   version: string;
   getCatalogStatus: GetCatalogStatus;
   syncCatalog: SyncCatalog;
+  searchCards: SearchCards;
   close(): void;
 }
 
@@ -30,11 +32,13 @@ export function buildContainer(
   const repository = new SqliteCardRepository(handle);
   const getCatalogStatus = new GetCatalogStatus({ source, repository });
   const syncCatalog = new SyncCatalog({ source, repository });
+  const searchCards = new SearchCards({ repository });
 
   return {
     version: packageJson.version,
     getCatalogStatus,
     syncCatalog,
+    searchCards,
     close: () => handle.close(),
   };
 }

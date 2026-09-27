@@ -78,6 +78,11 @@ function buildTestProgram(syncCatalog: SyncCatalog) {
       },
     } as never,
     syncCatalog,
+    searchCards: {
+      execute: async () => {
+        throw new Error('not used in these tests');
+      },
+    } as never,
   });
   let stdout = '';
   let stderr = '';

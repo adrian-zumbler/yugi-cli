@@ -159,6 +159,40 @@ describe('run', () => {
     expect(existsSync(join(home, 'cards.db'))).toBe(true);
   });
 
+  it('searches the synced fixture catalog end to end', async () => {
+    const home = tempHome();
+
+    const syncExitCode = await run(
+      ['node', 'yugi-cli', 'sync', '--json'],
+      { YUGI_CLI_HOME: home },
+      fakeIo(),
+      { fetch: fakeCatalogFetch() },
+    );
+    expect(syncExitCode).toBe(0);
+
+    const textIo = fakeIo();
+    const textExitCode = await run(
+      ['node', 'yugi-cli', 'search', 'ritual', '--json'],
+      { YUGI_CLI_HOME: home },
+      textIo,
+    );
+    expect(textExitCode).toBe(0);
+    const textResult = JSON.parse(textIo.getStdout());
+    expect(textResult.cards).toHaveLength(1);
+    expect(textResult.cards[0].name).toBe('Nekroz Kaleidoscope');
+
+    const typeIo = fakeIo();
+    const typeExitCode = await run(
+      ['node', 'yugi-cli', 'search', '--type', 'Link Monster', '--json'],
+      { YUGI_CLI_HOME: home },
+      typeIo,
+    );
+    expect(typeExitCode).toBe(0);
+    const typeResult = JSON.parse(typeIo.getStdout());
+    expect(typeResult.cards).toHaveLength(1);
+    expect(typeResult.cards[0].name).toBe('A Bao A Qu, the Lightless Shadow');
+  });
+
   it('returns 1 with a single clean stderr line when the database directory cannot be created', async () => {
     if (process.getuid?.() === 0) {
       return;

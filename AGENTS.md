@@ -90,6 +90,32 @@ dependencies).
   existing databases must be able to migrate forward from any prior version
   without their history being rewritten.
 
+## Search primitives
+
+- `cards_fts` (migration v3) is an external-content FTS5 index over `cards`
+  (`name`, `description`, `archetype`, `race`, `type`). `cards` is the only
+  table `replaceAll` writes to directly; the index is kept consistent by
+  rebuilding it (`INSERT INTO cards_fts(cards_fts) VALUES('rebuild')`) at
+  migration time and again as the last statement of every `replaceAll`
+  transaction — never with triggers, and never by writing to `cards_fts`
+  directly outside those two places.
+- Raw user search text must never reach SQL or FTS syntax unquoted. Text
+  destined for a `MATCH` expression always goes through
+  `src/adapters/sqlite/fts-match.ts`'s `buildFtsMatch`, which quotes every
+  term as a safe FTS string (so stray `AND`/`OR`/`NOT` keywords, a bare `*`,
+  or unbalanced quotes can never raise an `fts5: syntax error`); all other
+  values are bound as SQL parameters (`?`), never interpolated into a query
+  string.
+- Structured filters (type/frame/race/attribute arrays, archetype, numeric
+  ranges, format, banlist, hasEffect) are built by
+  `src/adapters/sqlite/search-sql.ts`'s `buildSearchSql`, which composes a
+  parameterized `WHERE` clause from a `SearchQuery`. Add a new filter kind
+  there, not by hand-rolling SQL in the repository or use case.
+- `CardRepository.search`/`findById`/`findByName` are the only primitives
+  that read cards outside `replaceAll`. Use cases (e.g. `SearchCards`) own
+  validation and defaults (limit/offset, `CatalogEmptyError` when the
+  catalog has never been synced) — the repository itself does not validate.
+
 ## Process boundary
 
 - `src/composition/run.ts` exports `run(argv, env, io, overrides?)`, the only

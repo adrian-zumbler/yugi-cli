@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { CardCatalogSource } from '../../../application/ports/card-catalog-source.js';
 import type { CardRepository } from '../../../application/ports/card-repository.js';
 import { GetCatalogStatus } from '../../../application/use-cases/get-catalog-status.js';
+import { SearchCards } from '../../../application/use-cases/search-cards.js';
 import { SyncCatalog } from '../../../application/use-cases/sync-catalog.js';
 import { CatalogVersion } from '../../../domain/catalog-version.js';
 import { buildProgram } from '../program.js';
@@ -45,10 +46,12 @@ function buildTestProgram(
 ) {
   const getCatalogStatus = new GetCatalogStatus({ source, repository });
   const syncCatalog = new SyncCatalog({ source, repository });
+  const searchCards = new SearchCards({ repository });
   const program = buildProgram({
     version: packageJson.version,
     getCatalogStatus,
     syncCatalog,
+    searchCards,
   });
   let stdout = '';
   let stderr = '';

@@ -32,12 +32,13 @@ only point inward:
         │   ports/ (interfaces)            use-cases/ (orchestration) │
         │   CardCatalogSource               GetCatalogStatus          │
         │   CardRepository                  SyncCatalog                │
+        │                                    SearchCards                │
         └──────────────┬────────────────────────────────────────────┘
                         │ depends only on
                         ▼
         ┌───────────────────────────────────────────────────────────┐
         │                          domain                             │
-        │                    CatalogVersion, Card                     │
+        │              CatalogVersion, Card, SearchQuery               │
         └───────────────────────────────────────────────────────────┘
 ```
 
@@ -96,6 +97,53 @@ MCP server are two adapters over the same use cases.
   ```json
   {"status":"synced","version":{"version":"...","updatedAt":"..."},"cardCount":14586,"durationMs":3200}
   ```
+- `yugi-cli search [terms...]` — full-text search (FTS5, BM25-ranked) over
+  card text combined with structured filters, all matching with AND
+  semantics. Positional `terms` become full-text query terms matched against
+  name, description, archetype, race, and type (name and archetype hits rank
+  above incidental description hits). Options:
+  - `--name <text>` — restrict full-text matching to the name column only.
+  - `--type`, `--frame`, `--race`, `--attribute <value>` (repeatable) — any
+    of these exact `Card` field values.
+  - `--archetype <name>` — exact archetype, case-insensitive.
+  - `--level`, `--atk`, `--def`, `--link`, `--scale <range>` — numeric
+    ranges: `n` (exact), `min-max`, `min-` (open-ended minimum), or `-max`
+    (open-ended maximum), e.g. `--level 8-`, `--atk 3000-`, `--link 4`.
+  - `--format <name>` — play format is included in the card's formats.
+  - `--ban-tcg`, `--ban-ocg <status>` — exact banlist status (`Forbidden`,
+    `Limited`, `Semi-Limited`).
+  - `--effect` / `--no-effect` — only cards with, or without, an effect.
+  - `--limit <n>` (1..200, default 20), `--offset <n>` (default 0).
+  - `--json` — structured output.
+
+  Query text is always safe: user terms are quoted before reaching SQLite's
+  FTS5 engine, so stray `AND`/`OR`/`NOT` keywords or stray quotes never raise
+  a syntax error — they are matched as literal text instead. A trailing `*`
+  on a bare term is a prefix query (`drag*` matches `Dragon`).
+
+  Text output is one line per card:
+  ```
+  <id>  <name> — <type> · <race>[ · <attribute>][ · Level n][ · LINK-n][ · Scale n][ · ATK n[ / DEF n]]
+  ```
+  followed by `Showing <offset+1>-<offset+count> of <total>`, or
+  `No cards match.` when nothing matched. `--json` prints
+  `{"total":N,"offset":N,"count":N,"cards":[...]}` with full `Card` objects.
+
+  Example — the user's target query, "cards that can search a Level 8 Ritual
+  Monster to the hand":
+  ```
+  yugi-cli search "ritual monster" hand --type "Spell Card"
+  ```
+  matches Ritual searchers such as Preparation of Rites and Nekroz
+  Kaleidoscope. Other examples:
+  ```
+  yugi-cli search --name nekroz --json
+  yugi-cli search --type "Link Monster" --attribute DARK --link 4
+  yugi-cli search --format "Master Duel" --ban-tcg Forbidden
+  yugi-cli search --level 8- --atk 3000- --type "Normal Monster"
+  ```
+  An empty catalog (never synced) is an error, not an empty result: run
+  `yugi-cli sync` first.
 
 Every command supports `--json` for agent-friendly output. Commands exit `0`
 on success and `1` on any other error, with a single message line printed to
@@ -174,8 +222,8 @@ before every commit.
 
 ## Roadmap
 
-- **Search primitives** — full-text search over card text with SQLite FTS5,
-  and semantic search with `sqlite-vec` over local embeddings.
+- **Semantic search** — embeddings and `sqlite-vec` vectors over local card
+  text, complementing the FTS5 `search` command above.
 - **`yugi-cli question "..."`** — hybrid retrieval (FTS5 + vector search)
   answering natural-language questions about the catalog.
 - **MCP server** — expose the same use cases to AI agents (Claude Code,

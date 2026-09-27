@@ -15,6 +15,10 @@ export interface SearchQuery {
   text?: string;
   /** Full-text terms restricted to the name column. */
   name?: string;
+  /** Whether every `text`/`name` term must match (`'all'`, the default) or any of them (`'any'`). */
+  textMode?: 'all' | 'any';
+  /** Restrict results to exactly these ids (e.g. a fused candidate set). */
+  ids?: number[];
   /** Any of these exact `Card.type` values. */
   type?: string[];
   /** Any of these exact `Card.frameType` values. */

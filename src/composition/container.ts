@@ -10,6 +10,7 @@ import { SqliteCardRepository } from '../adapters/sqlite/sqlite-card-repository.
 import { SqliteCardVectorStore } from '../adapters/sqlite/sqlite-card-vector-store.js';
 import { YgoprodeckCatalogSource } from '../adapters/ygoprodeck/ygoprodeck-catalog-source.js';
 import type { Embedder } from '../application/ports/embedder.js';
+import { AskQuestion } from '../application/use-cases/ask-question.js';
 import { GetCard } from '../application/use-cases/get-card.js';
 import { GetCatalogStatus } from '../application/use-cases/get-catalog-status.js';
 import { IndexCatalog } from '../application/use-cases/index-catalog.js';
@@ -31,6 +32,7 @@ export interface Container {
   searchCards: SearchCards;
   getCard: GetCard;
   indexCatalog: IndexCatalog;
+  askQuestion: AskQuestion;
   close(): void;
 }
 
@@ -60,6 +62,7 @@ export function buildContainer(
     embedder,
     buildPassage,
   });
+  const askQuestion = new AskQuestion({ repository, vectorStore, embedder });
 
   return {
     version: packageJson.version,
@@ -68,6 +71,7 @@ export function buildContainer(
     searchCards,
     getCard,
     indexCatalog,
+    askQuestion,
     close: () => handle.close(),
   };
 }

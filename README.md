@@ -34,13 +34,13 @@ only point inward:
         │   CardCatalogSource               GetCatalogStatus          │
         │   CardRepository                  SyncCatalog                │
         │   CardVectorStore                  SearchCards, GetCard       │
-        │   Embedder                         IndexCatalog                │
+        │   Embedder                         IndexCatalog, AskQuestion   │
         └──────────────┬────────────────────────────────────────────┘
                         │ depends only on
                         ▼
         ┌───────────────────────────────────────────────────────────┐
         │                          domain                             │
-        │              CatalogVersion, Card, SearchQuery               │
+        │      CatalogVersion, Card, SearchQuery, rank-fusion           │
         └───────────────────────────────────────────────────────────┘
 ```
 
@@ -201,6 +201,41 @@ MCP server are two adapters over the same use cases.
   yugi-cli card 4731783
   yugi-cli card "Nekroz Kaleidoscope" --json
   ```
+- `yugi-cli question <text>` — answer a natural-language question about the
+  local catalog with hybrid retrieval: the question is embedded and matched
+  against the vector index (semantic, cross-language) while also running as
+  a full-text OR-query over name/description/archetype/race/type
+  (precise on numbers and exact terms), and the two ranked lists are
+  combined with reciprocal rank fusion (k = 60). Questions in Spanish work
+  against the English card text, since the embedding model is multilingual.
+  Accepts the same structured filter options as `search` (`--type`,
+  `--frame`, `--race`, `--attribute`, `--archetype`, `--level`, `--atk`,
+  `--def`, `--link`, `--scale`, `--format`, `--ban-tcg`, `--ban-ocg`,
+  `--effect`/`--no-effect`), applied to the fused candidates. `--limit <n>`
+  (1..50, default 10) caps the returned cards.
+
+  Text output is one numbered line per card:
+  ```
+  1. <id>  <name> — <type> · <race>[...]  (score 0.0312, vector #3, text #1)
+  ```
+  `score` is the fused RRF score; `vector #`/`text #` are that card's 1-based
+  rank in each retrieval leg, or `-` when it wasn't found by that leg at all.
+  `No cards match.` when nothing matched. `--json` prints
+  `{"question","modelId","cards":[{"card","score","vectorRank","textRank"}]}`.
+
+  Examples — Spanish questions answered against English card text:
+  ```
+  yugi-cli question "Dame las cartas que puedan buscar un ritual level 8 a la mano"
+  yugi-cli question "negar la invocación de un monstruo y destruirlo" --type "Trap Card"
+  yugi-cli question "dragón de nivel 8 con 3000 de ataque"
+  ```
+  and in English:
+  ```
+  yugi-cli question "cards that add a Level 8 Ritual Monster from the deck to the hand" --type "Spell Card"
+  ```
+  Requires a vector index (`yugi-cli index`, below); an empty catalog, a
+  missing index, or an index built for a different (now-stale) catalog
+  version are each a clear error rather than a silent, wrong answer.
 
 Every command supports `--json` for agent-friendly output. Commands exit `0`
 on success and `1` on any other error, with a single message line printed to
@@ -279,8 +314,6 @@ before every commit.
 
 ## Roadmap
 
-- **`yugi-cli question "..."`** — hybrid retrieval (FTS5 + vector search via
-  reciprocal rank fusion) answering natural-language questions about the
-  catalog, including in Spanish over the English card text.
-- **MCP server** — expose the same use cases to AI agents (Claude Code,
-  Codex, ...) over the Model Context Protocol.
+- **MCP server** — expose the same use cases (`status`, `sync`, `search`,
+  `card`, `index`, `question`) to AI agents (Claude Code, Codex, ...) over
+  the Model Context Protocol.

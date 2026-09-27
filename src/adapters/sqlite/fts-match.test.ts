@@ -28,7 +28,31 @@ describe('buildFtsMatch', () => {
   });
 
   it('restricts the match to the given column', () => {
-    expect(buildFtsMatch('nekroz', 'name')).toBe('{name} : ("nekroz")');
+    expect(buildFtsMatch('nekroz', { column: 'name' })).toBe(
+      '{name} : ("nekroz")',
+    );
+  });
+
+  it('joins terms with AND by default (implicit, space-separated)', () => {
+    expect(buildFtsMatch('blue eyes', { operator: 'and' })).toBe(
+      '"blue" "eyes"',
+    );
+  });
+
+  it('joins terms with OR when operator is "or"', () => {
+    expect(buildFtsMatch('blue eyes dragon', { operator: 'or' })).toBe(
+      '"blue" OR "eyes" OR "dragon"',
+    );
+  });
+
+  it('combines OR mode with a column restriction', () => {
+    expect(buildFtsMatch('blue eyes', { column: 'name', operator: 'or' })).toBe(
+      '{name} : ("blue" OR "eyes")',
+    );
+  });
+
+  it('returns null for OR mode with empty input, same as AND mode', () => {
+    expect(buildFtsMatch('', { operator: 'or' })).toBeNull();
   });
 
   it('returns null for empty input', () => {

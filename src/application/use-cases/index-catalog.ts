@@ -2,18 +2,13 @@ import type { Card } from '../../domain/card.js';
 import type { CardRepository } from '../ports/card-repository.js';
 import type { CardVectorStore } from '../ports/card-vector-store.js';
 import type { Embedder } from '../ports/embedder.js';
+import { CatalogEmptyError } from './search-cards.js';
 
 const BATCH_SIZE = 32;
 /** Text used to discover the embedder's current dimensions without embedding the whole catalog, when it isn't already known. */
 const DIMENSION_PROBE_TEXT = 'dimension probe';
 
-/** Raised when indexing is attempted before the local catalog is populated. */
-export class CatalogEmptyError extends Error {
-  constructor() {
-    super('Catalog is empty. Run "yugi-cli sync" first.');
-    this.name = 'CatalogEmptyError';
-  }
-}
+export { CatalogEmptyError };
 
 export interface IndexCatalogDeps {
   repository: CardRepository;

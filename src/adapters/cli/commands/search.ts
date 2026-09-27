@@ -2,25 +2,15 @@ import type { Command } from 'commander';
 import type { SearchCards } from '../../../application/use-cases/search-cards.js';
 import type { Card } from '../../../domain/card.js';
 import type { SearchQuery } from '../../../domain/search-query.js';
-import { parseRange } from '../parse-range.js';
+import {
+  addFilterOptions,
+  buildFilterQuery,
+  type FilterCommandOptions,
+} from '../filter-options.js';
 import { phraseArgument } from '../phrase-argument.js';
 
-interface SearchCommandOptions {
+interface SearchCommandOptions extends FilterCommandOptions {
   name?: string;
-  type: string[];
-  frame: string[];
-  race: string[];
-  attribute: string[];
-  archetype?: string;
-  level?: string;
-  atk?: string;
-  def?: string;
-  link?: string;
-  scale?: string;
-  format?: string;
-  banTcg?: string;
-  banOcg?: string;
-  effect?: boolean;
   limit?: string;
   offset?: string;
   json?: boolean;
@@ -28,10 +18,6 @@ interface SearchCommandOptions {
 
 function writeOut(program: Command, text: string): void {
   program.configureOutput().writeOut?.(text);
-}
-
-function collect(value: string, previous: string[]): string[] {
-  return [...previous, value];
 }
 
 function formatCardLine(card: Card): string {
@@ -65,6 +51,7 @@ function buildQuery(
   options: SearchCommandOptions,
 ): Partial<SearchQuery> {
   const query: Partial<SearchQuery> = {
+    ...buildFilterQuery(options),
     limit: options.limit !== undefined ? Number(options.limit) : 20,
     offset: options.offset !== undefined ? Number(options.offset) : 0,
   };
@@ -76,48 +63,6 @@ function buildQuery(
   if (options.name !== undefined) {
     query.name = phraseArgument(options.name);
   }
-  if (options.type.length > 0) {
-    query.type = options.type;
-  }
-  if (options.frame.length > 0) {
-    query.frameType = options.frame;
-  }
-  if (options.race.length > 0) {
-    query.race = options.race;
-  }
-  if (options.attribute.length > 0) {
-    query.attribute = options.attribute;
-  }
-  if (options.archetype !== undefined) {
-    query.archetype = options.archetype;
-  }
-  if (options.level !== undefined) {
-    query.level = parseRange(options.level);
-  }
-  if (options.atk !== undefined) {
-    query.atk = parseRange(options.atk);
-  }
-  if (options.def !== undefined) {
-    query.def = parseRange(options.def);
-  }
-  if (options.link !== undefined) {
-    query.linkValue = parseRange(options.link);
-  }
-  if (options.scale !== undefined) {
-    query.pendulumScale = parseRange(options.scale);
-  }
-  if (options.format !== undefined) {
-    query.format = options.format;
-  }
-  if (options.banTcg !== undefined) {
-    query.banTcg = options.banTcg;
-  }
-  if (options.banOcg !== undefined) {
-    query.banOcg = options.banOcg;
-  }
-  if (options.effect !== undefined) {
-    query.hasEffect = options.effect;
-  }
 
   return query;
 }
@@ -126,45 +71,12 @@ export function registerSearchCommand(
   program: Command,
   searchCards: SearchCards,
 ): void {
-  program
+  const command = program
     .command('search [terms...]')
     .description('Search the local card catalog by text and structured filters')
-    .option('--name <text>', 'restrict full-text matching to the name column')
-    .option(
-      '--type <type>',
-      'filter by exact Card.type, e.g. "Spell Card" (repeatable)',
-      collect,
-      [],
-    )
-    .option(
-      '--frame <frameType>',
-      'filter by exact Card.frameType, e.g. "effect" (repeatable)',
-      collect,
-      [],
-    )
-    .option(
-      '--race <race>',
-      'filter by exact Card.race, e.g. "Ritual" (repeatable)',
-      collect,
-      [],
-    )
-    .option(
-      '--attribute <attribute>',
-      'filter by exact Card.attribute, e.g. "DARK" (repeatable)',
-      collect,
-      [],
-    )
-    .option('--archetype <name>', 'filter by exact archetype, case-insensitive')
-    .option('--level <range>', 'level range: n, min-max, min-, or -max')
-    .option('--atk <range>', 'ATK range')
-    .option('--def <range>', 'DEF range')
-    .option('--link <range>', 'Link value range')
-    .option('--scale <range>', 'Pendulum Scale range')
-    .option('--format <name>', 'filter by play format, e.g. "Master Duel"')
-    .option('--ban-tcg <status>', 'filter by exact TCG banlist status')
-    .option('--ban-ocg <status>', 'filter by exact OCG banlist status')
-    .option('--effect', 'only cards that have an effect')
-    .option('--no-effect', 'only cards that do not have an effect')
+    .option('--name <text>', 'restrict full-text matching to the name column');
+
+  addFilterOptions(command)
     .option('--limit <n>', 'page size, 1..200 (default 20)')
     .option('--offset <n>', 'zero-based row offset (default 0)')
     .option('--json', 'print the result as JSON')

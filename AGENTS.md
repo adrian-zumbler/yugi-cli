@@ -152,6 +152,49 @@ dependencies).
   already match (`--force` bypasses this), embeds cards in batches of 32,
   and replaces the whole index in one call to `replaceAll`. Add a new
   skip-relevant signal to all four checked fields, not just some of them.
+- `CatalogEmptyError` is defined once, in `search-cards.ts`, and reused
+  (imported, never redefined) by every other use case that needs it
+  (`IndexCatalog`, `AskQuestion`) so `error instanceof CatalogEmptyError`
+  works regardless of which use case threw it.
+
+## Hybrid question answering (`AskQuestion`)
+
+- `src/domain/rank-fusion.ts`'s `fuseRanks(lists, k = 60)` is reciprocal
+  rank fusion: a pure function, domain layer, no I/O. It scores each id by
+  `Σ 1 / (k + rank)` over the lists it appears in (1-based rank), sorted by
+  score descending then id ascending. Note `1/x` is convex: an id ranked
+  well by every list does not necessarily win over one ranked at the very
+  top of just one list and poorly by another (real RRF behavior, not a bug
+  — see the "sorts by score descending" test).
+- `AskQuestion` (`src/application/use-cases/ask-question.ts`) retrieves two
+  ranked candidate lists — up to 200 nearest vectors from `CardVectorStore`,
+  and up to 200 cards from an OR-mode (`textMode: 'any'`) full-text search
+  over the question — fuses them with `fuseRanks`, then reloads exactly
+  those fused ids through one more `repository.search({ ids, ...filters })`
+  call to apply structured filters and get full `Card` objects; a candidate
+  that call doesn't return (filtered out) is dropped from the final result.
+  That reload's own `limit` is the *candidate* count, not the user's
+  requested `--limit` — slicing to the user's `limit` (1..50, default 10)
+  happens last, in JS, after reordering by fused score, so a large filtered
+  candidate set is never truncated before the real ranking is applied.
+  Errors: `CatalogEmptyError`/`InvalidSearchQueryError` (reused from
+  `search-cards.ts`), `VectorIndexMissingError` (no index built),
+  `VectorIndexStaleError` (index built for a different catalog version than
+  the one currently synced).
+- `SearchQuery.ids`/`textMode` and `search-sql.ts`'s `ids` clause exist
+  specifically for this candidate-reload step; an explicit empty `ids: []`
+  matches nothing (`1 = 0`), never "unrestricted" — do not special-case an
+  empty array as "no ids filter".
+- `buildFtsMatch`'s `operator: 'or'` (`fts-match.ts`) is what makes a
+  natural-language question tolerant of missing terms: every word being
+  optional (OR) instead of mandatory (AND, `search`'s default) is what lets
+  "ritual monster hand" match text containing only some of those words.
+- CLI: `search` and `question` share their structured filter options
+  (`--type`, `--frame`, `--race`, `--attribute`, `--archetype`, the numeric
+  ranges, `--format`, `--ban-tcg`/`--ban-ocg`, `--effect`/`--no-effect`) via
+  `src/adapters/cli/filter-options.ts`'s `addFilterOptions`/
+  `buildFilterQuery`. Add a new shared filter there, not by duplicating the
+  option list in both command files.
 
 ## Process boundary
 

@@ -59,6 +59,16 @@ function buildFilterClauses(query: SearchQuery): {
   const clauses: string[] = [];
   const params: unknown[] = [];
 
+  if (query.ids !== undefined) {
+    if (query.ids.length === 0) {
+      // An explicit empty id set means "match nothing", not "unrestricted".
+      clauses.push('1 = 0');
+    } else {
+      clauses.push(`c.id in (${query.ids.map(() => '?').join(', ')})`);
+      params.push(...query.ids);
+    }
+  }
+
   addInClause(clauses, params, 'c.type', query.type);
   addInClause(clauses, params, 'c.frame_type', query.frameType);
   addInClause(clauses, params, 'c.race', query.race);

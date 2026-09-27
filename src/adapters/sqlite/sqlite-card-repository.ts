@@ -122,11 +122,12 @@ export class SqliteCardRepository implements CardRepository {
 
   async search(query: SearchQuery): Promise<SearchResult> {
     const db = this.handle.open();
+    const operator = query.textMode === 'any' ? 'or' : 'and';
     const matchExpression =
       query.name !== undefined
-        ? buildFtsMatch(query.name, 'name')
+        ? buildFtsMatch(query.name, { column: 'name', operator })
         : query.text !== undefined
-          ? buildFtsMatch(query.text)
+          ? buildFtsMatch(query.text, { operator })
           : null;
 
     const { count, page } = buildSearchSql(query, matchExpression);

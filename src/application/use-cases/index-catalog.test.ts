@@ -9,6 +9,7 @@ import type {
 } from '../ports/card-vector-store.js';
 import type { Embedder, EmbeddingKind } from '../ports/embedder.js';
 import { CatalogEmptyError, IndexCatalog } from './index-catalog.js';
+import { CatalogEmptyError as SearchCardsCatalogEmptyError } from './search-cards.js';
 
 function makeCard(id: number): Card {
   return {
@@ -125,6 +126,10 @@ describe('IndexCatalog', () => {
     );
     expect(embedCalls).toHaveLength(0);
     expect(replaceAllCalls).toHaveLength(0);
+  });
+
+  it('reuses the same CatalogEmptyError class as SearchCards, not a separate one', () => {
+    expect(CatalogEmptyError).toBe(SearchCardsCatalogEmptyError);
   });
 
   it('skips when model, dimensions, catalog version, and count all match the existing index', async () => {

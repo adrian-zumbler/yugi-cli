@@ -238,6 +238,97 @@ describe('SqliteCardRepository', () => {
     ]);
   });
 
+  it('search() restricts results to exactly the given ids, out of the whole catalog', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({
+      ids: [51124303, 89631139],
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(result.total).toBe(2);
+    expect(new Set(result.cards.map((card) => card.id))).toEqual(
+      new Set([51124303, 89631139]),
+    );
+  });
+
+  it('search() with an explicit empty ids array matches nothing, not everything', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({ ids: [], limit: 20, offset: 0 });
+
+    expect(result.total).toBe(0);
+    expect(result.cards).toEqual([]);
+  });
+
+  it('search() combines ids with another structured filter (AND semantics)', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({
+      ids: [51124303, 89631139, 68170903],
+      type: ['Spell Card', 'Normal Monster'],
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(result.total).toBe(2);
+    expect(new Set(result.cards.map((card) => card.id))).toEqual(
+      new Set([51124303, 89631139]),
+    );
+  });
+
+  it('search() with textMode "any" matches a card containing at least one of the terms', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({
+      text: 'nekroz nonexistentword123',
+      textMode: 'any',
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(result.total).toBe(1);
+    expect(result.cards.map((card) => card.id)).toEqual([51124303]);
+  });
+
+  it('search() defaults textMode to "all" (every term must match)', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({
+      text: 'nekroz nonexistentword123',
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(result.total).toBe(0);
+  });
+
   it('search() filters by an array of exact type values', async () => {
     const { handle: dbHandle } = newHandle();
     const repository = new SqliteCardRepository(dbHandle);

@@ -14,21 +14,33 @@ function quoteFtsString(content: string): string {
   return `"${content.replace(/"/g, '""')}"`;
 }
 
+export interface BuildFtsMatchOptions {
+  /** Restricts the whole expression to this column via `{column} : (...)`. */
+  column?: 'name';
+  /** How terms combine: `'and'` (default, FTS5's implicit AND) or `'or'`. */
+  operator?: 'and' | 'or';
+}
+
 /**
  * Builds a `MATCH` expression from `input`.
  *
- * - Whitespace-separated words each become their own quoted term (FTS5's
- *   default is implicit AND between terms).
+ * - Whitespace-separated words each become their own quoted term, joined by
+ *   `options.operator` (`'and'`, the default — FTS5's implicit AND, plain
+ *   space-separated terms — or `'or'`, explicit `OR`).
  * - `"quoted phrases"` are kept together as one term.
  * - A trailing `*` on a bare (non-quoted) term becomes a prefix query
  *   (`term*` -> `"term"*`); `*` inside a quoted phrase is literal text.
- * - When `column` is given, the whole expression is restricted to that
- *   column via `{column} : (...)`.
+ * - When `options.column` is given, the whole expression is restricted to
+ *   that column via `{column} : (...)`.
  * - Returns `null` when no usable term remains (empty input, whitespace
  *   only, or only empty quoted phrases), so callers can skip the `MATCH`
  *   clause entirely.
  */
-export function buildFtsMatch(input: string, column?: 'name'): string | null {
+export function buildFtsMatch(
+  input: string,
+  options: BuildFtsMatchOptions = {},
+): string | null {
+  const { column, operator = 'and' } = options;
   const rawTokens = input.match(TOKEN_PATTERN) ?? [];
   const terms: string[] = [];
 
@@ -58,6 +70,6 @@ export function buildFtsMatch(input: string, column?: 'name'): string | null {
     return null;
   }
 
-  const expression = terms.join(' ');
+  const expression = terms.join(operator === 'or' ? ' OR ' : ' ');
   return column ? `{${column}} : (${expression})` : expression;
 }

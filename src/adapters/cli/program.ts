@@ -1,4 +1,5 @@
 import { Command } from 'commander';
+import type { AskQuestion } from '../../application/use-cases/ask-question.js';
 import type { GetCard } from '../../application/use-cases/get-card.js';
 import type { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
 import type { IndexCatalog } from '../../application/use-cases/index-catalog.js';
@@ -6,6 +7,7 @@ import type { SearchCards } from '../../application/use-cases/search-cards.js';
 import type { SyncCatalog } from '../../application/use-cases/sync-catalog.js';
 import { registerCardCommand } from './commands/card.js';
 import { registerIndexCommand } from './commands/index.js';
+import { registerQuestionCommand } from './commands/question.js';
 import { registerSearchCommand } from './commands/search.js';
 import { registerStatusCommand } from './commands/status.js';
 import { registerSyncCommand } from './commands/sync.js';
@@ -17,6 +19,7 @@ export interface BuildProgramDeps {
   searchCards: SearchCards;
   getCard: GetCard;
   indexCatalog: IndexCatalog;
+  askQuestion: AskQuestion;
 }
 
 export function buildProgram(deps: BuildProgramDeps): Command {
@@ -30,6 +33,7 @@ export function buildProgram(deps: BuildProgramDeps): Command {
   registerSearchCommand(program, deps.searchCards);
   registerCardCommand(program, deps.getCard);
   registerIndexCommand(program, deps.indexCatalog);
+  registerQuestionCommand(program, deps.askQuestion);
 
   return program;
 }

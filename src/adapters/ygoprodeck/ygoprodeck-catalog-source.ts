@@ -49,9 +49,18 @@ export class YgoprodeckCatalogSource implements CardCatalogSource {
   }
 
   async fetchVersion(): Promise<CatalogVersion> {
-    const response = await this.fetchFn(`${this.baseUrl}/checkDBVer.php`, {
-      headers: { 'User-Agent': this.userAgent },
-    });
+    let response: Response;
+    try {
+      response = await this.fetchFn(`${this.baseUrl}/checkDBVer.php`, {
+        headers: { 'User-Agent': this.userAgent },
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new CatalogSourceError(
+        `Failed to reach the YGOPRODeck API: ${message}`,
+        error,
+      );
+    }
 
     if (!response.ok) {
       throw new CatalogSourceError(

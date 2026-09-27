@@ -1,19 +1,20 @@
-import type Database from 'better-sqlite3';
 import type { CardRepository } from '../../application/ports/card-repository.js';
 import { CatalogVersion } from '../../domain/catalog-version.js';
+import type { DatabaseHandle } from './database.js';
 
 interface MetaRow {
   value: string;
 }
 
 export class SqliteCardRepository implements CardRepository {
-  constructor(private readonly db: Database.Database) {}
+  constructor(private readonly handle: DatabaseHandle) {}
 
   async getStoredVersion(): Promise<CatalogVersion | null> {
-    const versionRow = this.db
+    const db = this.handle.open();
+    const versionRow = db
       .prepare('select value from meta where key = ?')
       .get('catalog_version') as MetaRow | undefined;
-    const updatedAtRow = this.db
+    const updatedAtRow = db
       .prepare('select value from meta where key = ?')
       .get('catalog_updated_at') as MetaRow | undefined;
 

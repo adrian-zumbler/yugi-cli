@@ -102,4 +102,18 @@ describe('status command', () => {
     ).rejects.toThrow();
     expect(getStderr()).toContain('boom');
   });
+
+  it('prints nothing to stdout and the error to stderr with --json on failure', async () => {
+    const { program, getStdout, getStderr } = buildTestProgram({
+      fetchVersion: async () => {
+        throw new Error('boom');
+      },
+    });
+
+    await expect(
+      program.parseAsync(['status', '--json'], { from: 'user' }),
+    ).rejects.toThrow();
+    expect(getStdout()).toBe('');
+    expect(getStderr()).toContain('boom');
+  });
 });

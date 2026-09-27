@@ -68,4 +68,30 @@ describe('YgoprodeckCatalogSource', () => {
       CatalogSourceError,
     );
   });
+
+  it('throws CatalogSourceError when a 200 response body is not valid JSON', async () => {
+    const source = new YgoprodeckCatalogSource({
+      fetch: async () =>
+        new Response('<html>not json</html>', {
+          status: 200,
+          headers: { 'content-type': 'text/html' },
+        }),
+    });
+
+    await expect(source.fetchVersion()).rejects.toBeInstanceOf(
+      CatalogSourceError,
+    );
+  });
+
+  it('throws CatalogSourceError when the fetch call itself rejects', async () => {
+    const source = new YgoprodeckCatalogSource({
+      fetch: async () => {
+        throw new TypeError('fetch failed');
+      },
+    });
+
+    await expect(source.fetchVersion()).rejects.toBeInstanceOf(
+      CatalogSourceError,
+    );
+  });
 });

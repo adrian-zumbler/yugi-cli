@@ -17,8 +17,9 @@ Hexagonal architecture, dependencies point inward only:
 - `src/adapters/*` — concrete implementations of ports (`ygoprodeck/`,
   `sqlite/`), or ways to invoke use cases (`cli/`, later `mcp/`). Import
   `application` and `domain`, never another adapter's internals.
-- `src/composition/container.ts` and `src/main.ts` — the only files that
-  import concrete adapter classes and wire them together.
+- `src/composition/container.ts` and `src/composition/run.ts` — the only
+  files that import concrete adapter classes and wire them together.
+  `src/main.ts` only calls `run()`; it never imports adapters directly.
 
 Never import a concrete adapter class from `application` or `domain`. Never
 import one adapter from another adapter (e.g. the `cli` adapter must not
@@ -70,13 +71,39 @@ dependencies).
   write the minimal code to pass, then refactor while green. Do not write
   multiple tests ahead of their implementation.
 
+## Process boundary
+
+- `src/composition/run.ts` exports `run(argv, env, io, overrides?)`, the only
+  place that turns a thrown error into an exit code. It builds the container
+  inside a `try`, configures commander's `exitOverride()` and
+  `configureOutput()` on the root program, awaits `parseAsync(argv)`, and
+  returns `0` on success.
+- A `CommanderError` (from `--help`, `--version`, or a commander-level usage
+  error) already carries the right exit code and already wrote its own
+  output; `run()` just returns `error.exitCode`.
+- Any other thrown error becomes exactly one `yugi-cli: <message>` line on
+  stderr and exit code `1` — never a stack trace.
+- `run()` always closes the container (`container.close()`) in a `finally`
+  block, even on error.
+- `src/main.ts` only calls `run(process.argv, process.env, { stdout:
+  process.stdout, stderr: process.stderr })` and assigns the result to
+  `process.exitCode`. It never calls `process.exit()` directly, so the
+  `finally` cleanup in `run()` always gets to complete.
+- Database access is lazy: `composition/container.ts` builds a
+  `DatabaseHandle` (`adapters/sqlite/database.ts`) that does not touch the
+  filesystem until something calls `.open()` — which
+  `SqliteCardRepository` does only inside its own methods. This means
+  `--version` and `--help` never create `cards.db`, and a database that
+  cannot be opened (e.g. an unwritable `YUGI_CLI_HOME`) only surfaces an
+  error when a command that actually needs it runs.
+
 ## Output contract
 
 - Every command supports `--json` for machine-readable output, in addition
   to a human-readable text format.
-- Exit code `0` on success, `1` on error.
+- Exit code `0` on success, `1` on any other error.
 - Errors are printed as a single message to stderr; nothing else goes to
-  stderr on success.
+  stderr on success, and stdout stays empty on error.
 
 ## Commit rules
 

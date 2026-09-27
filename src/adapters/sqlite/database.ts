@@ -21,3 +21,24 @@ export function openDatabase(path: string): Database.Database {
 
   return db;
 }
+
+export interface DatabaseHandle {
+  open(): Database.Database;
+  close(): void;
+}
+
+export function createDatabaseHandle(path: string): DatabaseHandle {
+  let db: Database.Database | undefined;
+
+  return {
+    open(): Database.Database {
+      db ??= openDatabase(path);
+
+      return db;
+    },
+    close(): void {
+      db?.close();
+      db = undefined;
+    },
+  };
+}

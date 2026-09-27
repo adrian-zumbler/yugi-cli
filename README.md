@@ -12,10 +12,10 @@ The codebase follows a hexagonal (ports and adapters) layout. Dependencies
 only point inward:
 
 ```
-                         ┌────────────────────────────┐
-                         │        composition         │
-                         │  (container.ts, main.ts)    │
-                         └──────────────┬─────────────┘
+                         ┌─────────────────────────────────┐
+                         │           composition           │
+                         │ (container.ts, run.ts, main.ts) │
+                         └──────────────┬──────────────────┘
                                          │ wires concrete adapters
                                          ▼
         ┌───────────────────────────────────────────────────────────┐
@@ -51,9 +51,9 @@ Layer rules:
 - `adapters` import `application` and `domain`. Each adapter implements one or
   more ports (e.g. `YgoprodeckCatalogSource implements CardCatalogSource`) or
   exposes use cases to the outside world (e.g. the `cli` adapter).
-- Only `composition/container.ts` and `main.ts` import concrete adapter
-  classes and wire them together. No other layer knows which adapter
-  implementation is in use.
+- Only `composition/container.ts` and `composition/run.ts` import concrete
+  adapter classes and wire them together. No other layer knows which adapter
+  implementation is in use. `main.ts` only calls `run()`.
 
 This means the core (`domain` + `application`) has zero framework
 dependencies and is fully testable with in-memory fakes; the CLI and a future
@@ -76,11 +76,18 @@ MCP server are two adapters over the same use cases.
   ```
 
 Every command supports `--json` for agent-friendly output. Commands exit `0`
-on success and `1` on error, with the error message printed to stderr.
+on success and `1` on any other error, with a single message line printed to
+stderr and no stack trace. `composition/run.ts` owns this process boundary:
+it builds the container, runs the command, maps commander's own exit codes
+(`--help`, `--version`, usage errors) through unchanged, turns any other
+thrown error into one `yugi-cli: <message>` line on stderr with exit code
+`1`, and always closes the database handle afterwards. `main.ts` only calls
+`run()` and sets `process.exitCode`; it never calls `process.exit()`.
 
 The local database lives at `~/.yugi-cli/cards.db`, overridable with the
 `YUGI_CLI_HOME` environment variable (the database path becomes
-`$YUGI_CLI_HOME/cards.db`).
+`$YUGI_CLI_HOME/cards.db`). It is opened lazily, only when a command actually
+needs it — `--version` and `--help` never touch the filesystem.
 
 ## Development
 

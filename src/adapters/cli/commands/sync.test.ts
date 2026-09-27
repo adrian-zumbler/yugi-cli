@@ -1,0 +1,205 @@
+import { describe, expect, it } from 'vitest';
+import type { CardCatalogSource } from '../../../application/ports/card-catalog-source.js';
+import type { CardRepository } from '../../../application/ports/card-repository.js';
+import { SyncCatalog } from '../../../application/use-cases/sync-catalog.js';
+import type { Card } from '../../../domain/card.js';
+import { CatalogVersion } from '../../../domain/catalog-version.js';
+import { buildProgram } from '../program.js';
+
+function makeCard(id: number): Card {
+  return {
+    id,
+    name: `Card ${id}`,
+    type: 'Normal Monster',
+    frameType: 'normal',
+    humanReadableType: 'Normal Monster',
+    description: 'desc',
+    race: 'Dragon',
+    archetype: null,
+    attribute: null,
+    level: null,
+    atk: null,
+    def: null,
+    linkValue: null,
+    linkMarkers: [],
+    pendulumScale: null,
+    pendulumDescription: null,
+    monsterDescription: null,
+    typeline: [],
+    formats: [],
+    banlist: { tcg: null, ocg: null, goat: null },
+    konamiId: null,
+    tcgDate: null,
+    ocgDate: null,
+    hasEffect: false,
+    mdRarity: null,
+    staple: false,
+    imageUrl: null,
+    ygoprodeckUrl: 'https://ygoprodeck.com/card',
+  };
+}
+
+function fakeRepository(
+  storedVersion: CatalogVersion | null,
+  storedCardCount = 0,
+): CardRepository {
+  let cardCount = storedCardCount;
+  return {
+    getStoredVersion: async () => storedVersion,
+    replaceAll: async (cards) => {
+      cardCount = cards.length;
+    },
+    countCards: async () => cardCount,
+  };
+}
+
+function fakeSource(version: CatalogVersion, cards: Card[]): CardCatalogSource {
+  return {
+    fetchVersion: async () => version,
+    fetchCatalog: async () => cards,
+  };
+}
+
+function buildTestProgram(syncCatalog: SyncCatalog) {
+  const program = buildProgram({
+    version: '0.1.0',
+    getCatalogStatus: {
+      execute: async () => {
+        throw new Error('not used in these tests');
+      },
+    } as never,
+    syncCatalog,
+  });
+  let stdout = '';
+  let stderr = '';
+  program.exitOverride();
+  program.configureOutput({
+    writeOut: (str) => {
+      stdout += str;
+    },
+    writeErr: (str) => {
+      stderr += str;
+    },
+  });
+
+  return { program, getStdout: () => stdout, getStderr: () => stderr };
+}
+
+describe('sync command', () => {
+  it('prints progress on stderr and the result on stdout when synced', async () => {
+    const version = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const cards = [makeCard(1), makeCard(2)];
+    const syncCatalog = new SyncCatalog({
+      source: fakeSource(version, cards),
+      repository: fakeRepository(null),
+      now: (() => {
+        const times = [1000, 4200];
+        return () => times.shift() ?? 0;
+      })(),
+    });
+    const { program, getStdout, getStderr } = buildTestProgram(syncCatalog);
+
+    await program.parseAsync(['sync'], { from: 'user' });
+
+    expect(getStderr()).toBe(
+      'Checking catalog version...\nDownloading catalog 147.17...\nStoring cards...\n',
+    );
+    expect(getStdout()).toBe(
+      'Catalog 147.17 (2026-09-26 04:02:10): synced 2 cards in 3.2s\n',
+    );
+  });
+
+  it('prints the already-up-to-date line when skipped', async () => {
+    const version = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const syncCatalog = new SyncCatalog({
+      source: fakeSource(version, []),
+      repository: fakeRepository(version, 14586),
+    });
+    const { program, getStdout, getStderr } = buildTestProgram(syncCatalog);
+
+    await program.parseAsync(['sync'], { from: 'user' });
+
+    expect(getStderr()).toBe('Checking catalog version...\n');
+    expect(getStdout()).toBe(
+      'Catalog 147.17 (2026-09-26 04:02:10): already up to date (14586 cards). Use --force to re-download.\n',
+    );
+  });
+
+  it('re-downloads with --force even when already up to date', async () => {
+    const version = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const cards = [makeCard(1)];
+    const syncCatalog = new SyncCatalog({
+      source: fakeSource(version, cards),
+      repository: fakeRepository(version, 14586),
+    });
+    const { program, getStdout } = buildTestProgram(syncCatalog);
+
+    await program.parseAsync(['sync', '--force'], { from: 'user' });
+
+    expect(getStdout()).toBe(
+      'Catalog 147.17 (2026-09-26 04:02:10): synced 1 cards in 0.0s\n',
+    );
+  });
+
+  it('prints exactly one JSON document on stdout with --json, no stderr progress', async () => {
+    const version = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const cards = [makeCard(1), makeCard(2)];
+    const syncCatalog = new SyncCatalog({
+      source: fakeSource(version, cards),
+      repository: fakeRepository(null),
+      now: (() => {
+        const times = [1000, 4200];
+        return () => times.shift() ?? 0;
+      })(),
+    });
+    const { program, getStdout, getStderr } = buildTestProgram(syncCatalog);
+
+    await program.parseAsync(['sync', '--json'], { from: 'user' });
+
+    expect(getStderr()).toBe('');
+    expect(JSON.parse(getStdout())).toEqual({
+      status: 'synced',
+      version: { version: '147.17', updatedAt: '2026-09-26 04:02:10' },
+      cardCount: 2,
+      durationMs: 3200,
+    });
+  });
+
+  it('reports an error on stderr, exits non-zero, and prints nothing to stdout', async () => {
+    const syncCatalog = new SyncCatalog({
+      source: {
+        fetchVersion: async () => {
+          throw new Error('network down');
+        },
+        fetchCatalog: async () => [],
+      },
+      repository: fakeRepository(null),
+    });
+    const { program, getStdout, getStderr } = buildTestProgram(syncCatalog);
+
+    await expect(
+      program.parseAsync(['sync'], { from: 'user' }),
+    ).rejects.toThrow();
+    expect(getStdout()).toBe('');
+    expect(getStderr()).toContain('network down');
+  });
+
+  it('prints nothing to stdout and the error to stderr with --json on failure', async () => {
+    const syncCatalog = new SyncCatalog({
+      source: {
+        fetchVersion: async () => {
+          throw new Error('network down');
+        },
+        fetchCatalog: async () => [],
+      },
+      repository: fakeRepository(null),
+    });
+    const { program, getStdout, getStderr } = buildTestProgram(syncCatalog);
+
+    await expect(
+      program.parseAsync(['sync', '--json'], { from: 'user' }),
+    ).rejects.toThrow();
+    expect(getStdout()).toBe('');
+    expect(getStderr()).toContain('network down');
+  });
+});

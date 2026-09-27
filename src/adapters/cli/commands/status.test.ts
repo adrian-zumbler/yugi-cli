@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { CardCatalogSource } from '../../../application/ports/card-catalog-source.js';
 import type { CardRepository } from '../../../application/ports/card-repository.js';
 import { GetCatalogStatus } from '../../../application/use-cases/get-catalog-status.js';
+import { SyncCatalog } from '../../../application/use-cases/sync-catalog.js';
 import { CatalogVersion } from '../../../domain/catalog-version.js';
 import { buildProgram } from '../program.js';
 
@@ -17,14 +18,25 @@ function fakeRepository(local: CatalogVersion | null): CardRepository {
   };
 }
 
+function fakeSource(
+  fetchVersion: () => Promise<CatalogVersion>,
+): CardCatalogSource {
+  return {
+    fetchVersion,
+    fetchCatalog: async () => [],
+  };
+}
+
 function buildTestProgram(
   source: CardCatalogSource,
   repository: CardRepository = fakeRepository(null),
 ) {
   const getCatalogStatus = new GetCatalogStatus({ source, repository });
+  const syncCatalog = new SyncCatalog({ source, repository });
   const program = buildProgram({
     version: packageJson.version,
     getCatalogStatus,
+    syncCatalog,
   });
   let stdout = '';
   let stderr = '';
@@ -44,9 +56,9 @@ function buildTestProgram(
 describe('status command', () => {
   it('prints the remote catalog version as text', async () => {
     const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
-    const { program, getStdout } = buildTestProgram({
-      fetchVersion: async () => remote,
-    });
+    const { program, getStdout } = buildTestProgram(
+      fakeSource(async () => remote),
+    );
 
     await program.parseAsync(['status'], { from: 'user' });
 
@@ -55,9 +67,9 @@ describe('status command', () => {
 
   it('prints "local: not synced" and the not-synced state when the catalog was never synced', async () => {
     const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
-    const { program, getStdout } = buildTestProgram({
-      fetchVersion: async () => remote,
-    });
+    const { program, getStdout } = buildTestProgram(
+      fakeSource(async () => remote),
+    );
 
     await program.parseAsync(['status'], { from: 'user' });
 
@@ -69,7 +81,7 @@ describe('status command', () => {
     const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
     const local = new CatalogVersion('147.17', '2026-09-26 04:02:10');
     const { program, getStdout } = buildTestProgram(
-      { fetchVersion: async () => remote },
+      fakeSource(async () => remote),
       fakeRepository(local),
     );
 
@@ -81,9 +93,9 @@ describe('status command', () => {
 
   it('prints the result as JSON with --json', async () => {
     const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
-    const { program, getStdout } = buildTestProgram({
-      fetchVersion: async () => remote,
-    });
+    const { program, getStdout } = buildTestProgram(
+      fakeSource(async () => remote),
+    );
 
     await program.parseAsync(['status', '--json'], { from: 'user' });
 
@@ -95,11 +107,11 @@ describe('status command', () => {
   });
 
   it('reports an error on stderr and exits with a non-zero code', async () => {
-    const { program, getStderr } = buildTestProgram({
-      fetchVersion: async () => {
+    const { program, getStderr } = buildTestProgram(
+      fakeSource(async () => {
         throw new Error('boom');
-      },
-    });
+      }),
+    );
 
     await expect(
       program.parseAsync(['status'], { from: 'user' }),
@@ -108,11 +120,11 @@ describe('status command', () => {
   });
 
   it('prints nothing to stdout and the error to stderr with --json on failure', async () => {
-    const { program, getStdout, getStderr } = buildTestProgram({
-      fetchVersion: async () => {
+    const { program, getStdout, getStderr } = buildTestProgram(
+      fakeSource(async () => {
         throw new Error('boom');
-      },
-    });
+      }),
+    );
 
     await expect(
       program.parseAsync(['status', '--json'], { from: 'user' }),

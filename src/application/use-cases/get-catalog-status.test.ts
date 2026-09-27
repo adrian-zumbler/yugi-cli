@@ -5,7 +5,7 @@ import type { CardRepository } from '../ports/card-repository.js';
 import { GetCatalogStatus } from './get-catalog-status.js';
 
 function fakeSource(remote: CatalogVersion): CardCatalogSource {
-  return { fetchVersion: async () => remote };
+  return { fetchVersion: async () => remote, fetchCatalog: async () => [] };
 }
 
 function fakeRepository(local: CatalogVersion | null): CardRepository {

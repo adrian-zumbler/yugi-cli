@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
+import { SyncCatalog } from '../../application/use-cases/sync-catalog.js';
 import { CatalogVersion } from '../../domain/catalog-version.js';
 import { buildProgram } from './program.js';
 
@@ -8,18 +9,20 @@ const require = createRequire(import.meta.url);
 const packageJson = require('../../../package.json') as { version: string };
 
 function testDeps() {
+  const source = {
+    fetchVersion: async () => new CatalogVersion('0.0.0', '1970-01-01'),
+    fetchCatalog: async () => [],
+  };
+  const repository = {
+    getStoredVersion: async () => null,
+    replaceAll: async () => {},
+    countCards: async () => 0,
+  };
+
   return {
     version: packageJson.version,
-    getCatalogStatus: new GetCatalogStatus({
-      source: {
-        fetchVersion: async () => new CatalogVersion('0.0.0', '1970-01-01'),
-      },
-      repository: {
-        getStoredVersion: async () => null,
-        replaceAll: async () => {},
-        countCards: async () => 0,
-      },
-    }),
+    getCatalogStatus: new GetCatalogStatus({ source, repository }),
+    syncCatalog: new SyncCatalog({ source, repository }),
   };
 }
 

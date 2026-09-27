@@ -1,5 +1,5 @@
 import type { Card } from '../../domain/card.js';
-import { CatalogSourceError } from './ygoprodeck-catalog-source.js';
+import { CatalogSourceError } from './catalog-source-error.js';
 
 interface RawMiscInfo {
   formats?: unknown;

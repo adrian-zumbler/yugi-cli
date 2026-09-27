@@ -70,6 +70,25 @@ dependencies).
 - Follow red-green-refactor: write one test for one behavior, watch it fail,
   write the minimal code to pass, then refactor while green. Do not write
   multiple tests ahead of their implementation.
+- HTTP response fixtures live under each adapter's `fixtures/` directory
+  (e.g. `src/adapters/ygoprodeck/fixtures/catalog-sample.json`) and hold raw,
+  unmodified API response bodies sampled from a real call, not hand-written
+  approximations. Reuse the same fixture across the parser, the adapter, the
+  repository, and `run()` tests instead of hand-rolling similar JSON in each
+  one, so all of them exercise the same real shape.
+
+## Database migrations
+
+- Migrations live in `src/adapters/sqlite/schema.ts` as an ordered array
+  (`migrations`), each with a `version` number and an `up(db)` function.
+  `runMigrations` applies every migration whose `version` is greater than the
+  database's current `PRAGMA user_version`, in order, and bumps
+  `user_version` after each one.
+- Never edit a migration that has already shipped (i.e. one a released
+  version of `yugi-cli` could have already applied to someone's database).
+  Add a new migration with the next version number instead, even for a fix —
+  existing databases must be able to migrate forward from any prior version
+  without their history being rewritten.
 
 ## Process boundary
 

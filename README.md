@@ -31,13 +31,13 @@ only point inward:
         │                       application                          │
         │   ports/ (interfaces)            use-cases/ (orchestration) │
         │   CardCatalogSource               GetCatalogStatus          │
-        │   CardRepository                                            │
+        │   CardRepository                  SyncCatalog                │
         └──────────────┬────────────────────────────────────────────┘
                         │ depends only on
                         ▼
         ┌───────────────────────────────────────────────────────────┐
         │                          domain                             │
-        │                    CatalogVersion, ...                      │
+        │                    CatalogVersion, Card                     │
         └───────────────────────────────────────────────────────────┘
 ```
 
@@ -74,6 +74,24 @@ MCP server are two adapters over the same use cases.
   ```json
   {"remote":{"version":"...","updatedAt":"..."},"local":null,"state":"not-synced"}
   ```
+- `yugi-cli sync [--force]` — mirrors the complete YGOPRODeck card catalog
+  (~14.6k cards, one `cardinfo.php?misc=yes` request) into the local SQLite
+  database. Skips the download when the local catalog is already at the
+  remote version; pass `--force` to re-download anyway. Progress
+  (`Checking catalog version...`, `Downloading catalog <version>...`,
+  `Storing cards...`) is written to stderr; the result line goes to stdout:
+  ```
+  Catalog <version> (<updatedAt>): synced <n> cards in <duration>s
+  ```
+  or, when skipped:
+  ```
+  Catalog <version> (<updatedAt>): already up to date (<n> cards). Use --force to re-download.
+  ```
+- `yugi-cli sync --json` — same result as structured JSON on stdout only (no
+  progress lines in JSON mode):
+  ```json
+  {"status":"synced","version":{"version":"...","updatedAt":"..."},"cardCount":14586,"durationMs":3200}
+  ```
 
 Every command supports `--json` for agent-friendly output. Commands exit `0`
 on success and `1` on any other error, with a single message line printed to
@@ -90,6 +108,23 @@ The local database lives at `~/.yugi-cli/cards.db`, overridable with the
 `YUGI_CLI_HOME` environment variable (the database path becomes
 `$YUGI_CLI_HOME/cards.db`). It is opened lazily, only when a command actually
 needs it — `--version` and `--help` never touch the filesystem.
+
+### What `sync` stores
+
+`sync` stores one row per card in the `cards` table: id, name, type,
+frame type, description, race, archetype, monster stats (attribute, level,
+ATK/DEF), Link/Pendulum fields, typeline, banlist status (TCG/OCG/GOAT),
+play formats, Konami id, TCG/OCG release dates, and the card image URL (never
+the image itself). `card_sets` (print/rarity history) and `card_prices`
+(market prices) are intentionally not persisted — they change constantly and
+are not needed for deck analysis; fetch them live from the API if needed
+later. A full sync replaces the entire table in one transaction, so a failed
+download or write leaves the previous catalog and version untouched. The
+resulting database file is on the order of 10-15 MB for the full catalog.
+
+`sync` compares the stored catalog version against `checkDBVer.php` (the
+same check `status` uses) and skips the ~25 MB download when they already
+match; `--force` re-downloads regardless.
 
 ## Development
 
@@ -135,9 +170,6 @@ before every commit.
 
 ## Roadmap
 
-- **Feature 1: sync the catalog** — fetch and persist the full YGOPRODeck
-  card catalog (~14.6k cards) into the local SQLite database, respecting the
-  20 req/s rate limit.
 - **Search primitives** — full-text search over card text with SQLite FTS5,
   and semantic search with `sqlite-vec` over local embeddings.
 - **`yugi-cli question "..."`** — hybrid retrieval (FTS5 + vector search)

@@ -1,8 +1,46 @@
-import { chmodSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { run } from './run.js';
+
+const catalogFixturePath = fileURLToPath(
+  new URL(
+    '../adapters/ygoprodeck/fixtures/catalog-sample.json',
+    import.meta.url,
+  ),
+);
+const catalogFixture = JSON.parse(readFileSync(catalogFixturePath, 'utf8')) as {
+  data: unknown[];
+};
+
+function fakeCatalogFetch(): typeof fetch {
+  return (async (input: string | URL | Request) => {
+    const url = String(input);
+    if (url.includes('checkDBVer.php')) {
+      return new Response(
+        JSON.stringify([
+          { database_version: '147.17', last_update: '2026-09-26 04:02:10' },
+        ]),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+    if (url.includes('cardinfo.php')) {
+      return new Response(JSON.stringify(catalogFixture), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    throw new Error(`unexpected fetch: ${url}`);
+  }) as typeof fetch;
+}
 
 function fakeIo() {
   let stdout = '';
@@ -95,6 +133,29 @@ describe('run', () => {
 
     expect(exitCode).toBe(0);
     expect(() => JSON.parse(io.getStdout())).not.toThrow();
+    expect(existsSync(join(home, 'cards.db'))).toBe(true);
+  });
+
+  it('returns 0 for sync --json, storing the fixture catalog in a fresh home', async () => {
+    const home = tempHome();
+    const io = fakeIo();
+
+    const exitCode = await run(
+      ['node', 'yugi-cli', 'sync', '--json'],
+      { YUGI_CLI_HOME: home },
+      io,
+      { fetch: fakeCatalogFetch() },
+    );
+
+    expect(exitCode).toBe(0);
+    expect(io.getStderr()).toBe('');
+    const result = JSON.parse(io.getStdout());
+    expect(result).toEqual({
+      status: 'synced',
+      version: { version: '147.17', updatedAt: '2026-09-26 04:02:10' },
+      cardCount: catalogFixture.data.length,
+      durationMs: expect.any(Number),
+    });
     expect(existsSync(join(home, 'cards.db'))).toBe(true);
   });
 

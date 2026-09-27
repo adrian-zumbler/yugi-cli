@@ -67,12 +67,16 @@ MCP server are two adapters over the same use cases.
   compare it with the local SQLite copy. Prints:
   ```
   remote: <version> (<updatedAt>)
-  local: not synced            # or: local: <version> (<updatedAt>)
-  state: not-synced            # or: up-to-date | outdated
+  local: not synced                          # or: local: <version> (<updatedAt>), <n> cards
+  state: not-synced                          # or: up-to-date | outdated
   ```
 - `yugi-cli status --json` — same result as structured JSON:
   ```json
   {"remote":{"version":"...","updatedAt":"..."},"local":null,"state":"not-synced"}
+  ```
+  or, once the catalog has been synced:
+  ```json
+  {"remote":{"version":"...","updatedAt":"..."},"local":{"version":{"version":"...","updatedAt":"..."},"cardCount":14586},"state":"up-to-date"}
   ```
 - `yugi-cli sync [--force]` — mirrors the complete YGOPRODeck card catalog
   (~14.6k cards, one `cardinfo.php?misc=yes` request) into the local SQLite

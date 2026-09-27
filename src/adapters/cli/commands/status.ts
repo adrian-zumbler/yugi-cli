@@ -33,7 +33,7 @@ export function registerStatusCommand(
         writeOut(
           program,
           result.local
-            ? `local: ${result.local.version} (${result.local.updatedAt})\n`
+            ? `local: ${result.local.version.version} (${result.local.version.updatedAt}), ${result.local.cardCount} cards\n`
             : 'local: not synced\n',
         );
         writeOut(program, `state: ${result.state}\n`);

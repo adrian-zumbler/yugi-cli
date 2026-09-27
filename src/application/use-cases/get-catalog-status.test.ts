@@ -8,11 +8,14 @@ function fakeSource(remote: CatalogVersion): CardCatalogSource {
   return { fetchVersion: async () => remote, fetchCatalog: async () => [] };
 }
 
-function fakeRepository(local: CatalogVersion | null): CardRepository {
+function fakeRepository(
+  local: CatalogVersion | null,
+  cardCount = 0,
+): CardRepository {
   return {
     getStoredVersion: async () => local,
     replaceAll: async () => {},
-    countCards: async () => 0,
+    countCards: async () => cardCount,
   };
 }
 
@@ -47,12 +50,12 @@ describe('GetCatalogStatus', () => {
     const local = new CatalogVersion('147.17', '2026-09-26 04:02:10');
     const useCase = new GetCatalogStatus({
       source: fakeSource(remote),
-      repository: fakeRepository(local),
+      repository: fakeRepository(local, 14586),
     });
 
     const result = await useCase.execute();
 
-    expect(result.local).toEqual(local);
+    expect(result.local).toEqual({ version: local, cardCount: 14586 });
     expect(result.state).toBe('up-to-date');
   });
 
@@ -61,11 +64,33 @@ describe('GetCatalogStatus', () => {
     const local = new CatalogVersion('147.16', '2026-09-25 00:00:00');
     const useCase = new GetCatalogStatus({
       source: fakeSource(remote),
-      repository: fakeRepository(local),
+      repository: fakeRepository(local, 14000),
     });
 
     const result = await useCase.execute();
 
     expect(result.state).toBe('outdated');
+    expect(result.local).toEqual({ version: local, cardCount: 14000 });
+  });
+
+  it('does not query the local card count when the catalog was never synced', async () => {
+    const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    let countCardsCalls = 0;
+    const repository: CardRepository = {
+      getStoredVersion: async () => null,
+      replaceAll: async () => {},
+      countCards: async () => {
+        countCardsCalls += 1;
+        return 0;
+      },
+    };
+    const useCase = new GetCatalogStatus({
+      source: fakeSource(remote),
+      repository,
+    });
+
+    await useCase.execute();
+
+    expect(countCardsCalls).toBe(0);
   });
 });

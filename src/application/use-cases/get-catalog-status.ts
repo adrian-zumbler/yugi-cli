@@ -9,9 +9,14 @@ export interface GetCatalogStatusDeps {
   repository: CardRepository;
 }
 
+export interface LocalCatalogStatus {
+  version: CatalogVersion;
+  cardCount: number;
+}
+
 export interface GetCatalogStatusResult {
   remote: CatalogVersion;
-  local: CatalogVersion | null;
+  local: LocalCatalogStatus | null;
   state: CatalogStatusState;
 }
 
@@ -20,10 +25,20 @@ export class GetCatalogStatus {
 
   async execute(): Promise<GetCatalogStatusResult> {
     const remote = await this.deps.source.fetchVersion();
-    const local = await this.deps.repository.getStoredVersion();
-    const state = computeState(remote, local);
+    const storedVersion = await this.deps.repository.getStoredVersion();
+    const state = computeState(remote, storedVersion);
 
-    return { remote, local, state };
+    if (storedVersion === null) {
+      return { remote, local: null, state };
+    }
+
+    const cardCount = await this.deps.repository.countCards();
+
+    return {
+      remote,
+      local: { version: storedVersion, cardCount },
+      state,
+    };
   }
 }
 

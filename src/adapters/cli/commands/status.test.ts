@@ -10,11 +10,14 @@ import { buildProgram } from '../program.js';
 const require = createRequire(import.meta.url);
 const packageJson = require('../../../../package.json') as { version: string };
 
-function fakeRepository(local: CatalogVersion | null): CardRepository {
+function fakeRepository(
+  local: CatalogVersion | null,
+  cardCount = 0,
+): CardRepository {
   return {
     getStoredVersion: async () => local,
     replaceAll: async () => {},
-    countCards: async () => 0,
+    countCards: async () => cardCount,
   };
 }
 
@@ -77,17 +80,19 @@ describe('status command', () => {
     expect(getStdout()).toContain('state: not-synced');
   });
 
-  it('prints the local version and the up-to-date state when it matches the remote version', async () => {
+  it('prints the local version, card count, and the up-to-date state when it matches the remote version', async () => {
     const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
     const local = new CatalogVersion('147.17', '2026-09-26 04:02:10');
     const { program, getStdout } = buildTestProgram(
       fakeSource(async () => remote),
-      fakeRepository(local),
+      fakeRepository(local, 14586),
     );
 
     await program.parseAsync(['status'], { from: 'user' });
 
-    expect(getStdout()).toContain('local: 147.17 (2026-09-26 04:02:10)');
+    expect(getStdout()).toContain(
+      'local: 147.17 (2026-09-26 04:02:10), 14586 cards',
+    );
     expect(getStdout()).toContain('state: up-to-date');
   });
 
@@ -103,6 +108,26 @@ describe('status command', () => {
       remote: { version: '147.17', updatedAt: '2026-09-26 04:02:10' },
       local: null,
       state: 'not-synced',
+    });
+  });
+
+  it('prints the local version and card count as JSON with --json', async () => {
+    const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const local = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const { program, getStdout } = buildTestProgram(
+      fakeSource(async () => remote),
+      fakeRepository(local, 14586),
+    );
+
+    await program.parseAsync(['status', '--json'], { from: 'user' });
+
+    expect(JSON.parse(getStdout())).toEqual({
+      remote: { version: '147.17', updatedAt: '2026-09-26 04:02:10' },
+      local: {
+        version: { version: '147.17', updatedAt: '2026-09-26 04:02:10' },
+        cardCount: 14586,
+      },
+      state: 'up-to-date',
     });
   });
 

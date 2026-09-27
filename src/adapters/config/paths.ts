@@ -12,3 +12,7 @@ export function resolveHomeDir(env: EnvLike): string {
 export function resolveDatabasePath(env: EnvLike): string {
   return join(resolveHomeDir(env), 'cards.db');
 }
+
+export function resolveModelsDir(env: EnvLike): string {
+  return join(resolveHomeDir(env), 'models');
+}

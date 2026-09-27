@@ -247,18 +247,40 @@ describe('AskQuestion', () => {
     expect(vectorSearchCalls[0]?.k).toBe(200);
   });
 
-  it('searches text with textMode "any" and a candidate depth of 200', async () => {
+  it('searches text with the extracted question terms, textMode "any", and a candidate depth of 200', async () => {
     const { embedder, vectorStore, repository, repoSearchCalls } = baseDeps();
     const useCase = new AskQuestion({ repository, vectorStore, embedder });
 
-    await useCase.execute({ question: 'my question' });
+    await useCase.execute({
+      question: 'Dame las cartas que puedan buscar un ritual level 8 a la mano',
+    });
 
     expect(repoSearchCalls[0]).toEqual({
-      text: 'my question',
+      text: 'buscar ritual level 8 mano',
       textMode: 'any',
       limit: 200,
       offset: 0,
     });
+  });
+
+  it('skips the text leg entirely when no terms remain after extraction, but still loads candidates', async () => {
+    const { embedder, vectorStore, repository, repoSearchCalls } = baseDeps({
+      hits: [{ cardId: 1, distance: 0.1 }],
+      idsSearchResult: { total: 1, cards: [makeCard(1)] },
+    });
+    const useCase = new AskQuestion({ repository, vectorStore, embedder });
+
+    const result = await useCase.execute({ question: 'dame las' });
+
+    const textLegCalls = repoSearchCalls.filter(
+      (call) => call.text !== undefined,
+    );
+    expect(textLegCalls).toHaveLength(0);
+    const idsLegCalls = repoSearchCalls.filter(
+      (call) => call.ids !== undefined,
+    );
+    expect(idsLegCalls).toHaveLength(1);
+    expect(result.cards[0]?.textRank).toBeNull();
   });
 
   it('fuses vector and text hits, attaching vectorRank/textRank per card', async () => {
@@ -275,7 +297,7 @@ describe('AskQuestion', () => {
     });
     const useCase = new AskQuestion({ repository, vectorStore, embedder });
 
-    const result = await useCase.execute({ question: 'q' });
+    const result = await useCase.execute({ question: 'ritual monster' });
 
     const byId = new Map(result.cards.map((entry) => [entry.card.id, entry]));
     expect(byId.get(1)).toMatchObject({ vectorRank: 1, textRank: null });

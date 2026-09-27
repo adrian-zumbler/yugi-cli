@@ -1,4 +1,5 @@
 import type { Card } from '../../domain/card.js';
+import { extractQuestionTerms } from '../../domain/question-terms.js';
 import { fuseRanks } from '../../domain/rank-fusion.js';
 import type { NumericRange, SearchQuery } from '../../domain/search-query.js';
 import type { CardRepository } from '../ports/card-repository.js';
@@ -101,13 +102,21 @@ export class AskQuestion {
     const vectorHits = await vectorStore.search(queryVector, CANDIDATE_DEPTH);
     const vectorIds = vectorHits.map((hit) => hit.cardId);
 
-    const textResult = await repository.search({
-      text: input.question,
-      textMode: 'any',
-      limit: CANDIDATE_DEPTH,
-      offset: 0,
-    });
-    const textIds = textResult.cards.map((card) => card.id);
+    // The vector leg embeds the raw question (full natural language helps
+    // the model); the text leg drops stopwords/short tokens first, since
+    // FTS OR-mode matches any single term and a raw function word (e.g.
+    // Spanish "la", "a") can otherwise collide with an unrelated card name.
+    const textTerms = extractQuestionTerms(input.question).join(' ');
+    let textIds: number[] = [];
+    if (textTerms.length > 0) {
+      const textResult = await repository.search({
+        text: textTerms,
+        textMode: 'any',
+        limit: CANDIDATE_DEPTH,
+        offset: 0,
+      });
+      textIds = textResult.cards.map((card) => card.id);
+    }
 
     const fused = fuseRanks([vectorIds, textIds], RRF_K);
     const candidateIds = fused.map((entry) => entry.id);

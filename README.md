@@ -203,12 +203,18 @@ MCP server are two adapters over the same use cases.
   ```
 - `yugi-cli question <text>` — answer a natural-language question about the
   local catalog with hybrid retrieval: the question is embedded and matched
-  against the vector index (semantic, cross-language) while also running as
-  a full-text OR-query over name/description/archetype/race/type
-  (precise on numbers and exact terms), and the two ranked lists are
-  combined with reciprocal rank fusion (k = 60). Questions in Spanish work
-  against the English card text, since the embedding model is multilingual.
-  Accepts the same structured filter options as `search` (`--type`,
+  against the vector index (semantic, cross-language), while a second,
+  independent leg extracts its meaningful terms — lowercased, split on
+  runs of non-letter/non-digit characters, dropping short (1-2 character)
+  non-numeric tokens and a built-in list of English/Spanish stopwords and
+  question phrasing ("which cards can...", "dame las cartas que...") — and
+  runs them as a full-text OR-query over name/description/archetype/race/
+  type (precise on numbers and exact terms). The two ranked lists are
+  combined with reciprocal rank fusion (k = 60); when no terms survive
+  extraction the text leg is skipped and retrieval falls back to vectors
+  only. Questions in Spanish work against the English card text, since the
+  embedding model is multilingual. Accepts the same structured filter
+  options as `search` (`--type`,
   `--frame`, `--race`, `--attribute`, `--archetype`, `--level`, `--atk`,
   `--def`, `--link`, `--scale`, `--format`, `--ban-tcg`, `--ban-ocg`,
   `--effect`/`--no-effect`), applied to the fused candidates. `--limit <n>`
@@ -236,6 +242,16 @@ MCP server are two adapters over the same use cases.
   Requires a vector index (`yugi-cli index`, below); an empty catalog, a
   missing index, or an index built for a different (now-stale) catalog
   version are each a clear error rather than a silent, wrong answer.
+
+  **Quality notes.** English phrasing close to actual card wording works
+  best. Spanish questions map real-world concepts well (the embedding model
+  is multilingual and cross-lingual), but Yu-Gi-Oh jargon that doesn't
+  literally appear in the English card text — e.g. "buscar" (search a card
+  to the hand/deck) — may not surface every relevant card, since the
+  full-text leg only ever matches literal English words. For precise,
+  guaranteed answers, use `search` with exact phrases and structured
+  filters instead, or let an agent compose `search`/`card`/`question`
+  together.
 
 Every command supports `--json` for agent-friendly output. Commands exit `0`
 on success and `1` on any other error, with a single message line printed to

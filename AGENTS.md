@@ -167,12 +167,21 @@ dependencies).
   top of just one list and poorly by another (real RRF behavior, not a bug
   — see the "sorts by score descending" test).
 - `AskQuestion` (`src/application/use-cases/ask-question.ts`) retrieves two
-  ranked candidate lists — up to 200 nearest vectors from `CardVectorStore`,
-  and up to 200 cards from an OR-mode (`textMode: 'any'`) full-text search
-  over the question — fuses them with `fuseRanks`, then reloads exactly
-  those fused ids through one more `repository.search({ ids, ...filters })`
-  call to apply structured filters and get full `Card` objects; a candidate
-  that call doesn't return (filtered out) is dropped from the final result.
+  ranked candidate lists — up to 200 nearest vectors from `CardVectorStore`
+  (embedding the raw question, full natural language, unfiltered), and up
+  to 200 cards from an OR-mode (`textMode: 'any'`) full-text search over
+  `extractQuestionTerms(question)` (`src/domain/question-terms.ts`; the
+  extracted terms only, joined with a space, never the raw question text)
+  — fuses them with `fuseRanks`, then reloads exactly those fused ids
+  through one more `repository.search({ ids, ...filters })` call to apply
+  structured filters and get full `Card` objects; a candidate that call
+  doesn't return (filtered out) is dropped from the final result.
+  `extractQuestionTerms` exists because FTS OR-mode matches on any single
+  term: a raw Spanish function word (e.g. "la", "a") can otherwise collide
+  with an unrelated English card name (`Live☆Twin Lil-la`, matched by
+  `la`/`a`) and get lifted into the fused top ranks by sheer word overlap.
+  When no terms survive extraction, the text leg is skipped entirely
+  (vector-only fusion) rather than sending an empty/near-empty query.
   That reload's own `limit` is the *candidate* count, not the user's
   requested `--limit` — slicing to the user's `limit` (1..50, default 10)
   happens last, in JS, after reordering by fused score, so a large filtered
@@ -185,6 +194,12 @@ dependencies).
   specifically for this candidate-reload step; an explicit empty `ids: []`
   matches nothing (`1 = 0`), never "unrestricted" — do not special-case an
   empty array as "no ids filter".
+- `extractQuestionTerms` never tries to translate Spanish game jargon into
+  English card wording (out of scope, would need real NLP); it only strips
+  function words and short/meta tokens. Real game vocabulary that happens
+  to double as an everyday word (`search`, `add`, `destroy`, ...) stays out
+  of `QUESTION_STOPWORDS` deliberately — add a new stopword only when it is
+  never meaningful Yu-Gi-Oh text on its own.
 - `buildFtsMatch`'s `operator: 'or'` (`fts-match.ts`) is what makes a
   natural-language question tolerant of missing terms: every word being
   optional (OR) instead of mandatory (AND, `search`'s default) is what lets

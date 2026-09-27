@@ -12,8 +12,8 @@ function unusedExecute() {
 }
 
 function buildTestProgram(
-  createMcpServer: () => McpServer,
-  createTransport: () => Transport,
+  createMcpServer: () => Promise<McpServer>,
+  createTransport: () => Promise<Transport>,
 ) {
   const program = buildProgram({
     version: '0.1.0',
@@ -52,10 +52,10 @@ function fakeTransport(): Transport & { onclose?: () => void } {
 describe('mcp command', () => {
   it('is listed in --help', async () => {
     const { program, getStdout } = buildTestProgram(
-      () => {
+      async () => {
         throw new Error('not used in this test');
       },
-      () => {
+      async () => {
         throw new Error('not used in this test');
       },
     );
@@ -76,8 +76,8 @@ describe('mcp command', () => {
       },
     } as unknown as McpServer;
     const { program, getStdout } = buildTestProgram(
-      () => server,
-      () => transport,
+      async () => server,
+      async () => transport,
     );
 
     let resolved = false;

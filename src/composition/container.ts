@@ -1,6 +1,5 @@
 import { createRequire } from 'node:module';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import {
   resolveDatabasePath,
@@ -8,7 +7,6 @@ import {
 } from '../adapters/config/paths.js';
 import { buildPassage } from '../adapters/embeddings/passage.js';
 import { TransformersEmbedder } from '../adapters/embeddings/transformers-embedder.js';
-import { buildMcpServer } from '../adapters/mcp/server.js';
 import { createDatabaseHandle } from '../adapters/sqlite/database.js';
 import { SqliteCardRepository } from '../adapters/sqlite/sqlite-card-repository.js';
 import { SqliteCardVectorStore } from '../adapters/sqlite/sqlite-card-vector-store.js';
@@ -37,8 +35,8 @@ export interface Container {
   getCard: GetCard;
   indexCatalog: IndexCatalog;
   askQuestion: AskQuestion;
-  createMcpServer(): McpServer;
-  createTransport(): Transport;
+  createMcpServer(): Promise<McpServer>;
+  createTransport(): Promise<Transport>;
   close(): void;
 }
 
@@ -78,8 +76,14 @@ export function buildContainer(
     getCard,
     indexCatalog,
     askQuestion,
-    createMcpServer: () =>
-      buildMcpServer({
+    // The MCP SDK (`McpServer`, `StdioServerTransport`) and this project's own
+    // MCP adapter are loaded only here, via dynamic `import()`, on the first
+    // call — never at module load — so every command other than `mcp` (e.g.
+    // `--version`, `search`) never pays their ~70ms load cost. Same pattern as
+    // `TransformersEmbedder`'s dynamic `@huggingface/transformers` import.
+    createMcpServer: async () => {
+      const { buildMcpServer } = await import('../adapters/mcp/server.js');
+      return buildMcpServer({
         version: packageJson.version,
         getCatalogStatus,
         searchCards,
@@ -87,8 +91,12 @@ export function buildContainer(
         syncCatalog,
         indexCatalog,
         askQuestion,
-      }),
-    createTransport: () => {
+      });
+    },
+    createTransport: async () => {
+      const { StdioServerTransport } = await import(
+        '@modelcontextprotocol/sdk/server/stdio.js'
+      );
       const transport = new StdioServerTransport();
       // `StdioServerTransport` only listens for stdin `'data'`/`'error'`, never
       // `'end'`, so it never calls its own `close()` (and so never fires

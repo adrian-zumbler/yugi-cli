@@ -23,10 +23,15 @@ export interface BuildProgramDeps {
   getCard: GetCard;
   indexCatalog: IndexCatalog;
   askQuestion: AskQuestion;
-  /** Builds the MCP server; injected so this CLI adapter never imports the MCP adapter directly. */
-  createMcpServer: () => McpServer;
-  /** Builds the transport the `mcp` command connects to; real stdio in production, a fake in tests. */
-  createTransport: () => Transport;
+  /**
+   * Builds the MCP server; injected so this CLI adapter never imports the MCP
+   * adapter directly, and async because the container only loads the MCP SDK
+   * and adapter on first use (dynamic `import()`), so every other command
+   * stays fast.
+   */
+  createMcpServer: () => Promise<McpServer>;
+  /** Builds the transport the `mcp` command connects to; real stdio (loaded on first use) in production, a fake in tests. */
+  createTransport: () => Promise<Transport>;
 }
 
 export function buildProgram(deps: BuildProgramDeps): Command {

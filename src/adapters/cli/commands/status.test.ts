@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import type { CardCatalogSource } from '../../../application/ports/card-catalog-source.js';
+import type { CardRepository } from '../../../application/ports/card-repository.js';
 import { GetCatalogStatus } from '../../../application/use-cases/get-catalog-status.js';
 import { CatalogVersion } from '../../../domain/catalog-version.js';
 import { buildProgram } from '../program.js';
@@ -8,8 +9,15 @@ import { buildProgram } from '../program.js';
 const require = createRequire(import.meta.url);
 const packageJson = require('../../../../package.json') as { version: string };
 
-function buildTestProgram(source: CardCatalogSource) {
-  const getCatalogStatus = new GetCatalogStatus({ source });
+function fakeRepository(local: CatalogVersion | null): CardRepository {
+  return { getStoredVersion: async () => local };
+}
+
+function buildTestProgram(
+  source: CardCatalogSource,
+  repository: CardRepository = fakeRepository(null),
+) {
+  const getCatalogStatus = new GetCatalogStatus({ source, repository });
   const program = buildProgram({
     version: packageJson.version,
     getCatalogStatus,
@@ -41,6 +49,32 @@ describe('status command', () => {
     expect(getStdout()).toContain('remote: 147.17 (2026-09-26 04:02:10)');
   });
 
+  it('prints "local: not synced" and the not-synced state when the catalog was never synced', async () => {
+    const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const { program, getStdout } = buildTestProgram({
+      fetchVersion: async () => remote,
+    });
+
+    await program.parseAsync(['status'], { from: 'user' });
+
+    expect(getStdout()).toContain('local: not synced');
+    expect(getStdout()).toContain('state: not-synced');
+  });
+
+  it('prints the local version and the up-to-date state when it matches the remote version', async () => {
+    const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const local = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const { program, getStdout } = buildTestProgram(
+      { fetchVersion: async () => remote },
+      fakeRepository(local),
+    );
+
+    await program.parseAsync(['status'], { from: 'user' });
+
+    expect(getStdout()).toContain('local: 147.17 (2026-09-26 04:02:10)');
+    expect(getStdout()).toContain('state: up-to-date');
+  });
+
   it('prints the result as JSON with --json', async () => {
     const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
     const { program, getStdout } = buildTestProgram({
@@ -51,6 +85,8 @@ describe('status command', () => {
 
     expect(JSON.parse(getStdout())).toEqual({
       remote: { version: '147.17', updatedAt: '2026-09-26 04:02:10' },
+      local: null,
+      state: 'not-synced',
     });
   });
 

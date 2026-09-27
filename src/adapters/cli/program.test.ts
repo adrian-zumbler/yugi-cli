@@ -14,6 +14,9 @@ function testDeps() {
       source: {
         fetchVersion: async () => new CatalogVersion('0.0.0', '1970-01-01'),
       },
+      repository: {
+        getStoredVersion: async () => null,
+      },
     }),
   };
 }

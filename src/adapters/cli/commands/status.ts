@@ -30,6 +30,13 @@ export function registerStatusCommand(
           program,
           `remote: ${result.remote.version} (${result.remote.updatedAt})\n`,
         );
+        writeOut(
+          program,
+          result.local
+            ? `local: ${result.local.version} (${result.local.updatedAt})\n`
+            : 'local: not synced\n',
+        );
+        writeOut(program, `state: ${result.state}\n`);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         program.error(message, { exitCode: 1 });

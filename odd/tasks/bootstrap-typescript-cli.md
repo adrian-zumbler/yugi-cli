@@ -98,7 +98,7 @@ yugi-cli/
 
 Route legend: `inline` = parent edits directly; `delegated` = one bounded writer (Agent, model sonnet).
 
-- [ ] **T1** `chore: bootstrap TypeScript project tooling` — pnpm/ESM package.json (scripts, bin, engines, `onlyBuiltDependencies`), tsconfig(s), biome.json, vitest.config.ts, .gitignore, .editorconfig, README stub, AGENTS.md + CLAUDE.md, `src/main.ts` + `src/adapters/cli/program.ts` with `--version`/`--help`. First test: `buildProgram()` exposes name `yugi-cli` and the package.json version. Git: root commit on `main`, then feature branch, then this commit.
+- [x] **T1** `chore: bootstrap TypeScript project tooling` — pnpm/ESM package.json (scripts, bin, engines, `onlyBuiltDependencies`), tsconfig(s), biome.json, vitest.config.ts, .gitignore, .editorconfig, README stub, AGENTS.md + CLAUDE.md, `src/main.ts` + `src/adapters/cli/program.ts` with `--version`/`--help`. First test: `buildProgram()` exposes name `yugi-cli` and the package.json version. Git: root commit on `main`, then feature branch, then this commit.
   - Route: delegated (writer trigger: 2+ non-trivial files).
   - Checks: `pnpm install`, `pnpm check`, `pnpm build && node dist/main.js --version`.
 - [ ] **T2** `feat(status): report remote catalog version` — `CatalogVersion`, `CardCatalogSource` port, `GetCatalogStatus` use case (remote only at this step), `YgoprodeckCatalogSource` with injected `fetch` and typed error on non-200/invalid body, `status` command printing remote version and date, `--json` variant. TDD vertical slices through use case → adapter → CLI.
@@ -123,12 +123,14 @@ Route legend: `inline` = parent edits directly; `delegated` = one bounded writer
 
 | Task | Status | Commit | Tests (command → result) | Runtime (command → result) | Notes |
 |---|---|---|---|---|---|
-| T1 | pending | | | | |
+| T1 | done | `ff6c294` | `pnpm test` -> 1 file, 2 tests passed | `pnpm build && node dist/main.js --version` -> `0.1.0`; `node dist/main.js --help` -> usage text | `pnpm check` green. better-sqlite3 native binding verified (`sqlite_version` 3.53.4). |
 | T2 | pending | | | | |
 | T3 | pending | | | | |
 | T4 | pending | | | | |
 
-Verification tier (RDD off): pending `gentle-ai review assess` after writer returns.
+Running authored line count (excluding pnpm-lock.yaml): 186 (T1).
+
+Verification tier (RDD off): RDD is disabled for this repository; no native review ran. Structural self-check only.
 
 ## Next step
 

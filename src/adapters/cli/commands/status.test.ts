@@ -2,6 +2,10 @@ import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import type { CardCatalogSource } from '../../../application/ports/card-catalog-source.js';
 import type { CardRepository } from '../../../application/ports/card-repository.js';
+import type {
+  CardVectorStore,
+  VectorIndexStatus,
+} from '../../../application/ports/card-vector-store.js';
 import { GetCatalogStatus } from '../../../application/use-cases/get-catalog-status.js';
 import { SearchCards } from '../../../application/use-cases/search-cards.js';
 import { SyncCatalog } from '../../../application/use-cases/sync-catalog.js';
@@ -28,6 +32,19 @@ function fakeRepository(
     findByName: async () => {
       throw new Error('not used in these tests');
     },
+    listAll: async () => {
+      throw new Error('not used in these tests');
+    },
+  };
+}
+
+function fakeVectorStore(
+  status: VectorIndexStatus | null = null,
+): CardVectorStore {
+  return {
+    status: async () => status,
+    replaceAll: async () => {},
+    search: async () => [],
   };
 }
 
@@ -43,9 +60,14 @@ function fakeSource(
 function buildTestProgram(
   source: CardCatalogSource,
   repository: CardRepository = fakeRepository(null),
+  vectorStore: CardVectorStore = fakeVectorStore(),
 ) {
-  const getCatalogStatus = new GetCatalogStatus({ source, repository });
-  const syncCatalog = new SyncCatalog({ source, repository });
+  const getCatalogStatus = new GetCatalogStatus({
+    source,
+    repository,
+    vectorStore,
+  });
+  const syncCatalog = new SyncCatalog({ source, repository, vectorStore });
   const searchCards = new SearchCards({ repository });
   const program = buildProgram({
     version: packageJson.version,
@@ -53,6 +75,11 @@ function buildTestProgram(
     syncCatalog,
     searchCards,
     getCard: {
+      execute: async () => {
+        throw new Error('not used in these tests');
+      },
+    } as never,
+    indexCatalog: {
       execute: async () => {
         throw new Error('not used in these tests');
       },
@@ -125,6 +152,7 @@ describe('status command', () => {
       remote: { version: '147.17', updatedAt: '2026-09-26 04:02:10' },
       local: null,
       state: 'not-synced',
+      vectors: null,
     });
   });
 
@@ -145,6 +173,7 @@ describe('status command', () => {
         cardCount: 14586,
       },
       state: 'up-to-date',
+      vectors: null,
     });
   });
 
@@ -173,5 +202,72 @@ describe('status command', () => {
     ).rejects.toThrow();
     expect(getStdout()).toBe('');
     expect(getStderr()).toContain('boom');
+  });
+
+  it('prints "index: not built" when no vector index exists', async () => {
+    const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const { program, getStdout } = buildTestProgram(
+      fakeSource(async () => remote),
+    );
+
+    await program.parseAsync(['status'], { from: 'user' });
+
+    expect(getStdout()).toContain('index: not built');
+  });
+
+  it('prints the vector index summary, with the model name without its org prefix, when one exists', async () => {
+    const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const vectorStatus: VectorIndexStatus = {
+      modelId: 'Xenova/multilingual-e5-small',
+      dimensions: 384,
+      count: 14586,
+      catalogVersion: remote,
+    };
+    const { program, getStdout } = buildTestProgram(
+      fakeSource(async () => remote),
+      fakeRepository(remote, 14586),
+      fakeVectorStore(vectorStatus),
+    );
+
+    await program.parseAsync(['status'], { from: 'user' });
+
+    expect(getStdout()).toContain(
+      'index: multilingual-e5-small, 14586 vectors (catalog 147.17)',
+    );
+  });
+
+  it('includes vectors as null in JSON when no vector index exists', async () => {
+    const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const { program, getStdout } = buildTestProgram(
+      fakeSource(async () => remote),
+    );
+
+    await program.parseAsync(['status', '--json'], { from: 'user' });
+
+    expect(JSON.parse(getStdout()).vectors).toBeNull();
+  });
+
+  it('includes the full vector index status in JSON when one exists', async () => {
+    const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const vectorStatus: VectorIndexStatus = {
+      modelId: 'Xenova/multilingual-e5-small',
+      dimensions: 384,
+      count: 14586,
+      catalogVersion: remote,
+    };
+    const { program, getStdout } = buildTestProgram(
+      fakeSource(async () => remote),
+      fakeRepository(remote, 14586),
+      fakeVectorStore(vectorStatus),
+    );
+
+    await program.parseAsync(['status', '--json'], { from: 'user' });
+
+    expect(JSON.parse(getStdout()).vectors).toEqual({
+      modelId: 'Xenova/multilingual-e5-small',
+      dimensions: 384,
+      count: 14586,
+      catalogVersion: { version: '147.17', updatedAt: '2026-09-26 04:02:10' },
+    });
   });
 });

@@ -442,6 +442,29 @@ describe('SqliteCardRepository', () => {
     const missing = await repository.findByName('no such card');
     expect(missing).toBeNull();
   });
+
+  it('listAll() returns every stored card ordered by id', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const all = await repository.listAll();
+
+    expect(all).toHaveLength(fixtureCards.length);
+    const ids = all.map((card) => card.id);
+    expect(ids).toEqual([...ids].sort((a, b) => a - b));
+    expect(new Set(ids)).toEqual(new Set(fixtureCards.map((card) => card.id)));
+  });
+
+  it('listAll() returns an empty array when the catalog is empty', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+
+    expect(await repository.listAll()).toEqual([]);
+  });
 });
 
 describe('cards table migration', () => {

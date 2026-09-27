@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { CardCatalogSource } from '../../../application/ports/card-catalog-source.js';
 import type { CardRepository } from '../../../application/ports/card-repository.js';
+import type {
+  CardVectorStore,
+  VectorIndexStatus,
+} from '../../../application/ports/card-vector-store.js';
 import { SyncCatalog } from '../../../application/use-cases/sync-catalog.js';
 import type { Card } from '../../../domain/card.js';
 import { CatalogVersion } from '../../../domain/catalog-version.js';
@@ -59,6 +63,19 @@ function fakeRepository(
     findByName: async () => {
       throw new Error('not used in these tests');
     },
+    listAll: async () => {
+      throw new Error('not used in these tests');
+    },
+  };
+}
+
+function fakeVectorStore(
+  status: VectorIndexStatus | null = null,
+): CardVectorStore {
+  return {
+    status: async () => status,
+    replaceAll: async () => {},
+    search: async () => [],
   };
 }
 
@@ -88,6 +105,11 @@ function buildTestProgram(syncCatalog: SyncCatalog) {
         throw new Error('not used in these tests');
       },
     } as never,
+    indexCatalog: {
+      execute: async () => {
+        throw new Error('not used in these tests');
+      },
+    } as never,
   });
   let stdout = '';
   let stderr = '';
@@ -111,6 +133,7 @@ describe('sync command', () => {
     const syncCatalog = new SyncCatalog({
       source: fakeSource(version, cards),
       repository: fakeRepository(null),
+      vectorStore: fakeVectorStore(),
       now: (() => {
         const times = [1000, 4200];
         return () => times.shift() ?? 0;
@@ -133,6 +156,7 @@ describe('sync command', () => {
     const syncCatalog = new SyncCatalog({
       source: fakeSource(version, []),
       repository: fakeRepository(version, 14586),
+      vectorStore: fakeVectorStore(),
     });
     const { program, getStdout, getStderr } = buildTestProgram(syncCatalog);
 
@@ -150,6 +174,7 @@ describe('sync command', () => {
     const syncCatalog = new SyncCatalog({
       source: fakeSource(version, cards),
       repository: fakeRepository(version, 14586),
+      vectorStore: fakeVectorStore(),
     });
     const { program, getStdout } = buildTestProgram(syncCatalog);
 
@@ -166,6 +191,7 @@ describe('sync command', () => {
     const syncCatalog = new SyncCatalog({
       source: fakeSource(version, cards),
       repository: fakeRepository(null),
+      vectorStore: fakeVectorStore(),
       now: (() => {
         const times = [1000, 4200];
         return () => times.shift() ?? 0;
@@ -181,6 +207,7 @@ describe('sync command', () => {
       version: { version: '147.17', updatedAt: '2026-09-26 04:02:10' },
       cardCount: 2,
       durationMs: 3200,
+      indexStale: false,
     });
   });
 
@@ -193,6 +220,7 @@ describe('sync command', () => {
         fetchCatalog: async () => [],
       },
       repository: fakeRepository(null),
+      vectorStore: fakeVectorStore(),
     });
     const { program, getStdout, getStderr } = buildTestProgram(syncCatalog);
 
@@ -212,6 +240,7 @@ describe('sync command', () => {
         fetchCatalog: async () => [],
       },
       repository: fakeRepository(null),
+      vectorStore: fakeVectorStore(),
     });
     const { program, getStdout, getStderr } = buildTestProgram(syncCatalog);
 
@@ -220,5 +249,67 @@ describe('sync command', () => {
     ).rejects.toThrow();
     expect(getStdout()).toBe('');
     expect(getStderr()).toContain('network down');
+  });
+
+  it('prints a stale-index hint on stderr when the sync invalidates an existing vector index', async () => {
+    const oldVersion = new CatalogVersion('147.16', '2026-09-25 00:00:00');
+    const newVersion = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const syncCatalog = new SyncCatalog({
+      source: fakeSource(newVersion, [makeCard(1)]),
+      repository: fakeRepository(oldVersion),
+      vectorStore: fakeVectorStore({
+        modelId: 'Xenova/multilingual-e5-small',
+        dimensions: 384,
+        count: 1,
+        catalogVersion: oldVersion,
+      }),
+    });
+    const { program, getStderr } = buildTestProgram(syncCatalog);
+
+    await program.parseAsync(['sync'], { from: 'user' });
+
+    expect(getStderr()).toContain(
+      'Vector index is now stale. Run "yugi-cli index".',
+    );
+  });
+
+  it('does not print the stale-index hint when the vector index is still current', async () => {
+    const version = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const syncCatalog = new SyncCatalog({
+      source: fakeSource(version, [makeCard(1)]),
+      repository: fakeRepository(null),
+      vectorStore: fakeVectorStore({
+        modelId: 'Xenova/multilingual-e5-small',
+        dimensions: 384,
+        count: 1,
+        catalogVersion: version,
+      }),
+    });
+    const { program, getStderr } = buildTestProgram(syncCatalog);
+
+    await program.parseAsync(['sync'], { from: 'user' });
+
+    expect(getStderr()).not.toContain('stale');
+  });
+
+  it('does not print the stale-index hint in --json mode', async () => {
+    const oldVersion = new CatalogVersion('147.16', '2026-09-25 00:00:00');
+    const newVersion = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const syncCatalog = new SyncCatalog({
+      source: fakeSource(newVersion, [makeCard(1)]),
+      repository: fakeRepository(oldVersion),
+      vectorStore: fakeVectorStore({
+        modelId: 'Xenova/multilingual-e5-small',
+        dimensions: 384,
+        count: 1,
+        catalogVersion: oldVersion,
+      }),
+    });
+    const { program, getStdout, getStderr } = buildTestProgram(syncCatalog);
+
+    await program.parseAsync(['sync', '--json'], { from: 'user' });
+
+    expect(getStderr()).toBe('');
+    expect(JSON.parse(getStdout()).indexStale).toBe(true);
   });
 });

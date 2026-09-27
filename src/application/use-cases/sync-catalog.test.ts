@@ -3,6 +3,10 @@ import type { Card } from '../../domain/card.js';
 import { CatalogVersion } from '../../domain/catalog-version.js';
 import type { CardCatalogSource } from '../ports/card-catalog-source.js';
 import type { CardRepository } from '../ports/card-repository.js';
+import type {
+  CardVectorStore,
+  VectorIndexStatus,
+} from '../ports/card-vector-store.js';
 import { SyncCatalog } from './sync-catalog.js';
 
 function makeCard(id: number): Card {
@@ -78,9 +82,22 @@ function fakeRepository(options: FakeRepositoryOptions): {
     findByName: async () => {
       throw new Error('not used in these tests');
     },
+    listAll: async () => {
+      throw new Error('not used in these tests');
+    },
   };
 
   return { repository, replaceAllCalls };
+}
+
+function fakeVectorStore(
+  status: VectorIndexStatus | null = null,
+): CardVectorStore {
+  return {
+    status: async () => status,
+    replaceAll: async () => {},
+    search: async () => [],
+  };
 }
 
 describe('SyncCatalog', () => {
@@ -93,6 +110,7 @@ describe('SyncCatalog', () => {
     const useCase = new SyncCatalog({
       source: fakeSource({ version }),
       repository,
+      vectorStore: fakeVectorStore(),
     });
 
     const result = await useCase.execute({});
@@ -111,6 +129,7 @@ describe('SyncCatalog', () => {
     const useCase = new SyncCatalog({
       source: fakeSource({ version, cards }),
       repository,
+      vectorStore: fakeVectorStore(),
     });
 
     const result = await useCase.execute({});
@@ -129,6 +148,7 @@ describe('SyncCatalog', () => {
     const useCase = new SyncCatalog({
       source: fakeSource({ version: newVersion, cards }),
       repository,
+      vectorStore: fakeVectorStore(),
     });
 
     const result = await useCase.execute({});
@@ -147,6 +167,7 @@ describe('SyncCatalog', () => {
     const useCase = new SyncCatalog({
       source: fakeSource({ version, cards }),
       repository,
+      vectorStore: fakeVectorStore(),
     });
 
     const result = await useCase.execute({ force: true });
@@ -162,6 +183,7 @@ describe('SyncCatalog', () => {
     const useCase = new SyncCatalog({
       source: fakeSource({ version, cards: [makeCard(1)] }),
       repository,
+      vectorStore: fakeVectorStore(),
     });
     const stages: string[] = [];
 
@@ -176,6 +198,7 @@ describe('SyncCatalog', () => {
     const useCase = new SyncCatalog({
       source: fakeSource({ version, cards: [makeCard(1)] }),
       repository,
+      vectorStore: fakeVectorStore(),
     });
     const seenVersions: (CatalogVersion | undefined)[] = [];
 
@@ -192,6 +215,7 @@ describe('SyncCatalog', () => {
     const useCase = new SyncCatalog({
       source: fakeSource({ version }),
       repository,
+      vectorStore: fakeVectorStore(),
     });
     const stages: string[] = [];
 
@@ -207,11 +231,93 @@ describe('SyncCatalog', () => {
     const useCase = new SyncCatalog({
       source: fakeSource({ version }),
       repository,
+      vectorStore: fakeVectorStore(),
       now: () => times.shift() ?? 0,
     });
 
     const result = await useCase.execute({});
 
     expect(result.durationMs).toBe(250);
+  });
+
+  it('reports indexStale as false after a sync when no vector index exists', async () => {
+    const version = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const { repository } = fakeRepository({ storedVersion: null });
+    const useCase = new SyncCatalog({
+      source: fakeSource({ version, cards: [makeCard(1)] }),
+      repository,
+      vectorStore: fakeVectorStore(null),
+    });
+
+    const result = await useCase.execute({});
+
+    expect(result.indexStale).toBe(false);
+  });
+
+  it('reports indexStale as true after a sync when the vector index was built for a different catalog version', async () => {
+    const oldVersion = new CatalogVersion('147.16', '2026-09-25 00:00:00');
+    const newVersion = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const { repository } = fakeRepository({ storedVersion: oldVersion });
+    const useCase = new SyncCatalog({
+      source: fakeSource({ version: newVersion, cards: [makeCard(1)] }),
+      repository,
+      vectorStore: fakeVectorStore({
+        modelId: 'test-model',
+        dimensions: 4,
+        count: 1,
+        catalogVersion: oldVersion,
+      }),
+    });
+
+    const result = await useCase.execute({});
+
+    expect(result.indexStale).toBe(true);
+  });
+
+  it('reports indexStale as false after a sync when the vector index already matches the new catalog version', async () => {
+    const version = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const oldVersion = new CatalogVersion('147.16', '2026-09-25 00:00:00');
+    const { repository } = fakeRepository({ storedVersion: oldVersion });
+    const useCase = new SyncCatalog({
+      source: fakeSource({ version, cards: [makeCard(1)] }),
+      repository,
+      vectorStore: fakeVectorStore({
+        modelId: 'test-model',
+        dimensions: 4,
+        count: 1,
+        catalogVersion: version,
+      }),
+    });
+
+    const result = await useCase.execute({});
+
+    expect(result.indexStale).toBe(false);
+  });
+
+  it('reports indexStale as false when skipped, without checking the vector store', async () => {
+    const version = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const { repository } = fakeRepository({
+      storedVersion: version,
+      storedCardCount: 14586,
+    });
+    let statusCalls = 0;
+    const vectorStore: CardVectorStore = {
+      status: async () => {
+        statusCalls += 1;
+        return null;
+      },
+      replaceAll: async () => {},
+      search: async () => [],
+    };
+    const useCase = new SyncCatalog({
+      source: fakeSource({ version }),
+      repository,
+      vectorStore,
+    });
+
+    const result = await useCase.execute({});
+
+    expect(result.indexStale).toBe(false);
+    expect(statusCalls).toBe(0);
   });
 });

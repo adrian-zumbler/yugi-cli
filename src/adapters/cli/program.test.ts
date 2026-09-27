@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { GetCard } from '../../application/use-cases/get-card.js';
 import { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
+import { IndexCatalog } from '../../application/use-cases/index-catalog.js';
 import { SearchCards } from '../../application/use-cases/search-cards.js';
 import { SyncCatalog } from '../../application/use-cases/sync-catalog.js';
 import { CatalogVersion } from '../../domain/catalog-version.js';
@@ -28,14 +29,36 @@ function testDeps() {
     findByName: async () => {
       throw new Error('not used in these tests');
     },
+    listAll: async () => {
+      throw new Error('not used in these tests');
+    },
+  };
+
+  const vectorStore = {
+    status: async () => null,
+    replaceAll: async () => {},
+    search: async () => [],
+  };
+  const embedder = {
+    modelId: 'test-model',
+    dimensions: 4,
+    embed: async () => {
+      throw new Error('not used in these tests');
+    },
   };
 
   return {
     version: packageJson.version,
-    getCatalogStatus: new GetCatalogStatus({ source, repository }),
-    syncCatalog: new SyncCatalog({ source, repository }),
+    getCatalogStatus: new GetCatalogStatus({ source, repository, vectorStore }),
+    syncCatalog: new SyncCatalog({ source, repository, vectorStore }),
     searchCards: new SearchCards({ repository }),
     getCard: new GetCard({ repository }),
+    indexCatalog: new IndexCatalog({
+      repository,
+      vectorStore,
+      embedder,
+      buildPassage: (card) => card.name,
+    }),
   };
 }
 

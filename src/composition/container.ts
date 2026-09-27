@@ -1,10 +1,18 @@
 import { createRequire } from 'node:module';
-import { resolveDatabasePath } from '../adapters/config/paths.js';
+import {
+  resolveDatabasePath,
+  resolveModelsDir,
+} from '../adapters/config/paths.js';
+import { buildPassage } from '../adapters/embeddings/passage.js';
+import { TransformersEmbedder } from '../adapters/embeddings/transformers-embedder.js';
 import { createDatabaseHandle } from '../adapters/sqlite/database.js';
 import { SqliteCardRepository } from '../adapters/sqlite/sqlite-card-repository.js';
+import { SqliteCardVectorStore } from '../adapters/sqlite/sqlite-card-vector-store.js';
 import { YgoprodeckCatalogSource } from '../adapters/ygoprodeck/ygoprodeck-catalog-source.js';
+import type { Embedder } from '../application/ports/embedder.js';
 import { GetCard } from '../application/use-cases/get-card.js';
 import { GetCatalogStatus } from '../application/use-cases/get-catalog-status.js';
+import { IndexCatalog } from '../application/use-cases/index-catalog.js';
 import { SearchCards } from '../application/use-cases/search-cards.js';
 import { SyncCatalog } from '../application/use-cases/sync-catalog.js';
 
@@ -13,6 +21,7 @@ const packageJson = require('../../package.json') as { version: string };
 
 export interface ContainerOverrides {
   fetch?: typeof fetch;
+  embedder?: Embedder;
 }
 
 export interface Container {
@@ -21,6 +30,7 @@ export interface Container {
   syncCatalog: SyncCatalog;
   searchCards: SearchCards;
   getCard: GetCard;
+  indexCatalog: IndexCatalog;
   close(): void;
 }
 
@@ -32,10 +42,24 @@ export function buildContainer(
   const databasePath = resolveDatabasePath(env);
   const handle = createDatabaseHandle(databasePath);
   const repository = new SqliteCardRepository(handle);
-  const getCatalogStatus = new GetCatalogStatus({ source, repository });
-  const syncCatalog = new SyncCatalog({ source, repository });
+  const vectorStore = new SqliteCardVectorStore(handle);
+  const embedder =
+    overrides.embedder ??
+    new TransformersEmbedder({ cacheDir: resolveModelsDir(env) });
+  const getCatalogStatus = new GetCatalogStatus({
+    source,
+    repository,
+    vectorStore,
+  });
+  const syncCatalog = new SyncCatalog({ source, repository, vectorStore });
   const searchCards = new SearchCards({ repository });
   const getCard = new GetCard({ repository });
+  const indexCatalog = new IndexCatalog({
+    repository,
+    vectorStore,
+    embedder,
+    buildPassage,
+  });
 
   return {
     version: packageJson.version,
@@ -43,6 +67,7 @@ export function buildContainer(
     syncCatalog,
     searchCards,
     getCard,
+    indexCatalog,
     close: () => handle.close(),
   };
 }

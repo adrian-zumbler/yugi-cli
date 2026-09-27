@@ -59,6 +59,7 @@ function fakeRepository(options: {
     },
     findById: async () => null,
     findByName: async () => null,
+    listAll: async () => [],
   };
   return { repository, searchCalls };
 }

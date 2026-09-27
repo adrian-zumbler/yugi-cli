@@ -155,6 +155,7 @@ describe('run', () => {
       version: { version: '147.17', updatedAt: '2026-09-26 04:02:10' },
       cardCount: catalogFixture.data.length,
       durationMs: expect.any(Number),
+      indexStale: false,
     });
     expect(existsSync(join(home, 'cards.db'))).toBe(true);
   });

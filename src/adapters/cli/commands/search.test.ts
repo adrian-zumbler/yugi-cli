@@ -86,6 +86,11 @@ function buildTestProgram(searchCards: SearchCards) {
         throw new Error('not used in these tests');
       },
     } as never,
+    indexCatalog: {
+      execute: async () => {
+        throw new Error('not used in these tests');
+      },
+    } as never,
   });
   let stdout = '';
   let stderr = '';

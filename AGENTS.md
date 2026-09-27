@@ -116,6 +116,42 @@ dependencies).
   own validation and defaults (limit/offset, `CatalogEmptyError` when the
   catalog has never been synced, `CardNotFoundError` when a lookup misses)
   — the repository itself does not validate.
+- `CardRepository.listAll()` returns every stored card ordered by id; it is
+  the only primitive `IndexCatalog` uses to read cards for embedding (not
+  `search`, which requires a non-empty query and paginates).
+
+## Embeddings and the vector index
+
+- `Embedder` (`src/application/ports/embedder.ts`) turns text into vectors;
+  `TransformersEmbedder` (`src/adapters/embeddings/transformers-embedder.ts`)
+  is the only adapter, over `@huggingface/transformers` (ONNX, local, no API
+  key), defaulting to `Xenova/multilingual-e5-small` with `q8` quantization,
+  mean pooling, and normalized output. `@huggingface/transformers` is
+  imported only via a dynamic `import()` inside that one file, on the first
+  `embed()` call — never statically, and never anywhere else — so commands
+  that never embed anything (`--version`, `search`, ...) never pay its load
+  cost. `Embedder.dimensions` reads `0` until the first `embed()` call.
+- `buildPassage(card)` (`src/adapters/embeddings/passage.ts`) is the pure,
+  single place that turns a `Card` into the text that gets embedded. Use
+  cases never import it directly (that would violate the layer rule below);
+  it is injected as a plain function dependency (`IndexCatalogDeps.buildPassage`),
+  wired to the real one only in `composition/container.ts`.
+- `CardVectorStore` (`src/application/ports/card-vector-store.ts`) is the
+  vector-index port; `SqliteCardVectorStore` stores vectors in a
+  `sqlite-vec` `vec0` virtual table, `card_vectors`. This table is derived
+  data tied to a specific model, not a schema migration: `replaceAll` drops
+  and recreates it (with the model's current dimensions) inside one
+  transaction, and upserts four `meta` keys (`embedding_model`,
+  `embedding_dimensions`, `embedding_count`, `embedding_catalog_version`).
+  vec0's primary key rejects ordinary JS numbers (`Only integers are allows
+  for primary key values`); card ids are always bound as `BigInt(id)`, and
+  read back with `Number(...)`.
+- `IndexCatalog` (`src/application/use-cases/index-catalog.ts`) builds the
+  vector index: it skips rebuilding when the embedder's model id and
+  dimensions, the local catalog version, and the stored vector count all
+  already match (`--force` bypasses this), embeds cards in batches of 32,
+  and replaces the whole index in one call to `replaceAll`. Add a new
+  skip-relevant signal to all four checked fields, not just some of them.
 
 ## Process boundary
 

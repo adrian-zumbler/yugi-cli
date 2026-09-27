@@ -72,6 +72,13 @@ export function registerSyncCommand(
             `${header}: already up to date (${result.cardCount} cards). Use --force to re-download.\n`,
           );
         }
+
+        if (result.indexStale) {
+          writeErr(
+            program,
+            'Vector index is now stale. Run "yugi-cli index".\n',
+          );
+        }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         program.error(message, { exitCode: 1 });

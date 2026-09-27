@@ -47,6 +47,7 @@ function fakeRepository(
     search: async () => ({ total: 0, cards: [] }),
     findById: async () => null,
     findByName: async () => null,
+    listAll: async () => [],
     ...overrides,
   };
 }

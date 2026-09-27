@@ -20,10 +20,11 @@ only point inward:
                                          ▼
         ┌───────────────────────────────────────────────────────────┐
         │                          adapters                          │
-        │  cli/          ygoprodeck/          sqlite/       config/  │
-        │  (commander)   (HTTP catalog        (better-       (env    │
-        │                 source)             sqlite3 +      paths) │
-        │                                     sqlite-vec)            │
+        │  cli/       ygoprodeck/     sqlite/        embeddings/     │
+        │  (commander) (HTTP catalog  (better-        (transformers.js│
+        │               source)       sqlite3 +        embedder)      │
+        │                              sqlite-vec)     config/ (env   │
+        │                                              paths)         │
         └──────────────┬────────────────────────────────────────────┘
                         │ implements ports, calls use cases
                         ▼
@@ -32,7 +33,8 @@ only point inward:
         │   ports/ (interfaces)            use-cases/ (orchestration) │
         │   CardCatalogSource               GetCatalogStatus          │
         │   CardRepository                  SyncCatalog                │
-        │                                    SearchCards, GetCard       │
+        │   CardVectorStore                  SearchCards, GetCard       │
+        │   Embedder                         IndexCatalog                │
         └──────────────┬────────────────────────────────────────────┘
                         │ depends only on
                         ▼
@@ -70,14 +72,15 @@ MCP server are two adapters over the same use cases.
   remote: <version> (<updatedAt>)
   local: not synced                          # or: local: <version> (<updatedAt>), <n> cards
   state: not-synced                          # or: up-to-date | outdated
+  index: not built                           # or: index: <model>, <n> vectors (catalog <version>)
   ```
 - `yugi-cli status --json` — same result as structured JSON:
   ```json
-  {"remote":{"version":"...","updatedAt":"..."},"local":null,"state":"not-synced"}
+  {"remote":{"version":"...","updatedAt":"..."},"local":null,"state":"not-synced","vectors":null}
   ```
-  or, once the catalog has been synced:
+  or, once the catalog has been synced and indexed:
   ```json
-  {"remote":{"version":"...","updatedAt":"..."},"local":{"version":{"version":"...","updatedAt":"..."},"cardCount":14586},"state":"up-to-date"}
+  {"remote":{"version":"...","updatedAt":"..."},"local":{"version":{"version":"...","updatedAt":"..."},"cardCount":14586},"state":"up-to-date","vectors":{"modelId":"Xenova/multilingual-e5-small","dimensions":384,"count":14586,"catalogVersion":{"version":"...","updatedAt":"..."}}}
   ```
 - `yugi-cli sync [--force]` — mirrors the complete YGOPRODeck card catalog
   (~14.6k cards, one `cardinfo.php?misc=yes` request) into the local SQLite
@@ -92,11 +95,43 @@ MCP server are two adapters over the same use cases.
   ```
   Catalog <version> (<updatedAt>): already up to date (<n> cards). Use --force to re-download.
   ```
+  When a sync changes the catalog version and a vector index already exists
+  for the previous one, a hint is also written to stderr:
+  ```
+  Vector index is now stale. Run "yugi-cli index".
+  ```
 - `yugi-cli sync --json` — same result as structured JSON on stdout only (no
   progress lines in JSON mode):
   ```json
-  {"status":"synced","version":{"version":"...","updatedAt":"..."},"cardCount":14586,"durationMs":3200}
+  {"status":"synced","version":{"version":"...","updatedAt":"..."},"cardCount":14586,"durationMs":3200,"indexStale":false}
   ```
+- `yugi-cli index [--force]` — embeds every locally-stored card with a local,
+  multilingual model
+  ([`Xenova/multilingual-e5-small`](https://huggingface.co/Xenova/multilingual-e5-small)
+  via [`@huggingface/transformers`](https://github.com/huggingface/transformers.js),
+  ONNX, CPU, no API key, no network calls beyond the one-time model
+  download) and stores the resulting vectors in a local `sqlite-vec` index,
+  ready for `yugi-cli question` (below). Skips re-embedding when the model,
+  its output dimensions, the local catalog version, and the stored vector
+  count all already match the current state; pass `--force` to rebuild
+  anyway. Progress goes to stderr (`Loading model...`, periodic
+  `Embedding <done>/<total> cards...`); the result line goes to stdout:
+  ```
+  Indexed <n> cards with <model> (<dims> dims) in <duration>s
+  ```
+  or, when skipped:
+  ```
+  Vector index already up to date (<n> cards, <model>). Use --force to rebuild.
+  ```
+  `yugi-cli index --json`:
+  ```json
+  {"status":"indexed","modelId":"Xenova/multilingual-e5-small","dimensions":384,"cardCount":14586,"durationMs":152300}
+  ```
+  The model (~144 MB, quantized) is cached under
+  `$YUGI_CLI_HOME/models` after its first download, so later runs (and
+  `--force` rebuilds) never re-download it. Indexing the full catalog takes
+  a few minutes on CPU; an empty catalog is an error (run `yugi-cli sync`
+  first).
 - `yugi-cli search [terms...]` — full-text search (FTS5, BM25-ranked) over
   card text combined with structured filters, all matching with AND
   semantics. Positional `terms` become full-text query terms matched against
@@ -244,9 +279,8 @@ before every commit.
 
 ## Roadmap
 
-- **Semantic search** — embeddings and `sqlite-vec` vectors over local card
-  text, complementing the FTS5 `search` command above.
-- **`yugi-cli question "..."`** — hybrid retrieval (FTS5 + vector search)
-  answering natural-language questions about the catalog.
+- **`yugi-cli question "..."`** — hybrid retrieval (FTS5 + vector search via
+  reciprocal rank fusion) answering natural-language questions about the
+  catalog, including in Spanish over the English card text.
 - **MCP server** — expose the same use cases to AI agents (Claude Code,
   Codex, ...) over the Model Context Protocol.

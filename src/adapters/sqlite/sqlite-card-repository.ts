@@ -156,6 +156,15 @@ export class SqliteCardRepository implements CardRepository {
 
     return row ? cardRowToCard(row) : null;
   }
+
+  async listAll(): Promise<Card[]> {
+    const db = this.handle.open();
+    const rows = db
+      .prepare('select * from cards order by id')
+      .all() as CardRow[];
+
+    return rows.map(cardRowToCard);
+  }
 }
 
 function toCardRowParams(card: Card): Record<string, unknown> {

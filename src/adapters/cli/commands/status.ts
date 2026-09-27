@@ -1,5 +1,6 @@
 import type { Command } from 'commander';
 import type { GetCatalogStatus } from '../../../application/use-cases/get-catalog-status.js';
+import { shortModelId } from '../short-model-id.js';
 
 interface StatusCommandOptions {
   json?: boolean;
@@ -37,6 +38,12 @@ export function registerStatusCommand(
             : 'local: not synced\n',
         );
         writeOut(program, `state: ${result.state}\n`);
+        writeOut(
+          program,
+          result.vectors
+            ? `index: ${shortModelId(result.vectors.modelId)}, ${result.vectors.count} vectors (catalog ${result.vectors.catalogVersion.version})\n`
+            : 'index: not built\n',
+        );
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         program.error(message, { exitCode: 1 });

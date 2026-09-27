@@ -2,10 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { CatalogVersion } from '../../domain/catalog-version.js';
 import type { CardCatalogSource } from '../ports/card-catalog-source.js';
 import type { CardRepository } from '../ports/card-repository.js';
+import type {
+  CardVectorStore,
+  VectorIndexStatus,
+} from '../ports/card-vector-store.js';
 import { GetCatalogStatus } from './get-catalog-status.js';
 
 function fakeSource(remote: CatalogVersion): CardCatalogSource {
   return { fetchVersion: async () => remote, fetchCatalog: async () => [] };
+}
+
+function fakeVectorStore(status: VectorIndexStatus | null): CardVectorStore {
+  return {
+    status: async () => status,
+    replaceAll: async () => {},
+    search: async () => [],
+  };
 }
 
 function fakeRepository(
@@ -25,6 +37,9 @@ function fakeRepository(
     findByName: async () => {
       throw new Error('not used in these tests');
     },
+    listAll: async () => {
+      throw new Error('not used in these tests');
+    },
   };
 }
 
@@ -34,6 +49,7 @@ describe('GetCatalogStatus', () => {
     const useCase = new GetCatalogStatus({
       source: fakeSource(remote),
       repository: fakeRepository(null),
+      vectorStore: fakeVectorStore(null),
     });
 
     const result = await useCase.execute();
@@ -46,6 +62,7 @@ describe('GetCatalogStatus', () => {
     const useCase = new GetCatalogStatus({
       source: fakeSource(remote),
       repository: fakeRepository(null),
+      vectorStore: fakeVectorStore(null),
     });
 
     const result = await useCase.execute();
@@ -60,6 +77,7 @@ describe('GetCatalogStatus', () => {
     const useCase = new GetCatalogStatus({
       source: fakeSource(remote),
       repository: fakeRepository(local, 14586),
+      vectorStore: fakeVectorStore(null),
     });
 
     const result = await useCase.execute();
@@ -74,6 +92,7 @@ describe('GetCatalogStatus', () => {
     const useCase = new GetCatalogStatus({
       source: fakeSource(remote),
       repository: fakeRepository(local, 14000),
+      vectorStore: fakeVectorStore(null),
     });
 
     const result = await useCase.execute();
@@ -101,14 +120,50 @@ describe('GetCatalogStatus', () => {
       findByName: async () => {
         throw new Error('not used in these tests');
       },
+      listAll: async () => {
+        throw new Error('not used in these tests');
+      },
     };
     const useCase = new GetCatalogStatus({
       source: fakeSource(remote),
       repository,
+      vectorStore: fakeVectorStore(null),
     });
 
     await useCase.execute();
 
     expect(countCardsCalls).toBe(0);
+  });
+
+  it('returns vectors as null when no vector index has been built', async () => {
+    const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const useCase = new GetCatalogStatus({
+      source: fakeSource(remote),
+      repository: fakeRepository(remote, 14586),
+      vectorStore: fakeVectorStore(null),
+    });
+
+    const result = await useCase.execute();
+
+    expect(result.vectors).toBeNull();
+  });
+
+  it('returns the vector index status when one has been built', async () => {
+    const remote = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const vectorStatus: VectorIndexStatus = {
+      modelId: 'Xenova/multilingual-e5-small',
+      dimensions: 384,
+      count: 14586,
+      catalogVersion: remote,
+    };
+    const useCase = new GetCatalogStatus({
+      source: fakeSource(remote),
+      repository: fakeRepository(remote, 14586),
+      vectorStore: fakeVectorStore(vectorStatus),
+    });
+
+    const result = await useCase.execute();
+
+    expect(result.vectors).toEqual(vectorStatus);
   });
 });

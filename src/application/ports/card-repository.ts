@@ -23,4 +23,7 @@ export interface CardRepository {
 
   /** Looks up a single card by its exact, case-insensitive name. */
   findByName(name: string): Promise<Card | null>;
+
+  /** Every stored card, ordered by id. */
+  listAll(): Promise<Card[]>;
 }

@@ -1,12 +1,14 @@
 import type { CatalogVersion } from '../../domain/catalog-version.js';
 import type { CardCatalogSource } from '../ports/card-catalog-source.js';
 import type { CardRepository } from '../ports/card-repository.js';
+import type { CardVectorStore } from '../ports/card-vector-store.js';
 
 export type SyncProgressStage = 'checking' | 'downloading' | 'storing';
 
 export interface SyncCatalogDeps {
   source: CardCatalogSource;
   repository: CardRepository;
+  vectorStore: CardVectorStore;
   /** Injectable clock for deterministic `durationMs` in tests. */
   now?: () => number;
 }
@@ -27,6 +29,8 @@ export interface SyncCatalogResult {
   version: CatalogVersion;
   cardCount: number;
   durationMs: number;
+  /** True when this sync changed the catalog version and an existing vector index was built for a different one. */
+  indexStale: boolean;
 }
 
 export class SyncCatalog {
@@ -54,6 +58,7 @@ export class SyncCatalog {
         version: remoteVersion,
         cardCount,
         durationMs: this.now() - startedAt,
+        indexStale: false,
       };
     }
 
@@ -63,11 +68,17 @@ export class SyncCatalog {
     options.onProgress?.('storing', remoteVersion);
     await this.deps.repository.replaceAll(cards, remoteVersion);
 
+    const vectorStatus = await this.deps.vectorStore.status();
+    const indexStale =
+      vectorStatus !== null &&
+      !vectorStatus.catalogVersion.equals(remoteVersion);
+
     return {
       status: 'synced',
       version: remoteVersion,
       cardCount: cards.length,
       durationMs: this.now() - startedAt,
+      indexStale,
     };
   }
 }

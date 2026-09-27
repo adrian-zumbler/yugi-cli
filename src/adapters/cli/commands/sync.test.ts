@@ -83,6 +83,11 @@ function buildTestProgram(syncCatalog: SyncCatalog) {
         throw new Error('not used in these tests');
       },
     } as never,
+    getCard: {
+      execute: async () => {
+        throw new Error('not used in these tests');
+      },
+    } as never,
   });
   let stdout = '';
   let stderr = '';

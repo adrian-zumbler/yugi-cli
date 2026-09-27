@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
+import { GetCard } from '../../application/use-cases/get-card.js';
 import { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
 import { SearchCards } from '../../application/use-cases/search-cards.js';
 import { SyncCatalog } from '../../application/use-cases/sync-catalog.js';
@@ -34,6 +35,7 @@ function testDeps() {
     getCatalogStatus: new GetCatalogStatus({ source, repository }),
     syncCatalog: new SyncCatalog({ source, repository }),
     searchCards: new SearchCards({ repository }),
+    getCard: new GetCard({ repository }),
   };
 }
 

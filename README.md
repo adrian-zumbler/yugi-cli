@@ -32,7 +32,7 @@ only point inward:
         │   ports/ (interfaces)            use-cases/ (orchestration) │
         │   CardCatalogSource               GetCatalogStatus          │
         │   CardRepository                  SyncCatalog                │
-        │                                    SearchCards                │
+        │                                    SearchCards, GetCard       │
         └──────────────┬────────────────────────────────────────────┘
                         │ depends only on
                         ▼
@@ -144,6 +144,19 @@ MCP server are two adapters over the same use cases.
   ```
   An empty catalog (never synced) is an error, not an empty result: run
   `yugi-cli sync` first.
+- `yugi-cli card <id|name>` — show one card in full. A numeric identifier
+  looks it up by id; anything else looks it up by exact, case-insensitive
+  name. Text output: name and id, type/frame/race/attribute, level/link
+  value/pendulum scale, ATK/DEF, archetype, formats, banlist, TCG/OCG
+  release dates, Master Duel rarity, and image URL (only the fields the
+  card actually has), then the full description on its own paragraph.
+  `--json` prints the full `Card` object. Not found is an error: exit `1`
+  with a message naming the identifier (use `search --name` to find the
+  exact name first).
+  ```
+  yugi-cli card 4731783
+  yugi-cli card "Nekroz Kaleidoscope" --json
+  ```
 
 Every command supports `--json` for agent-friendly output. Commands exit `0`
 on success and `1` on any other error, with a single message line printed to

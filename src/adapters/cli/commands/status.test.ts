@@ -52,6 +52,11 @@ function buildTestProgram(
     getCatalogStatus,
     syncCatalog,
     searchCards,
+    getCard: {
+      execute: async () => {
+        throw new Error('not used in these tests');
+      },
+    } as never,
   });
   let stdout = '';
   let stderr = '';

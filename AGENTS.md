@@ -112,9 +112,10 @@ dependencies).
   parameterized `WHERE` clause from a `SearchQuery`. Add a new filter kind
   there, not by hand-rolling SQL in the repository or use case.
 - `CardRepository.search`/`findById`/`findByName` are the only primitives
-  that read cards outside `replaceAll`. Use cases (e.g. `SearchCards`) own
-  validation and defaults (limit/offset, `CatalogEmptyError` when the
-  catalog has never been synced) — the repository itself does not validate.
+  that read cards outside `replaceAll`. Use cases (`SearchCards`, `GetCard`)
+  own validation and defaults (limit/offset, `CatalogEmptyError` when the
+  catalog has never been synced, `CardNotFoundError` when a lookup misses)
+  — the repository itself does not validate.
 
 ## Process boundary
 

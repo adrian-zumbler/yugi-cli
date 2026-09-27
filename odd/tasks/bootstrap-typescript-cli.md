@@ -107,7 +107,7 @@ Route legend: `inline` = parent edits directly; `delegated` = one bounded writer
 - [x] **T3** `feat(status): compare with local SQLite catalog version` — `CardRepository` port, `database.ts` (open, load sqlite-vec, migrate v1), `schema.ts`, `SqliteCardRepository.getStoredVersion()` (null when never synced), `paths.ts` (`YUGI_CLI_HOME` override), use case computes `state`, CLI prints `local: not synced` / version and state. Smoke test proves `SELECT vec_version()` works through better-sqlite3.
   - Route: delegated (same writer).
   - Checks: `pnpm check`; runtime: `YUGI_CLI_HOME=$(mktemp -d) node dist/main.js status --json` shows `"local": null` and `"state": "not-synced"`.
-- [ ] **T4** `docs: architecture and contribution guide` — README: purpose, architecture diagram and layer rules, commands, dev workflow (TDD, checks, commits), roadmap (feature 1: sync, search, question, MCP). AGENTS.md: how to add a use case/adapter, testing rules, output contract.
+- [x] **T4** `docs: architecture and contribution guide` — README: purpose, architecture diagram and layer rules, commands, dev workflow (TDD, checks, commits), roadmap (feature 1: sync, search, question, MCP). AGENTS.md: how to add a use case/adapter, testing rules, output contract.
   - Route: delegated (same writer).
   - Checks: `pnpm check` still green; README commands executed as written.
 
@@ -125,13 +125,17 @@ Route legend: `inline` = parent edits directly; `delegated` = one bounded writer
 |---|---|---|---|---|---|
 | T1 | done | `a9c549f` | `pnpm test` -> 1 file, 2 tests passed | `pnpm build && node dist/main.js --version` -> `0.1.0`; `node dist/main.js --help` -> usage text | `pnpm check` green. better-sqlite3 native binding verified (`sqlite_version` 3.53.4). |
 | T2 | done | `035d103` | `pnpm test` -> 5 files, 13 tests passed | `node dist/main.js status` -> `remote: 147.17 (2026-09-26 04:02:10)`; `node dist/main.js status --json` -> `{"remote":{"version":"147.17","updatedAt":"2026-09-26 04:02:10"}}` | Real API called exactly once per command, well under the 20 req/s limit. `configureOutput().writeOut` is typed optional by commander; added a small `writeOut` helper with optional chaining to satisfy strict TS. |
-| T3 | done | `092f7a6` | `pnpm test` -> 8 files, 25 tests passed | `YUGI_CLI_HOME=$(mktemp -d) node dist/main.js status --json` -> `{"remote":{"version":"147.17","updatedAt":"2026-09-26 04:02:10"},"local":null,"state":"not-synced"}` | sqlite-vec smoke test green (`vec_version()` starts with `v`). `@types/better-sqlite3@9.6.0` lacks `allowExtension` in its `Options` type though the installed better-sqlite3@13 supports it at runtime; declared a local `DatabaseOptionsWithExtensions` extension instead of `any`. |
-| T4 | pending | | | | |
+| T3 | done | `520fd9d` | `pnpm test` -> 8 files, 25 tests passed | `YUGI_CLI_HOME=$(mktemp -d) node dist/main.js status --json` -> `{"remote":{"version":"147.17","updatedAt":"2026-09-26 04:02:10"},"local":null,"state":"not-synced"}` | sqlite-vec smoke test green (`vec_version()` starts with `v`). `@types/better-sqlite3@9.6.0` lacks `allowExtension` in its `Options` type though the installed better-sqlite3@13 supports it at runtime; declared a local `DatabaseOptionsWithExtensions` extension instead of `any`. |
+| T4 | done | `7f027fd` | `pnpm check` -> lint/typecheck/test all green (8 files, 25 tests) | Every documented command executed once: `pnpm install`, `pnpm dev -- status`, `pnpm build`, `pnpm check`, `pnpm lint`, `pnpm format`, `pnpm typecheck`, `pnpm test`, `node dist/main.js --version`, `--help`, `status`, `status --json` — all matched the README. `test:watch` verified statically (maps to `vitest` watch mode; not run interactively in this sandbox). | Documentation-only task; no source behavior changed, so no RED/GREEN cycle applies. Cleaned up `~/.yugi-cli/cards.db` created on the host by runtime verification (expected default-path behavior, not a bug). |
 
-Running authored line count (excluding pnpm-lock.yaml): 186 (T1) + 402 (T2) + 355 (T3) = 943.
+Running authored line count (excluding pnpm-lock.yaml): 186 (T1) + 402 (T2) + 355 (T3) + 238 (T4) = 1181.
 
 Verification tier (RDD off): RDD is disabled for this repository; no native review ran. Structural self-check only.
 
 ## Next step
 
-Delegate T1–T4 to one bounded writer; parent reads back, runs `gentle-ai review assess`, spot-checks one command, mirrors this document to Engram, and reports.
+All tasks (T1-T4) are implemented, tested, and committed on
+`feat/bootstrap-typescript-cli`. RDD is disabled for this repository, so no
+native review ran; delivery (merge, push, PR) is the user's decision under
+ordinary repository policy. The next feature document should cover catalog
+sync (feature 1 in the roadmap).

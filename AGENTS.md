@@ -1,12 +1,88 @@
 # Agent conventions
 
 This file documents conventions for AI coding agents (and humans) working on
-`yugi-cli`. Full conventions land with the architecture documentation; for now:
+`yugi-cli`. See `README.md` for architecture, commands, and the dev workflow;
+this file focuses on how to extend the codebase correctly.
 
-- Layers: `domain` -> `application` -> `adapters` -> `composition`. Inner
-  layers never import outer layers.
-- Tests are behavior-first, colocated as `src/**/*.test.ts`, run with
-  `pnpm test`.
-- Commits follow Conventional Commits; no AI attribution lines.
+## Layer rules
 
-See `README.md` for architecture and command details.
+Hexagonal architecture, dependencies point inward only:
+
+- `src/domain` — plain value objects and domain logic. Imports nothing from
+  `application` or `adapters`.
+- `src/application/ports` — interfaces describing what the core needs from
+  the outside world (e.g. `CardCatalogSource`, `CardRepository`).
+- `src/application/use-cases` — orchestrate ports to produce a result.
+  Imports only `domain` and sibling `ports`.
+- `src/adapters/*` — concrete implementations of ports (`ygoprodeck/`,
+  `sqlite/`), or ways to invoke use cases (`cli/`, later `mcp/`). Import
+  `application` and `domain`, never another adapter's internals.
+- `src/composition/container.ts` and `src/main.ts` — the only files that
+  import concrete adapter classes and wire them together.
+
+Never import a concrete adapter class from `application` or `domain`. Never
+import one adapter from another adapter (e.g. the `cli` adapter must not
+import from `sqlite` directly — it only knows about use cases passed in as
+dependencies).
+
+## Adding a use case
+
+1. Define any new port interfaces it needs under `application/ports/`.
+2. Write a failing test for the use case's behavior using in-memory fakes for
+   its ports (a fake is a plain object literal implementing the port
+   interface, not a mock of an internal collaborator).
+3. Implement the use case under `application/use-cases/` with a constructor
+   `deps` object and an `execute()` method, following the pattern in
+   `get-catalog-status.ts`.
+4. Wire it into `composition/container.ts` and expose it through an adapter
+   (e.g. a new CLI command) if user-facing.
+
+## Adding an adapter
+
+1. Identify which port(s) the adapter implements (or whether it's a new kind
+   of "driving" adapter like the CLI).
+2. Write a failing test first:
+   - HTTP adapters: inject a fake `fetch` matching the global `fetch`
+     signature; never call the real network in tests.
+   - SQLite adapters: open a real `better-sqlite3` database in a temporary
+     directory (`node:fs.mkdtempSync` + `node:os.tmpdir()`); never mock the
+     database.
+   - CLI commands: build the program with `buildProgram(deps)`, call
+     `program.exitOverride()` and `program.configureOutput({ writeOut,
+     writeErr })` to capture output, then drive it with
+     `program.parseAsync([...], { from: 'user' })`.
+3. Implement the adapter class, `implements <PortInterface>` when applicable.
+4. Wire it into `composition/container.ts`.
+
+## Testing rules
+
+- Behavior-first: test through public interfaces (a use case's `execute()`,
+  an adapter's port methods, the CLI's parsed output), never private
+  functions.
+- Use fakes for ports (plain objects implementing the interface), not mocks
+  of internal collaborators.
+- No network calls in tests. The HTTP adapter takes an injected `fetch`
+  specifically so tests can supply a fake one.
+- The SQLite adapter is tested against a real SQLite database in a temporary
+  directory — not mocked — because correctness there depends on real SQL and
+  the `sqlite-vec` extension actually loading.
+- Follow red-green-refactor: write one test for one behavior, watch it fail,
+  write the minimal code to pass, then refactor while green. Do not write
+  multiple tests ahead of their implementation.
+
+## Output contract
+
+- Every command supports `--json` for machine-readable output, in addition
+  to a human-readable text format.
+- Exit code `0` on success, `1` on error.
+- Errors are printed as a single message to stderr; nothing else goes to
+  stderr on success.
+
+## Commit rules
+
+- One [Conventional Commit](https://www.conventionalcommits.org/) per unit of
+  work (e.g. `feat(status): ...`, `fix(sqlite): ...`, `docs: ...`).
+- Include tests and documentation in the same commit as the behavior they
+  cover.
+- No AI attribution lines (no `Co-Authored-By`, no "Generated with", etc.).
+- Run `pnpm check` before committing.

@@ -2,4 +2,136 @@
 
 A TypeScript CLI to analyze Yu-Gi-Oh! decks.
 
-Documentation is in progress.
+`yugi-cli` mirrors the [YGOPRODeck](https://db.ygoprodeck.com/api-guide/) card
+catalog locally and answers questions about it, starting from the command
+line and, later, from AI agents through MCP.
+
+## Architecture
+
+The codebase follows a hexagonal (ports and adapters) layout. Dependencies
+only point inward:
+
+```
+                         ┌────────────────────────────┐
+                         │        composition         │
+                         │  (container.ts, main.ts)    │
+                         └──────────────┬─────────────┘
+                                         │ wires concrete adapters
+                                         ▼
+        ┌───────────────────────────────────────────────────────────┐
+        │                          adapters                          │
+        │  cli/          ygoprodeck/          sqlite/       config/  │
+        │  (commander)   (HTTP catalog        (better-       (env    │
+        │                 source)             sqlite3 +      paths) │
+        │                                     sqlite-vec)            │
+        └──────────────┬────────────────────────────────────────────┘
+                        │ implements ports, calls use cases
+                        ▼
+        ┌───────────────────────────────────────────────────────────┐
+        │                       application                          │
+        │   ports/ (interfaces)            use-cases/ (orchestration) │
+        │   CardCatalogSource               GetCatalogStatus          │
+        │   CardRepository                                            │
+        └──────────────┬────────────────────────────────────────────┘
+                        │ depends only on
+                        ▼
+        ┌───────────────────────────────────────────────────────────┐
+        │                          domain                             │
+        │                    CatalogVersion, ...                      │
+        └───────────────────────────────────────────────────────────┘
+```
+
+Layer rules:
+
+- `domain` imports nothing from `application` or `adapters`. Plain value
+  objects and domain logic only.
+- `application` imports only `domain`. It defines ports (interfaces) that
+  adapters implement, and use cases that orchestrate ports to produce a
+  result.
+- `adapters` import `application` and `domain`. Each adapter implements one or
+  more ports (e.g. `YgoprodeckCatalogSource implements CardCatalogSource`) or
+  exposes use cases to the outside world (e.g. the `cli` adapter).
+- Only `composition/container.ts` and `main.ts` import concrete adapter
+  classes and wire them together. No other layer knows which adapter
+  implementation is in use.
+
+This means the core (`domain` + `application`) has zero framework
+dependencies and is fully testable with in-memory fakes; the CLI and a future
+MCP server are two adapters over the same use cases.
+
+## Commands
+
+- `yugi-cli --version` — print the installed version.
+- `yugi-cli --help` — list available commands.
+- `yugi-cli status` — report the remote YGOPRODeck catalog version and
+  compare it with the local SQLite copy. Prints:
+  ```
+  remote: <version> (<updatedAt>)
+  local: not synced            # or: local: <version> (<updatedAt>)
+  state: not-synced            # or: up-to-date | outdated
+  ```
+- `yugi-cli status --json` — same result as structured JSON:
+  ```json
+  {"remote":{"version":"...","updatedAt":"..."},"local":null,"state":"not-synced"}
+  ```
+
+Every command supports `--json` for agent-friendly output. Commands exit `0`
+on success and `1` on error, with the error message printed to stderr.
+
+The local database lives at `~/.yugi-cli/cards.db`, overridable with the
+`YUGI_CLI_HOME` environment variable (the database path becomes
+`$YUGI_CLI_HOME/cards.db`).
+
+## Development
+
+Requirements: Node >= 22, pnpm 10 (`packageManager` pinned in `package.json`).
+
+```
+pnpm install
+pnpm dev -- status       # run from source with tsx
+pnpm build               # compile to dist/
+pnpm check                # lint + typecheck + test
+```
+
+Individual checks:
+
+```
+pnpm lint        # biome check .
+pnpm format       # biome format --write .
+pnpm typecheck    # tsc --noEmit
+pnpm test         # vitest run
+pnpm test:watch   # vitest (watch mode)
+```
+
+### TDD cycle
+
+This project follows strict test-driven development:
+
+1. **RED** — write one test for one behavior and run it to see it fail.
+2. **GREEN** — write the minimal code to make that test pass.
+3. **REFACTOR** — clean up while the test stays green.
+
+Tests are colocated as `src/**/*.test.ts` and exercise public interfaces
+only: use cases through their ports with in-memory fakes, the HTTP adapter
+with an injected `fetch`, the SQLite adapter against a real database in a
+temporary directory, and the CLI through `buildProgram(deps)` with output
+captured via commander's `configureOutput()` and `exitOverride()`. No network
+calls happen in tests, and no internal collaborators are mocked.
+
+### Commits
+
+One [Conventional Commit](https://www.conventionalcommits.org/) per unit of
+work, with tests and docs included. No AI attribution lines. Run `pnpm check`
+before every commit.
+
+## Roadmap
+
+- **Feature 1: sync the catalog** — fetch and persist the full YGOPRODeck
+  card catalog (~14.6k cards) into the local SQLite database, respecting the
+  20 req/s rate limit.
+- **Search primitives** — full-text search over card text with SQLite FTS5,
+  and semantic search with `sqlite-vec` over local embeddings.
+- **`yugi-cli question "..."`** — hybrid retrieval (FTS5 + vector search)
+  answering natural-language questions about the catalog.
+- **MCP server** — expose the same use cases to AI agents (Claude Code,
+  Codex, ...) over the Model Context Protocol.

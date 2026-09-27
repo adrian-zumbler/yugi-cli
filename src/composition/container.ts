@@ -1,10 +1,14 @@
 import { createRequire } from 'node:module';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import {
   resolveDatabasePath,
   resolveModelsDir,
 } from '../adapters/config/paths.js';
 import { buildPassage } from '../adapters/embeddings/passage.js';
 import { TransformersEmbedder } from '../adapters/embeddings/transformers-embedder.js';
+import { buildMcpServer } from '../adapters/mcp/server.js';
 import { createDatabaseHandle } from '../adapters/sqlite/database.js';
 import { SqliteCardRepository } from '../adapters/sqlite/sqlite-card-repository.js';
 import { SqliteCardVectorStore } from '../adapters/sqlite/sqlite-card-vector-store.js';
@@ -33,6 +37,8 @@ export interface Container {
   getCard: GetCard;
   indexCatalog: IndexCatalog;
   askQuestion: AskQuestion;
+  createMcpServer(): McpServer;
+  createTransport(): Transport;
   close(): void;
 }
 
@@ -72,6 +78,32 @@ export function buildContainer(
     getCard,
     indexCatalog,
     askQuestion,
+    createMcpServer: () =>
+      buildMcpServer({
+        version: packageJson.version,
+        getCatalogStatus,
+        searchCards,
+        getCard,
+        syncCatalog,
+        indexCatalog,
+        askQuestion,
+      }),
+    createTransport: () => {
+      const transport = new StdioServerTransport();
+      // `StdioServerTransport` only listens for stdin `'data'`/`'error'`, never
+      // `'end'`, so it never calls its own `close()` (and so never fires
+      // `onclose`) when the client simply closes stdin (EOF) instead of
+      // sending an explicit disconnect. Left unhandled, the `mcp` command's
+      // `await new Promise((resolve) => { transport.onclose = resolve; })`
+      // never resolves and the process exits via Node's "unsettled top-level
+      // await" diagnostic (a non-zero exit code) once the event loop drains,
+      // instead of a clean `run()` return. Closing the transport ourselves on
+      // stdin `'end'` makes it call its own cleanup and invoke `onclose`.
+      process.stdin.on('end', () => {
+        transport.close().catch(() => {});
+      });
+      return transport;
+    },
     close: () => handle.close(),
   };
 }

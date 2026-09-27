@@ -61,6 +61,12 @@ function testDeps() {
       buildPassage: (card) => card.name,
     }),
     askQuestion: new AskQuestion({ repository, vectorStore, embedder }),
+    createMcpServer: (() => {
+      throw new Error('not used in these tests');
+    }) as never,
+    createTransport: (() => {
+      throw new Error('not used in these tests');
+    }) as never,
   };
 }
 

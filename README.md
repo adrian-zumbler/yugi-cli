@@ -3,8 +3,9 @@
 A TypeScript CLI to analyze Yu-Gi-Oh! decks.
 
 `yugi-cli` mirrors the [YGOPRODeck](https://db.ygoprodeck.com/api-guide/) card
-catalog locally and answers questions about it, starting from the command
-line and, later, from AI agents through MCP.
+catalog locally and answers questions about it, from the command line and
+from AI agents (Claude Code, Codex, ...) over MCP — see
+["Use with AI agents (MCP)"](#use-with-ai-agents-mcp) below.
 
 ## Architecture
 
@@ -20,11 +21,10 @@ only point inward:
                                          ▼
         ┌───────────────────────────────────────────────────────────┐
         │                          adapters                          │
-        │  cli/       ygoprodeck/     sqlite/        embeddings/     │
-        │  (commander) (HTTP catalog  (better-        (transformers.js│
-        │               source)       sqlite3 +        embedder)      │
-        │                              sqlite-vec)     config/ (env   │
-        │                                              paths)         │
+        │  cli/       mcp/          ygoprodeck/     sqlite/           │
+        │  (commander) (MCP server   (HTTP catalog  (better-sqlite3   │
+        │               over stdio)   source)        + sqlite-vec)    │
+        │  embeddings/ (transformers.js embedder)  config/ (env paths)│
         └──────────────┬────────────────────────────────────────────┘
                         │ implements ports, calls use cases
                         ▼
@@ -59,8 +59,8 @@ Layer rules:
   implementation is in use. `main.ts` only calls `run()`.
 
 This means the core (`domain` + `application`) has zero framework
-dependencies and is fully testable with in-memory fakes; the CLI and a future
-MCP server are two adapters over the same use cases.
+dependencies and is fully testable with in-memory fakes; the CLI and the MCP
+server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
 
 ## Commands
 
@@ -286,6 +286,83 @@ resulting database file is on the order of 10-15 MB for the full catalog.
 same check `status` uses) and skips the ~25 MB download when they already
 match; `--force` re-downloads regardless.
 
+## Use with AI agents (MCP)
+
+`yugi-cli mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io/)
+server over stdio, exposing the same six primitives as the CLI as typed tools
+with JSON input/output schemas: `catalog_status`, `catalog_sync`,
+`catalog_index`, `search_cards`, `get_card`, `ask_question`. No behavior lives
+in this adapter — every tool calls the same use case the matching CLI command
+calls, and returns both a JSON text block and `structuredContent` (validated
+against the tool's `outputSchema`). Domain errors (an empty catalog, a
+missing card, a missing/stale vector index, invalid arguments) surface as an
+`isError` result carrying the same message the CLI prints, never a stack
+trace, and the server never writes anything but protocol frames to stdout.
+
+**Bootstrap order on a fresh machine**, same as the CLI: `catalog_sync` first
+(downloads ~25 MB), then `catalog_index` before `ask_question` will work.
+`catalog_index` takes a few minutes on first run (downloading and loading the
+model, then embedding every card); if your MCP client has a short tool-call
+timeout, run `yugi-cli index` from a shell instead of calling the
+`catalog_index` tool, then use the MCP server for everything else.
+`catalog_sync` and `catalog_index` report progress via MCP progress
+notifications when the caller requests them (a `progressToken` on the
+request); nothing is sent otherwise.
+
+Precision: prefer `search_cards` (exact full-text/structured search — see its
+query syntax under `search`, above) whenever you know the exact wording or
+filters you need. `ask_question` is a semantic neighborhood tool over the
+vector index: it works best with English phrasing close to real card text,
+and can miss precise matches for Spanish or jargon-heavy questions (see the
+`question` command's quality notes, above) — compose `search_cards`/`get_card`
+for guaranteed precision.
+
+| Tool | Input | Output |
+|---|---|---|
+| `catalog_status` | none | remote/local catalog versions, sync state, vector index status |
+| `catalog_sync` | `force?` | `status`, `version`, `cardCount`, `durationMs`, `indexStale` |
+| `catalog_index` | `force?` | `status`, `modelId`, `dimensions`, `cardCount`, `durationMs` |
+| `search_cards` | `text?`, `name?`, structured filters, `limit? (1-200)`, `offset?` | `total`, `cards[]`, `offset`, `count` |
+| `get_card` | exactly one of `id`/`name` | one `Card` |
+| `ask_question` | `question`, `limit? (1-50)`, structured filters | `question`, `modelId`, `cards[{card, score, vectorRank, textRank}]` |
+
+### Registering with Claude Code
+
+```
+claude mcp add yugi-cli -- node /absolute/path/to/yugi-cli/dist/main.js mcp
+```
+
+Add `--scope project` to check the registration into the project instead of
+your user-level Claude Code config.
+
+### Registering with Codex
+
+Add to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.yugi-cli]
+command = "node"
+args = ["/absolute/path/to/yugi-cli/dist/main.js", "mcp"]
+```
+
+Both registrations run the already-built `dist/main.js`; run `pnpm build`
+first. `YUGI_CLI_HOME` (if you use it to point at a non-default database
+location) must be set in the MCP client's own environment configuration for
+the server process, the same as for any other environment variable.
+
+### Verifying the server end to end
+
+`scripts/mcp-smoke.mjs` (tracked, dev-only, not part of `dist`) spawns
+`node dist/main.js mcp` over stdio through a real client, lists its tools,
+and calls `catalog_status`, `search_cards`, `get_card`, and `ask_question`
+against whatever catalog/index are present in `YUGI_CLI_HOME`, printing
+compact results and exiting non-zero if any call returns `isError`:
+
+```
+pnpm build
+YUGI_CLI_HOME=~/.yugi-cli pnpm mcp:smoke
+```
+
 ## Development
 
 Requirements: Node >= 22, pnpm 10 (`packageManager` pinned in `package.json`).
@@ -330,6 +407,4 @@ before every commit.
 
 ## Roadmap
 
-- **MCP server** — expose the same use cases (`status`, `sync`, `search`,
-  `card`, `index`, `question`) to AI agents (Claude Code, Codex, ...) over
-  the Model Context Protocol.
+- **Deck files** — analyze `.ydk`/deck-list files directly (next feature).

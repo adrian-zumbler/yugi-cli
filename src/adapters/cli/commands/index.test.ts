@@ -71,6 +71,12 @@ function buildTestProgram(indexCatalog: IndexCatalog) {
         throw new Error('not used in these tests');
       },
     } as never,
+    createMcpServer: (() => {
+      throw new Error('not used in these tests');
+    }) as never,
+    createTransport: (() => {
+      throw new Error('not used in these tests');
+    }) as never,
   });
   let stdout = '';
   let stderr = '';

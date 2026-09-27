@@ -211,6 +211,56 @@ dependencies).
   `buildFilterQuery`. Add a new shared filter there, not by duplicating the
   option list in both command files.
 
+## MCP adapter
+
+- `src/adapters/mcp/server.ts`'s `buildMcpServer(deps)` registers six tools
+  (`catalog_status`, `catalog_sync`, `catalog_index`, `search_cards`,
+  `get_card`, `ask_question`) over `@modelcontextprotocol/sdk`'s `McpServer`.
+  No behavior lives here: every handler calls the matching use case and
+  returns `{ content: [{ type: 'text', text: JSON.stringify(result) }],
+  structuredContent: result }` via the shared `textResult` helper. It imports
+  only `application`/`domain` (and the SDK/zod) — never a concrete adapter —
+  same as the CLI adapter.
+- `src/adapters/mcp/schemas.ts` holds every tool's zod raw shapes (a
+  `Record<string, ZodType>`, not a `z.object(...)`, since that's what the
+  SDK's `registerTool` config expects for `inputSchema`/`outputSchema`).
+  `cardShape` mirrors `Card` field-for-field; `cardSchema: z.ZodType<Card> =
+  z.object(cardShape)` is a compile-time drift check (a `Card` field renamed
+  or removed without updating `cardShape` fails to compile) — prefer this
+  pattern over hand-maintaining a second, untyped copy of a use-case's result
+  shape. `searchFiltersShape` is shared by `search_cards` and `ask_question`
+  and matches `SearchQuery`'s filter fields one-for-one so parsed arguments
+  spread directly into a `Partial<SearchQuery>`/`AskQuestionFilters` without
+  a translation layer.
+- Errors are never caught and reformatted: a thrown domain error (or a
+  handler's own validation error, e.g. `get_card`'s "exactly one of id or
+  name") propagates and the SDK maps it to `{ isError: true, content: [{
+  text: error.message }] }` automatically — the same contract the CLI's
+  `program.error(message, { exitCode: 1 })` gives, just shaped for MCP.
+  Invalid arguments (e.g. `search_cards`'s `limit: 999`) are rejected by the
+  SDK's own zod validation before the handler runs.
+- Progress: `catalog_sync`/`catalog_index` only send `notifications/progress`
+  when the incoming request carries `extra._meta?.progressToken` (the MCP
+  SDK's `Client.callTool(params, resultSchema?, { onprogress })` auto-injects
+  this token when `onprogress` is given — no manual `_meta` needed
+  client-side). Each stage/batch callback pushes
+  `extra.sendNotification(...)` onto a `pending` array and the handler
+  `await Promise.all(pending)`s them before returning, so delivery isn't
+  racing the tool result.
+- The stdio server must never write anything but protocol frames to stdout;
+  `src/adapters/cli/commands/mcp.ts`'s action never writes to stdout in
+  either its success or (there is no failure) path, and resolves only once
+  the transport's `onclose` fires, so `run()` closes the container only
+  after the client disconnects (no `process.exit()`).
+- Layer rule: the CLI adapter must not import the MCP adapter.
+  `program.ts`/`commands/mcp.ts` receive `createMcpServer: () => McpServer`
+  and `createTransport: () => Transport` as injected dependencies (only SDK
+  types, never `../mcp/server.js`); `composition/container.ts` is the only
+  place that imports `buildMcpServer` and wires the real
+  `StdioServerTransport`. This is also what makes `commands/mcp.ts` testable
+  with a fake transport object (`{ onclose }` triggered manually) instead of
+  real stdio.
+
 ## Process boundary
 
 - `src/composition/run.ts` exports `run(argv, env, io, overrides?)`, the only

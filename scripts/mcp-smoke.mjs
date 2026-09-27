@@ -1,0 +1,129 @@
+#!/usr/bin/env node
+/**
+ * End-to-end smoke test for `yugi-cli mcp`: spawns the built CLI as a real
+ * stdio MCP server, lists its tools, and calls each read tool against
+ * whatever catalog/index are present in `YUGI_CLI_HOME`. Not part of the
+ * automated test suite (no model loading or real catalog data in `pnpm
+ * test`); run manually after `pnpm build`, against a synced and indexed
+ * `YUGI_CLI_HOME`, to verify the MCP server end to end. See the "Use with AI
+ * agents (MCP)" section of the README.
+ */
+import path from 'node:path';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const mainPath = path.join(here, '..', 'dist', 'main.js');
+
+/** `StdioClientTransport`'s `env` must be `Record<string, string>`; drop undefined values. */
+function stringEnv(env) {
+  const out = {};
+  for (const [key, value] of Object.entries(env)) {
+    if (value !== undefined) {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+let hadError = false;
+
+function reportCall(name, result) {
+  if (result.isError) {
+    hadError = true;
+    console.error(`[${name}] isError:`, result.content?.[0]?.text);
+    return;
+  }
+  console.log(`[${name}] ok`);
+}
+
+async function main() {
+  const transport = new StdioClientTransport({
+    command: 'node',
+    args: [mainPath, 'mcp'],
+    env: stringEnv({
+      ...process.env,
+      YUGI_CLI_HOME: process.env.YUGI_CLI_HOME,
+    }),
+  });
+  const client = new Client({ name: 'yugi-cli-smoke', version: '0.0.0' });
+  await client.connect(transport);
+
+  const { tools } = await client.listTools();
+  console.log(
+    'tools:',
+    tools.map((tool) => tool.name),
+  );
+
+  const status = await client.callTool({
+    name: 'catalog_status',
+    arguments: {},
+  });
+  reportCall('catalog_status', status);
+  if (!status.isError) {
+    console.log('  ', JSON.stringify(status.structuredContent));
+  }
+
+  const search = await client.callTool({
+    name: 'search_cards',
+    arguments: {
+      text: '"ritual monster" "to your hand"',
+      type: ['Spell Card'],
+      limit: 3,
+    },
+  });
+  reportCall('search_cards', search);
+  if (!search.isError) {
+    for (const card of search.structuredContent.cards) {
+      console.log(`   ${card.id}  ${card.name}`);
+    }
+  }
+
+  const card = await client.callTool({
+    name: 'get_card',
+    arguments: { id: 4731783 },
+  });
+  reportCall('get_card', card);
+  if (!card.isError) {
+    console.log(
+      `   ${card.structuredContent.id}  ${card.structuredContent.name}`,
+    );
+  }
+
+  const question = await client.callTool(
+    {
+      name: 'ask_question',
+      arguments: {
+        question: 'add 1 Ritual Monster from your Deck to your hand',
+        limit: 3,
+      },
+    },
+    undefined,
+    {
+      onprogress: (progress) => {
+        console.log('  [progress]', JSON.stringify(progress));
+      },
+    },
+  );
+  reportCall('ask_question', question);
+  if (!question.isError) {
+    for (const entry of question.structuredContent.cards) {
+      console.log(
+        `   ${entry.card.id}  ${entry.card.name}  (score ${entry.score})`,
+      );
+    }
+  }
+
+  await client.close();
+
+  if (hadError) {
+    process.exitCode = 1;
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

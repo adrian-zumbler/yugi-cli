@@ -18,6 +18,15 @@ function fakeRepository(
     getStoredVersion: async () => local,
     replaceAll: async () => {},
     countCards: async () => cardCount,
+    search: async () => {
+      throw new Error('not used in these tests');
+    },
+    findById: async () => {
+      throw new Error('not used in these tests');
+    },
+    findByName: async () => {
+      throw new Error('not used in these tests');
+    },
   };
 }
 

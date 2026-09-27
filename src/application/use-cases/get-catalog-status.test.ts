@@ -16,6 +16,15 @@ function fakeRepository(
     getStoredVersion: async () => local,
     replaceAll: async () => {},
     countCards: async () => cardCount,
+    search: async () => {
+      throw new Error('not used in these tests');
+    },
+    findById: async () => {
+      throw new Error('not used in these tests');
+    },
+    findByName: async () => {
+      throw new Error('not used in these tests');
+    },
   };
 }
 
@@ -82,6 +91,15 @@ describe('GetCatalogStatus', () => {
       countCards: async () => {
         countCardsCalls += 1;
         return 0;
+      },
+      search: async () => {
+        throw new Error('not used in these tests');
+      },
+      findById: async () => {
+        throw new Error('not used in these tests');
+      },
+      findByName: async () => {
+        throw new Error('not used in these tests');
       },
     };
     const useCase = new GetCatalogStatus({

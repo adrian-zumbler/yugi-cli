@@ -1,7 +1,10 @@
 import type { CardRepository } from '../../application/ports/card-repository.js';
 import type { Card } from '../../domain/card.js';
 import { CatalogVersion } from '../../domain/catalog-version.js';
+import type { SearchQuery, SearchResult } from '../../domain/search-query.js';
 import type { DatabaseHandle } from './database.js';
+import { buildFtsMatch } from './fts-match.js';
+import { buildSearchSql } from './search-sql.js';
 
 interface MetaRow {
   value: string;
@@ -115,6 +118,43 @@ export class SqliteCardRepository implements CardRepository {
     });
 
     replace(cards);
+  }
+
+  async search(query: SearchQuery): Promise<SearchResult> {
+    const db = this.handle.open();
+    const matchExpression =
+      query.name !== undefined
+        ? buildFtsMatch(query.name, 'name')
+        : query.text !== undefined
+          ? buildFtsMatch(query.text)
+          : null;
+
+    const { count, page } = buildSearchSql(query, matchExpression);
+    const countRow = db.prepare(count.sql).get(...count.params) as CountRow;
+    const rows = db.prepare(page.sql).all(...page.params) as CardRow[];
+
+    return {
+      total: countRow.count,
+      cards: rows.map(cardRowToCard),
+    };
+  }
+
+  async findById(id: number): Promise<Card | null> {
+    const db = this.handle.open();
+    const row = db.prepare('select * from cards where id = ?').get(id) as
+      | CardRow
+      | undefined;
+
+    return row ? cardRowToCard(row) : null;
+  }
+
+  async findByName(name: string): Promise<Card | null> {
+    const db = this.handle.open();
+    const row = db
+      .prepare('select * from cards where name = ? collate nocase')
+      .get(name) as CardRow | undefined;
+
+    return row ? cardRowToCard(row) : null;
   }
 }
 

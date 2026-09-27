@@ -69,6 +69,15 @@ function fakeRepository(options: FakeRepositoryOptions): {
       cardCount = cards.length;
     },
     countCards: async () => cardCount,
+    search: async () => {
+      throw new Error('not used in these tests');
+    },
+    findById: async () => {
+      throw new Error('not used in these tests');
+    },
+    findByName: async () => {
+      throw new Error('not used in these tests');
+    },
   };
 
   return { repository, replaceAllCalls };

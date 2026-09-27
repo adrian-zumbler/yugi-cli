@@ -180,6 +180,268 @@ describe('SqliteCardRepository', () => {
     expect(await repository.countCards()).toBe(fixtureCards.length);
     expect(await repository.getStoredVersion()).toEqual(originalVersion);
   });
+
+  it('search() matches a description word ("ritual summon" -> Nekroz Kaleidoscope)', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({
+      text: 'ritual summon',
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(result.total).toBe(1);
+    expect(result.cards.map((card) => card.id)).toEqual([51124303]);
+  });
+
+  it('search() with --name restricts the match to the name column', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({
+      name: 'nekroz',
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(result.total).toBe(1);
+    expect(result.cards.map((card) => card.id)).toEqual([51124303]);
+  });
+
+  it('search() ranks a name match above a description-only match for the same term', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({
+      text: 'gear',
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(result.total).toBe(2);
+    expect(result.cards.map((card) => card.id)).toEqual([
+      44052075, // Ancient Gear Token: name + archetype match
+      300302022, // Ancient Fusion: description-only match
+    ]);
+  });
+
+  it('search() filters by an array of exact type values', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({
+      type: ['Trap Card'],
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(result.total).toBe(1);
+    expect(result.cards.map((card) => card.id)).toEqual([68170903]);
+  });
+
+  it('search() filters by a level range, including an open-ended minimum', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const exact = await repository.search({
+      level: { min: 8, max: 8 },
+      limit: 20,
+      offset: 0,
+    });
+    expect(exact.cards.map((card) => card.id)).toEqual([89631139]);
+
+    const openEnded = await repository.search({
+      level: { min: 5 },
+      limit: 20,
+      offset: 0,
+    });
+    expect(openEnded.total).toBe(1);
+    expect(openEnded.cards.map((card) => card.id)).toEqual([89631139]);
+  });
+
+  it('search() filters by an array of exact attribute values', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({
+      attribute: ['DARK'],
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(result.total).toBe(2);
+    expect(result.cards.map((card) => card.id).sort()).toEqual(
+      [4731783, 15308295].sort(),
+    );
+  });
+
+  it('search() filters by archetype, case-insensitively', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({
+      archetype: 'nekroz',
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(result.total).toBe(1);
+    expect(result.cards.map((card) => card.id)).toEqual([51124303]);
+  });
+
+  it('search() filters by a play format via the JSON formats column', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({
+      format: 'GOAT',
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(result.total).toBe(2);
+    expect(result.cards.map((card) => card.id).sort()).toEqual(
+      [89631139, 68170903].sort(),
+    );
+  });
+
+  it('search() filters by TCG banlist status', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({
+      banTcg: 'Forbidden',
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(result.total).toBe(1);
+    expect(result.cards.map((card) => card.id)).toEqual([62320425]);
+  });
+
+  it('search() filters by hasEffect', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({
+      hasEffect: false,
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(result.total).toBe(1);
+    expect(result.cards.map((card) => card.id)).toEqual([89631139]);
+  });
+
+  it('search() orders by name when no text is given, and applies limit/offset', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const firstPage = await repository.search({ limit: 3, offset: 0 });
+    expect(firstPage.total).toBe(8);
+    expect(firstPage.cards.map((card) => card.id)).toEqual([
+      4731783, // A Bao A Qu, the Lightless Shadow
+      68170903, // A Feint Plan
+      15308295, // Abyss Actor - Comic Relief
+    ]);
+
+    const secondPage = await repository.search({ limit: 3, offset: 3 });
+    expect(secondPage.total).toBe(8);
+    expect(secondPage.cards.map((card) => card.id)).toEqual([
+      62320425, // Agido the Ancient Sentinel
+      300302022, // Ancient Fusion
+      44052075, // Ancient Gear Token
+    ]);
+  });
+
+  it('search() reports the full match total while cards is limited to the page size', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const result = await repository.search({ limit: 2, offset: 0 });
+
+    expect(result.total).toBe(8);
+    expect(result.cards).toHaveLength(2);
+  });
+
+  it('findById() returns the matching card, or null when it does not exist', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const found = await repository.findById(51124303);
+    expect(found?.name).toBe('Nekroz Kaleidoscope');
+
+    const missing = await repository.findById(999999999);
+    expect(missing).toBeNull();
+  });
+
+  it('findByName() returns the matching card by exact, case-insensitive name, or null', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    await repository.replaceAll(
+      fixtureCards,
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const found = await repository.findByName('nekroz kaleidoscope');
+    expect(found?.id).toBe(51124303);
+
+    const missing = await repository.findByName('no such card');
+    expect(missing).toBeNull();
+  });
 });
 
 describe('cards table migration', () => {

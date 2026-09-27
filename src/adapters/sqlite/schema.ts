@@ -59,6 +59,23 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // FTS5 external-content index over `cards`. `cards` remains the only
+    // table `replaceAll` writes to directly; the index is kept consistent
+    // by rebuilding it here and again at the end of every `replaceAll`
+    // transaction, rather than with triggers.
+    version: 3,
+    up: (db) => {
+      db.exec(`
+        CREATE VIRTUAL TABLE cards_fts USING fts5(
+          name, description, archetype, race, type,
+          content='cards', content_rowid='id',
+          tokenize='porter unicode61 remove_diacritics 2'
+        );
+        INSERT INTO cards_fts(cards_fts) VALUES('rebuild');
+      `);
+    },
+  },
 ];
 
 export function runMigrations(db: Database.Database): void {

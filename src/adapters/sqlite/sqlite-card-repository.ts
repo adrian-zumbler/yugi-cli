@@ -107,6 +107,11 @@ export class SqliteCardRepository implements CardRepository {
         key: 'catalog_updated_at',
         value: version.updatedAt,
       });
+
+      // Refresh the external-content FTS index to match the cards just
+      // written. `replaceAll` is the only writer to `cards`, so rebuilding
+      // here keeps `cards_fts` consistent without triggers.
+      db.prepare("insert into cards_fts(cards_fts) values ('rebuild')").run();
     });
 
     replace(cards);

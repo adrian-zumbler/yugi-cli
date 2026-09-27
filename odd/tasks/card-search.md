@@ -1,0 +1,148 @@
+# Feature: card-search
+
+Locator: `odd/tasks/card-search.md` (Engram mirror topic: `odd/card-search/tasks`)
+
+## Objective
+
+Deterministic search primitives over the local catalog: `yugi-cli search` combines full-text search (FTS5, BM25) over card text with structured filters (type, frame, race, attribute, archetype, level/ATK/DEF/link/scale ranges, format, banlist), and `yugi-cli card <id|name>` shows one card in full. Both support `--json`. These are the tools the `question` command and the MCP server will compose later.
+
+## Problem and why
+
+- The user's target query, "cards that can search a Level 8 Ritual Monster to the hand", is answerable today with text terms (`ritual monster`, `hand`, `"Level 8"`) once card text is indexed; embeddings come later for fuzzier phrasing.
+- Agents need precise, composable primitives with structured output rather than one opaque "ask" command. Structured filters give exact answers where embeddings are weak (numbers, types).
+
+## Verified facts (2026-09-26, bundled SQLite 3.53.4 via better-sqlite3)
+
+- FTS5 is available with `tokenize='porter unicode61 remove_diacritics 2'` (stemming verified: `summoning` matches `Summon`).
+- `bm25(cards_fts, w1, w2, ...)` column weights work; `{name} : "term"` column filters work; `"multi word"` phrases work.
+- Unsanitized input such as `AND OR "` raises `fts5: syntax error near "AND"`: every user term must be emitted as a quoted FTS string.
+- `json_each(c.formats)` works for "formats contains X" filters (JSON1 is built in).
+- Pendulum cards' `desc` already contains both the Pendulum Effect and Monster Effect text, so indexing `description` covers them.
+- External-content FTS tables are refreshed with `INSERT INTO cards_fts(cards_fts) VALUES('rebuild')`; `replaceAll` is the only writer, so a rebuild inside its transaction keeps the index consistent without triggers.
+
+## Decisions
+
+| Decision | Choice | Rationale |
+|---|---|---|
+| Index | Migration v3: `cards_fts` FTS5 external-content table over `cards` columns `name`, `description`, `archetype`, `race`, `type`; rebuilt at migration time and at the end of every `replaceAll` transaction | One writer, no triggers, index always consistent with the catalog |
+| Ranking | `bm25(cards_fts, 10.0, 1.0, 5.0, 2.0, 2.0)` (name, description, archetype, race, type), then name | Name and archetype hits outrank incidental description hits |
+| Query language | User terms are tokenized (quoted phrases kept), each emitted as a quoted FTS string; trailing `*` on a term becomes a prefix query; all terms must match (implicit AND); `--name` restricts to the `name` column with `{name} : (...)` | Safe by construction; enough expressiveness for agents |
+| Ordering without text | `name COLLATE NOCASE, id` | Deterministic pages |
+| Validation | `limit` 1..200 (default 20), `offset` ≥ 0, ranges `min ≤ max`; empty catalog is an error, not an empty page | Agents get actionable failures |
+| `card` lookup | Numeric argument → `findById`; otherwise exact case-insensitive name; not found → exit 1 with a hint to use `search --name` | Deterministic; no fuzzy magic in a lookup primitive |
+| Output | Text: one line per card plus a `Showing a-b of N` footer; `--json`: `{ total, offset, count, cards: Card[] }` with full `Card` objects | Full objects are what agents need; text stays scannable |
+| Not in scope | Embeddings, `question`, MCP, secondary B-tree indexes | 14.6k rows scan in milliseconds; add indexes only if measured |
+| Branch | `feat/card-search` from `feat/catalog-sync` head `7b41607` | Previous features are still unmerged; delivery is the user's decision |
+
+## Scope
+
+In scope: migration v3 + rebuild in `replaceAll`; `SearchQuery`/`SearchResult` domain types; `CardRepository.search`/`findById`/`findByName`; FTS match builder and SQL builder in the sqlite adapter; `SearchCards` and `GetCard` use cases; `search` and `card` commands with `--json`; README/AGENTS updates.
+
+Out of scope (next features): embeddings + sqlite-vec vectors and `question` hybrid retrieval (feature 3), MCP server (feature 4), fuzzy name matching, deck files.
+
+## Constraints
+
+- Strict TDD, behavior-first tests (fakes for ports, real SQLite in temp dirs seeded through `replaceAll` with the parsed fixture, CLI through `buildProgram`/`run()`), no network in tests.
+- Artifacts in English; Conventional Commits; no AI attribution; never shrink diffs cosmetically; ~400 lines per task is a heuristic only.
+- All SQL is parameterized; user input never lands in SQL or FTS syntax unquoted.
+- Layer rules from AGENTS.md hold. No new dependencies.
+- Runtime verification: one real `sync` into a temp home (2 requests), then local-only commands. Always `YUGI_CLI_HOME=$(mktemp -d)`.
+
+## TDD configuration
+
+- Mode: **on** (strict). Source: user global `CLAUDE.md`. Runner: `pnpm test` (`vitest run`); focused `pnpm vitest run <path>`.
+
+## Delivery strategy
+
+- `ask-on-risk`. Forecast: ~1,500 authored changed lines > 400. Slices if PRs are opened: one per task commit. Chain strategy pending the user's decision, deferred to PR time. Commits linear on `feat/card-search`.
+- Running authored line count: 0 (update per commit).
+
+## Design contract
+
+### Domain (`src/domain/search-query.ts`)
+
+```ts
+export interface NumericRange { min?: number; max?: number }
+
+export interface SearchQuery {
+  text?: string;          // full-text terms and "phrases"; all must match
+  name?: string;          // full-text restricted to the name column
+  type?: string[];        // any of, exact Card.type
+  frameType?: string[];   // any of
+  race?: string[];        // any of
+  attribute?: string[];   // any of
+  archetype?: string;     // exact, case-insensitive
+  level?: NumericRange;
+  atk?: NumericRange;
+  def?: NumericRange;
+  linkValue?: NumericRange;
+  pendulumScale?: NumericRange;
+  format?: string;        // Card.formats includes
+  banTcg?: string;        // exact: Forbidden | Limited | Semi-Limited
+  banOcg?: string;
+  hasEffect?: boolean;
+  limit: number;          // 1..200
+  offset: number;         // >= 0
+}
+
+export interface SearchResult { total: number; cards: Card[] }
+```
+
+### Ports (`src/application/ports/card-repository.ts`)
+
+Add `search(query: SearchQuery): Promise<SearchResult>`, `findById(id: number): Promise<Card | null>`, `findByName(name: string): Promise<Card | null>` (exact, case-insensitive).
+
+### Use cases
+
+- `SearchCards.execute(input: Partial<SearchQuery>)`: defaults `limit 20`, `offset 0`; validation → `InvalidSearchQueryError` (message names the field); `countCards() === 0` → `CatalogEmptyError` (`Catalog is empty. Run "yugi-cli sync" first.`); returns `SearchResult`.
+- `GetCard.execute({ id } | { name })`: returns `Card`; `CardNotFoundError` when absent. The CLI decides id vs name (`/^\d+$/`).
+
+### Adapters
+
+- `src/adapters/sqlite/fts-match.ts`: `buildFtsMatch(input: string, column?: 'name'): string | null`. Tokenize on whitespace, keep `"..."` phrases; drop empty tokens; each token/phrase → `"..."` with inner `"` doubled; trailing `*` on a bare term → `"term"*`; join with spaces; when `column` is given wrap as `{name} : (…)`; return `null` when nothing usable remains. Pure function, unit-tested including the crash cases (`AND OR "`, `*`, `NOT`, unbalanced quotes).
+- `src/adapters/sqlite/search-sql.ts`: builds `{ sql, params }` for the count and page statements from a `SearchQuery` and an optional match expression. With text/name: `FROM cards_fts f JOIN cards c ON c.id = f.rowid WHERE cards_fts MATCH ? …` ordered by `bm25(cards_fts, 10.0, 1.0, 5.0, 2.0, 2.0), c.name COLLATE NOCASE, c.id`; without: `FROM cards c WHERE … ORDER BY c.name COLLATE NOCASE, c.id`. Filters: `IN (?,…)` for arrays, `>= ? / <= ?` for ranges, `c.archetype = ? COLLATE NOCASE`, `EXISTS (SELECT 1 FROM json_each(c.formats) WHERE value = ?)`, `c.ban_tcg = ?`, `c.has_effect = ?`. `LIMIT ? OFFSET ?`.
+- `schema.ts` migration v3: `CREATE VIRTUAL TABLE cards_fts USING fts5(name, description, archetype, race, type, content='cards', content_rowid='id', tokenize='porter unicode61 remove_diacritics 2'); INSERT INTO cards_fts(cards_fts) VALUES('rebuild');`. `SqliteCardRepository.replaceAll` runs the same rebuild statement as the last step of its transaction.
+- CLI `src/adapters/cli/commands/search.ts`: `search [terms...]` with options `--name <text>`, repeatable `--type`, `--frame`, `--race`, `--attribute`; `--archetype <name>`; `--level`, `--atk`, `--def`, `--link`, `--scale` accepting `n`, `min-max`, `min-`, `-max` (pure `parseRange` helper, unit-tested; invalid → exit 1); `--format <name>`; `--ban-tcg`, `--ban-ocg`; `--effect` / `--no-effect`; `--limit`, `--offset`; `--json`. Text line: `<id>  <name> — <type> · <race>[ · <attribute>][ · Level n][ · LINK-n][ · Scale n][ · ATK n[ / DEF n]]`; footer `Showing <offset+1>-<offset+count> of <total>` or `No cards match.`; JSON `{ "total", "offset", "count", "cards" }`. Errors follow the existing contract (one stderr line, exit 1, empty stdout).
+- CLI `src/adapters/cli/commands/card.ts`: `card <id|name> [--json]`. Text: name, id, type/frame, race, attribute, level/link/scale, ATK/DEF, archetype, formats, banlist, dates, rarity, image URL, then the description on its own paragraph. JSON: the `Card`.
+- `composition/container.ts`: expose `searchCards`, `getCard`.
+
+## Tasks
+
+Route legend: `inline` = parent edits directly; `delegated` = one bounded writer (Agent, model sonnet).
+
+- [x] **T1** `feat(search): index card text with FTS5` — migration v3, rebuild at the end of `replaceAll`, `fts-match.ts` builder with unit tests. Tests: a v2 database with existing rows upgraded to v3 has them indexed (query `cards_fts` directly in the test); after `replaceAll`, a description word matches; after a second `replaceAll` with different cards the old ones no longer match; `buildFtsMatch` behaviors (phrases, prefix, quoting, column restriction, null on empty, crash-safe inputs verified by actually running the produced expression against the FTS table).
+  - Route: delegated (writer trigger: 2+ non-trivial files).
+  - Checks: `pnpm check`.
+- [ ] **T2** `feat(search): search cards by text and filters` — `search-query.ts`, port methods, `search-sql.ts`, `SqliteCardRepository.search`/`findById`/`findByName`, `SearchCards` use case with errors. Repository tests seeded with the fixture through `replaceAll`: description match (`ritual summon` → Nekroz Kaleidoscope), `name` restriction, name outranks description for the same term, each filter kind at least once (type array, level range incl. open-ended, attribute, archetype case-insensitive, format via JSON, ban status, hasEffect), `total` vs page with `limit`/`offset`, ordering by name without text, `findById`/`findByName` hit and miss. Use-case tests with a fake: defaults applied, validation messages, empty catalog error passes through without querying.
+  - Route: delegated (same writer).
+  - Checks: `pnpm check`.
+- [ ] **T3** `feat(search): add the search command` — `parseRange` + tests, `search` command wired end to end, container, `run()` integration test (sync the fixture through an injected fetch into a temp home, then `search ritual --json` returns Nekroz Kaleidoscope and `search --type "Link Monster" --json` returns the Link card), README (`search` usage, query syntax, examples including the Level 8 Ritual searcher query), AGENTS.md (search primitives contract).
+  - Route: delegated (same writer).
+  - Checks: `pnpm check`; runtime: `H=$(mktemp -d); YUGI_CLI_HOME=$H node dist/main.js sync` (the one real download; record wall time, it now includes the FTS rebuild), then local only: `search ritual monster hand --level` is not valid (level filters the card itself) so run `search "ritual monster" hand --type "Spell Card" --limit 10` and `search --name nekroz --json | head -c 400`, `search --type "Link Monster" --attribute DARK --link 4 --limit 5`, `search --format "Master Duel" --ban-tcg Forbidden --limit 5`, `search --level 8- --atk 3000- --type "Normal Monster"`; record outputs.
+- [ ] **T4** `feat(card): show a single card by id or name` — `GetCard` use case, `card` command, container, tests (use case hit/miss, CLI text/JSON/not-found), README. Runtime on the same temp home: `card 4731783`, `card "Nekroz Kaleidoscope" --json | head -c 300`, `card "no such card"` → exit 1.
+  - Route: delegated (same writer).
+  - Checks: `pnpm check`; then `rm -rf $H` and confirm `~/.yugi-cli` absent.
+
+## Acceptance criteria
+
+- `pnpm check` green on the branch head.
+- After a real sync, `search "ritual monster" hand --type "Spell Card"` lists Ritual searchers such as Preparation of Rites and Nekroz Kaleidoscope; `search --name nekroz --json` returns only cards whose name contains Nekroz; filters combine with AND semantics; `--json` is valid JSON with `total`, `offset`, `count`, `cards`.
+- Malicious or malformed FTS input never produces a syntax error (tested).
+- `card` resolves by id and by exact name, exit 1 when not found.
+- Empty catalog → exit 1 with the sync hint.
+- Layer rules hold; one Conventional Commit per task with tests and docs; hashes recorded below.
+
+## Progress and evidence
+
+| Task | Status | Commit | Tests (command → result) | Runtime (command → result) | Notes |
+|---|---|---|---|---|---|
+| T1 | done | pending (self-reference; recorded in T2 row) | `pnpm check` -> 14 files, 99 tests passed | n/a (no runtime check for T1) | Migration v3 adds `cards_fts` exactly per the SQL contract, rebuilt at migration time and at the end of `replaceAll`'s transaction. `fts-match.ts`'s `buildFtsMatch` unit-tested including crash cases (`AND OR "`, lone `*`, lone `NOT`, unbalanced opening quote, bare `:`) verified by actually running the produced expression with `MATCH` against a real in-memory FTS5 table, not just inspecting the string. Pre-existing `user_version` assertions in `database.test.ts` and the v1-on-v2 migration test in `sqlite-card-repository.test.ts` updated from 2 to 3 (mechanical consequence of adding migration v3, no other behavior change). Added a v2-to-v3 upgrade test seeding a real row before the migration runs and asserting it is indexed by the rebuild. |
+| T2 | pending | | | | |
+| T3 | pending | | | | |
+| T4 | pending | | | | |
+
+Verification tier (RDD off): pending `gentle-ai review assess --base-ref 7b41607 --committed-only` after the writer returns.
+
+## Next step
+
+Delegate T1–T4 to one bounded writer on branch `feat/card-search`; parent reads back, assesses, spot-checks with real queries, delegates an independent verifier if the tier requires it, mirrors this document, and reports.

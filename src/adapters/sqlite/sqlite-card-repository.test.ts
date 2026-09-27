@@ -126,6 +126,42 @@ describe('SqliteCardRepository', () => {
     }
   });
 
+  it('rebuilds the FTS index so a description word matches after replaceAll', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    const version = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+
+    await repository.replaceAll(fixtureCards, version);
+
+    const db = dbHandle.open();
+    const matches = db
+      .prepare('select rowid from cards_fts where cards_fts match ?')
+      .all('ritual') as Array<{ rowid: number }>;
+    expect(matches.map((row) => row.rowid)).toContain(51124303); // Nekroz Kaleidoscope
+  });
+
+  it('a second replaceAll with different cards makes the old ones no longer match', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    const firstVersion = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const secondVersion = new CatalogVersion('147.18', '2026-09-27 00:00:00');
+
+    await repository.replaceAll(fixtureCards, firstVersion);
+    const db = dbHandle.open();
+    const beforeMatches = db
+      .prepare('select rowid from cards_fts where cards_fts match ?')
+      .all('ritual');
+    expect(beforeMatches).not.toEqual([]);
+
+    // Keep only the Link monster (A Bao A Qu); drop Nekroz Kaleidoscope.
+    await repository.replaceAll([fixtureCards[0] as Card], secondVersion);
+
+    const afterMatches = db
+      .prepare('select rowid from cards_fts where cards_fts match ?')
+      .all('ritual');
+    expect(afterMatches).toEqual([]);
+  });
+
   it('leaves the previous catalog and version intact when the transaction fails', async () => {
     const { handle: dbHandle } = newHandle();
     const repository = new SqliteCardRepository(dbHandle);
@@ -177,7 +213,90 @@ describe('cards table migration', () => {
       )
       .get();
     expect(table).toBeDefined();
-    expect(db.pragma('user_version', { simple: true })).toBe(2);
+    expect(db.pragma('user_version', { simple: true })).toBe(3);
+    handle.close();
+  });
+
+  it('applies migration v3 (cards_fts) on top of an existing v2 database, indexing its rows', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'yugi-cli-'));
+    const dbPath = join(dir, 'cards.db');
+
+    // Simulate a database created by the catalog-sync feature: migrations
+    // v1 and v2 have run (meta + cards tables, cards already populated),
+    // before the cards_fts index existed.
+    const Database = (await import('better-sqlite3')).default;
+    const seed = new Database(dbPath);
+    const v1AndV2 = migrations.filter((migration) => migration.version <= 2);
+    for (const migration of v1AndV2) {
+      migration.up(seed);
+    }
+    const insertCard = seed.prepare(`
+      insert into cards (
+        id, name, type, frame_type, human_readable_type, description, race,
+        archetype, attribute, level, atk, def, link_value, link_markers,
+        pendulum_scale, pendulum_description, monster_description, typeline,
+        formats, ban_tcg, ban_ocg, ban_goat, konami_id, tcg_date, ocg_date,
+        has_effect, md_rarity, staple, image_url, ygoprodeck_url
+      ) values (
+        @id, @name, @type, @frame_type, @human_readable_type, @description,
+        @race, @archetype, @attribute, @level, @atk, @def, @link_value,
+        @link_markers, @pendulum_scale, @pendulum_description,
+        @monster_description, @typeline, @formats, @ban_tcg, @ban_ocg,
+        @ban_goat, @konami_id, @tcg_date, @ocg_date, @has_effect, @md_rarity,
+        @staple, @image_url, @ygoprodeck_url
+      )
+    `);
+    insertCard.run({
+      id: 51124303,
+      name: 'Nekroz Kaleidoscope',
+      type: 'Spell Card',
+      frame_type: 'spell',
+      human_readable_type: 'Ritual Spell',
+      description:
+        'This card can be used to Ritual Summon any "Nekroz" Ritual Monsters.',
+      race: 'Ritual',
+      archetype: 'Nekroz',
+      attribute: null,
+      level: null,
+      atk: null,
+      def: null,
+      link_value: null,
+      link_markers: '[]',
+      pendulum_scale: null,
+      pendulum_description: null,
+      monster_description: null,
+      typeline: '[]',
+      formats: '[]',
+      ban_tcg: null,
+      ban_ocg: null,
+      ban_goat: null,
+      konami_id: null,
+      tcg_date: null,
+      ocg_date: null,
+      has_effect: 1,
+      md_rarity: null,
+      staple: 0,
+      image_url: null,
+      ygoprodeck_url: 'https://ygoprodeck.com/card/nekroz-kaleidoscope-4351',
+    });
+    seed.pragma('user_version = 2');
+    seed.close();
+
+    const handle = createDatabaseHandle(dbPath);
+    const db = handle.open();
+
+    const table = db
+      .prepare(
+        "select name from sqlite_master where type = 'table' and name = 'cards_fts'",
+      )
+      .get();
+    expect(table).toBeDefined();
+    expect(db.pragma('user_version', { simple: true })).toBe(3);
+
+    const matches = db
+      .prepare('select rowid from cards_fts where cards_fts match ?')
+      .all('ritual');
+    expect(matches).toEqual([{ rowid: 51124303 }]);
     handle.close();
   });
 });

@@ -1,0 +1,128 @@
+# Feature: mcp-server
+
+Locator: `odd/tasks/mcp-server.md` (Engram mirror topic: `odd/mcp-server/tasks`)
+
+## Objective
+
+`yugi-cli mcp` runs a Model Context Protocol server over stdio that exposes the existing use cases as tools (`catalog_status`, `catalog_sync`, `catalog_index`, `search_cards`, `get_card`, `ask_question`) with typed input and output schemas, so Claude Code, Codex, and other MCP clients can analyze decks by composing the deterministic primitives. Same use cases, new adapter; no behavior lives in the MCP layer.
+
+## Problem and why
+
+- The project goal from day one: "que un agente de IA como Claude Code, Codex etc. pueda utilizar esas herramientas". The CLI already works for humans; agents need a protocol with schemas and structured results rather than parsing terminal text.
+- The user chose this over improving Spanish `question` quality: agents compose `search_cards`/`get_card` for precision and use `ask_question` as a semantic neighborhood tool.
+
+## Verified facts (2026-09-27, scratchpad smoke test `scratchpad/mcp/smoke.mjs`)
+
+- `@modelcontextprotocol/sdk@1.30.1`: peer dependencies `zod ^3.25 || ^4.0` (zod 4.6.5 works) and `@cfworker/json-schema` (optional for our use); installs ~26 MB.
+- Imports: `@modelcontextprotocol/sdk/server/mcp.js` (`McpServer`), `@modelcontextprotocol/sdk/server/stdio.js` (`StdioServerTransport`), `@modelcontextprotocol/sdk/client/index.js` (`Client`), `@modelcontextprotocol/sdk/inMemory.js` (`InMemoryTransport.createLinkedPair()`), `@modelcontextprotocol/sdk/client/stdio.js` (`StdioClientTransport`).
+- `server.registerTool(name, { title, description, inputSchema: <zod raw shape>, outputSchema: <zod raw shape> }, handler)`; the handler receives parsed arguments and returns `{ content: [{ type: 'text', text }], structuredContent }`. `listTools` exposes JSON schemas derived from zod.
+- Input validation failures return `{ isError: true, content: [{ text: 'MCP error -32602: Input validation error: …' }] }`; an error thrown by the handler returns `{ isError: true, content: [{ text: error.message }] }` with no stack trace. Both verified in-memory.
+- A stdio server must never write anything except protocol frames to stdout; stderr is free for logs.
+
+## Decisions
+
+| Decision | Choice | Rationale |
+|---|---|---|
+| Transport | stdio only (`yugi-cli mcp`) | What Claude Code and Codex use for local servers; HTTP is out of scope |
+| Tool names | `catalog_status`, `catalog_sync`, `catalog_index`, `search_cards`, `get_card`, `ask_question` | Verb_noun snake_case, grouped by prefix; clients namespace them by server name |
+| Schemas | zod v4 raw shapes in `src/adapters/mcp/schemas.ts`: `cardSchema` mirrors the domain `Card`; `searchFiltersShape` shared by `search_cards` and `ask_question`; every tool declares `outputSchema` and returns `structuredContent` plus the same JSON as text | Agents get typed results; one source for filters |
+| Descriptions | Written for agents: query syntax (phrases in quotes, implicit AND, trailing `*` prefix), filters, when to use `search_cards` (precise) vs `ask_question` (semantic neighborhood, requires an index), and the sync → index bootstrap order | Descriptions are the agent's documentation |
+| Errors | Domain errors propagate as thrown errors so the SDK maps them to `isError` with the message; `get_card` requires exactly one of `id`/`name` (validated in the handler with a clear message) | No custom error envelope; consistent with the CLI contract |
+| Progress | `catalog_sync` and `catalog_index` forward `onProgress` as MCP progress notifications when the request carries a `progressToken` (`extra._meta.progressToken`, `extra.sendNotification`) | Long `index` runs stay observable; harmless when absent |
+| Server factory | `buildMcpServer(deps)` in `src/adapters/mcp/server.ts` takes only use cases + version, no I/O; the CLI command connects the stdio transport | Fully testable in-process with `InMemoryTransport` and fakes |
+| Lifecycle | The `mcp` action awaits transport close before returning so `run()` closes the container afterwards; nothing is written to stdout by the CLI layer | Stdout stays protocol-only |
+| Verification script | `scripts/mcp-smoke.mjs` (tracked, dev-only): spawns `node dist/main.js mcp` through `StdioClientTransport`, lists tools, calls each read tool, prints compact results | Repeatable end-to-end check for future changes |
+| Branch | `feat/mcp-server` from `feat/question-hybrid` head `989ce93` | Previous branches unmerged; delivery is the user's decision |
+
+## Scope
+
+In scope: dependencies `@modelcontextprotocol/sdk@^1.30` and `zod@^4`; schemas; server factory with six tools; progress notifications; `mcp` command; container wiring; smoke script; README section for agents (Claude Code and Codex registration, bootstrap order, timeouts); AGENTS.md MCP contract.
+
+Out of scope: HTTP/SSE transports, MCP resources or prompts, authentication, npm publishing, deck-file tools (next feature), any change to use cases or CLI behavior beyond the new command.
+
+## Constraints
+
+- Strict TDD, behavior-first: tools tested through a real `Client` over `InMemoryTransport` against `buildMcpServer` with in-memory fakes of the use cases; no stdio in tests; no network; no model loading.
+- Artifacts in English; Conventional Commits; no AI attribution; never shrink diffs cosmetically; ~400 lines per task is a heuristic only.
+- Layer rules: `src/adapters/mcp/` imports `application`/`domain` only; only `composition` wires it; `.js` extensions on relative imports.
+- Runtime verification: one real `sync` + one real `index` (copied model cache) into a temp home, then the smoke script over stdio. Always `YUGI_CLI_HOME=$(mktemp -d)`.
+- Do not modify the user's Claude Code or Codex configuration; only document the registration commands.
+
+## TDD configuration
+
+- Mode: **on** (strict). Source: user global `CLAUDE.md`. Runner: `pnpm test` (`vitest run`); focused `pnpm vitest run <path>`.
+
+## Delivery strategy
+
+- `ask-on-risk`. Forecast: ~1,150 authored changed lines > 400. Slices if PRs are opened: one per task commit. Chain strategy pending the user's decision, deferred to PR time. Commits linear on `feat/mcp-server`.
+- Running authored line count: 0 (update per commit).
+
+## Design contract
+
+### `src/adapters/mcp/schemas.ts`
+
+- `cardSchema`: zod object mirroring `Card` exactly (nullable fields as `.nullable()`, arrays, `banlist` object).
+- `numericRangeShape = { min: z.number().int().optional(), max: z.number().int().optional() }`.
+- `searchFiltersShape`: `type`, `frameType`, `race`, `attribute` as `z.array(z.string()).optional()`; `archetype`, `format`, `banTcg`, `banOcg` as `z.string().optional()`; `level`, `atk`, `def`, `linkValue`, `pendulumScale` as `z.object(numericRangeShape).optional()`; `hasEffect: z.boolean().optional()`.
+- `catalogVersionSchema`, `vectorIndexStatusSchema`, and output schemas for each tool derived from the use-case result types.
+
+### `src/adapters/mcp/server.ts`
+
+`buildMcpServer(deps: { version: string; getCatalogStatus; syncCatalog; indexCatalog; searchCards; getCard; askQuestion }): McpServer` registering:
+
+| Tool | Input | Output (structuredContent) |
+|---|---|---|
+| `catalog_status` | none | `GetCatalogStatus` result (`remote`, `local`, `vectors`, `state`) |
+| `catalog_sync` | `{ force?: boolean }` | `SyncCatalog` result (`status`, `version`, `cardCount`, `durationMs`, `indexStale`) |
+| `catalog_index` | `{ force?: boolean }` | `IndexCatalog` result (`status`, `modelId`, `dimensions`, `cardCount`, `durationMs`) |
+| `search_cards` | `{ text?, name?, ...searchFiltersShape, limit?: 1..200, offset?: >=0 }` | `SearchResult` (`total`, `cards`) plus `offset` and `count` |
+| `get_card` | `{ id?: number, name?: string }` (exactly one) | `Card` |
+| `ask_question` | `{ question: string, limit?: 1..50, ...searchFiltersShape }` | `AskQuestion` result (`question`, `modelId`, `cards[{ card, score, vectorRank, textRank }]`) |
+
+Each handler: call the use case, `return { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result }`. `catalog_sync`/`catalog_index`: if `extra._meta?.progressToken !== undefined`, pass an `onProgress` that calls `extra.sendNotification({ method: 'notifications/progress', params: { progressToken, progress, total, message } })` (sync stages map to progress 1..3 of 3; index reports `done`/`total` cards).
+
+Descriptions (agent-facing; keep them accurate and short): include the query syntax for `search_cards`, the note that `ask_question` needs `catalog_index` and is a semantic neighborhood tool (English phrasing close to card text works best), and that `catalog_sync` must run first on a fresh machine, with `catalog_index` taking a few minutes.
+
+### CLI and composition
+
+- `src/adapters/cli/commands/mcp.ts`: `mcp` command, description "Run the MCP server over stdio for AI agents". Action: `const server = buildMcpServer(deps); const transport = new StdioServerTransport(); await server.connect(transport); await new Promise<void>((resolve) => { transport.onclose = resolve; });`. No stdout writes. The `program.ts` `buildProgram` deps gain what the server needs (or accept a `createMcpServer` factory from the container to keep `program.ts` free of MCP imports; prefer the factory so the CLI adapter does not import the MCP adapter).
+- `src/composition/container.ts`: expose `createMcpServer(): McpServer` built from the container's use cases and version.
+- `scripts/mcp-smoke.mjs`: uses `Client` + `StdioClientTransport` to spawn `node dist/main.js mcp` with `env: { ...process.env, YUGI_CLI_HOME }`, then `listTools`, `catalog_status`, `search_cards` (`{ text: '"ritual monster" "to your hand"', type: ['Spell Card'], limit: 3 }`), `get_card` (`{ id: 4731783 }`), `ask_question` (`{ question: 'add 1 Ritual Monster from your Deck to your hand', limit: 3 }`) with `onprogress` logging; prints tool names and compact results; exits non-zero on any `isError`.
+- README: new section "Use with AI agents (MCP)": bootstrap order (`sync`, then `index` for `ask_question`), Claude Code registration `claude mcp add yugi-cli -- node /absolute/path/to/yugi-cli/dist/main.js mcp` (and `--scope project` note), Codex `~/.codex/config.toml` snippet `[mcp_servers.yugi-cli] command = "node" args = ["/absolute/path/to/yugi-cli/dist/main.js", "mcp"]`, tool table, note on `catalog_index` duration vs client timeouts (run `yugi-cli index` from the shell first), and the smoke script usage. AGENTS.md: MCP adapter contract (schemas mirror domain types, no stdout, errors as `isError`, progress notifications).
+
+## Tasks
+
+Route legend: `inline` = parent edits directly; `delegated` = one bounded writer (Agent, model sonnet).
+
+- [ ] **T1** `feat(mcp): expose catalog status, search and card lookup over MCP` — dependencies, `schemas.ts`, `server.ts` with `catalog_status`, `search_cards`, `get_card`; tests through `Client` + `InMemoryTransport`: `listTools` returns the three tools with non-empty descriptions and JSON schemas containing the documented properties; `search_cards` forwards arguments to the fake use case as a `SearchQuery` (assert the received query) and returns `structuredContent` equal to the result and the same JSON as text; `get_card` by id and by name, `isError` when neither or both are given, `CardNotFoundError` message surfaces with `isError`; `CatalogEmptyError` from `search_cards` surfaces with `isError`; input validation (`limit: 999`) → `isError`.
+  - Route: delegated (writer trigger: 2+ non-trivial files).
+  - Checks: `pnpm check`.
+- [ ] **T2** `feat(mcp): expose sync, index and question tools` — `catalog_sync`, `catalog_index`, `ask_question` with progress notifications; tests: results as `structuredContent`; `force` forwarded; `ask_question` forwards `question`, `limit`, filters; `VectorIndexMissingError`/`VectorIndexStaleError` messages surface with `isError`; progress notifications received by the client (`callTool(..., { onprogress })`) for `catalog_index` when a progress token is used and none sent otherwise.
+  - Route: delegated (same writer).
+  - Checks: `pnpm check`.
+- [ ] **T3** `feat(mcp): add the mcp command and agent documentation` — `mcp` command, container `createMcpServer`, `scripts/mcp-smoke.mjs`, README agent section, AGENTS.md contract; tests: `mcp` appears in `--help`; the command connects the transport given through an injectable factory and resolves when the transport closes (test with a fake transport object exposing `onclose`); no stdout writes during connect.
+  - Route: delegated (same writer).
+  - Checks: `pnpm check`; runtime: `pnpm build`; `H=$(mktemp -d); YUGI_CLI_HOME=$H node dist/main.js sync`; copy the model cache (`/private/tmp/claude-501/-Users-amezam-Projects-yugi-cli/1d42455a-5e73-4fdd-88a5-c79b684841ec/scratchpad/embed/models`) into `$H/models`; `YUGI_CLI_HOME=$H node dist/main.js index`; `YUGI_CLI_HOME=$H node scripts/mcp-smoke.mjs` (record the full output); also verify stdout cleanliness by running `YUGI_CLI_HOME=$H node dist/main.js mcp < /dev/null` (must exit quietly with no stdout output when stdin closes) ; then `rm -rf $H`.
+
+## Acceptance criteria
+
+- `pnpm check` green on the branch head; MCP tests run in-process with no stdio, network, or model.
+- `scripts/mcp-smoke.mjs` against a real synced and indexed temp home lists the six tools and returns non-error structured results for `catalog_status`, `search_cards`, `get_card`, and `ask_question`.
+- Tool descriptions document query syntax, bootstrap order, and the precise-vs-semantic distinction.
+- Errors surface as `isError` with the same messages the CLI prints; nothing but protocol frames goes to stdout.
+- README explains registration for Claude Code and Codex without touching the user's configuration.
+- Layer rules hold; one Conventional Commit per task with tests and docs; hashes recorded below.
+
+## Progress and evidence
+
+| Task | Status | Commit | Tests (command → result) | Runtime (command → result) | Notes |
+|---|---|---|---|---|---|
+| T1 | done | *(recorded in T2's commit)* | `pnpm check` -> 31 files, 273 tests passed | n/a (no runtime check for T1) | Added dependencies `@modelcontextprotocol/sdk@1.30.1` and `zod@4.6.5` (`pnpm add "@modelcontextprotocol/sdk@^1.30" "zod@^4"`); pnpm reported "Ignored build scripts: esbuild, onnxruntime-node, protobufjs" but no `pnpm.onlyBuiltDependencies` addition was needed (nothing in T1 exercises a native build script; revisit if a runtime failure surfaces in T3). Added `src/adapters/mcp/schemas.ts`: `cardShape` (raw zod shape mirroring `Card` field-for-field, with `cardSchema: z.ZodType<Card> = z.object(cardShape)` as a compile-time drift check against the domain interface), `catalogVersionSchema`, `vectorIndexStatusSchema`, `numericRangeShape`, `searchFiltersShape` (shared by `search_cards`/`ask_question`, field names matching `SearchQuery` one-for-one so parsed args spread directly into a `Partial<SearchQuery>`), `catalogStatusOutputShape`, `searchCardsInputShape`/`searchCardsOutputShape`, `getCardInputShape`. Added `src/adapters/mcp/server.ts`: `buildMcpServer(deps: BuildMcpServerDeps)` registering `catalog_status` (no input), `search_cards` (forwards `text`/`name`/filters/`limit`/`offset` into a `Partial<SearchQuery>`, output adds `offset`/`count` alongside the use case's `total`/`cards`), and `get_card` (exactly one of `id`/`name`, else throws `'get_card requires exactly one of "id" or "name"'`, which propagates as `isError` like any other thrown error — no custom error envelope). One shared RED (`Cannot find module './server.js'`) preceded all 10 scenarios in `server.test.ts` (tools listed with schemas, `search_cards` argument forwarding + `structuredContent`/text equality, `CatalogEmptyError` and invalid-argument (`limit: 999`) `isError`, `get_card` by id/by name/neither/both/`CardNotFoundError`); all 10 passed on the first implementation. One TypeScript-only fix along the way: the SDK's `structuredContent` return type carries a string index signature that plain domain interfaces (`Card`, `GetCatalogStatusResult`) don't declare, so the shared `textResult<T extends object>(value: T)` helper casts through `unknown` to bridge it (documented inline; `JSON.stringify` and the SDK's runtime schema validation both operate on `value`'s own enumerable properties regardless of the static type). Descriptions written for agents per the design contract (query syntax, prefer `search_cards` over `ask_question` when precision is known). Authored changed lines: *(recorded in T2's commit)*. |
+| T2 | pending | | | | |
+| T3 | pending | | | | |
+
+Verification tier (RDD off): pending `gentle-ai review assess --base-ref 989ce93 --committed-only` after the writer returns.
+
+## Next step
+
+Delegate T1–T3 to one bounded writer on branch `feat/mcp-server`; parent reads back, assesses, runs the smoke script against a real home, delegates an independent verifier if the tier requires it, mirrors this document, and reports.

@@ -79,9 +79,11 @@ Every command supports `--json` for agent-friendly output. Commands exit `0`
 on success and `1` on any other error, with a single message line printed to
 stderr and no stack trace. `composition/run.ts` owns this process boundary:
 it builds the container, runs the command, maps commander's own exit codes
-(`--help`, `--version`, usage errors) through unchanged, turns any other
-thrown error into one `yugi-cli: <message>` line on stderr with exit code
-`1`, and always closes the database handle afterwards. `main.ts` only calls
+(`--help`, `--version`, usage errors) through unchanged, lets command actions
+report their own failures as one unprefixed message line on stderr with exit
+code `1`, turns any error that escapes commander into one `yugi-cli:
+<message>` line with exit code `1`, and always closes the database handle
+afterwards. `main.ts` only calls
 `run()` and sets `process.exitCode`; it never calls `process.exit()`.
 
 The local database lives at `~/.yugi-cli/cards.db`, overridable with the

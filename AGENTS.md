@@ -81,8 +81,13 @@ dependencies).
 - A `CommanderError` (from `--help`, `--version`, or a commander-level usage
   error) already carries the right exit code and already wrote its own
   output; `run()` just returns `error.exitCode`.
-- Any other thrown error becomes exactly one `yugi-cli: <message>` line on
-  stderr and exit code `1` — never a stack trace.
+- Errors raised inside a command action (network failure, non-2xx or invalid
+  API body, database permission errors) are reported by the action itself
+  through `program.error(message, { exitCode: 1 })`: one unprefixed message
+  line on stderr, exit code `1`, empty stdout, never a stack trace.
+- Any error that escapes commander entirely (a failure while building the
+  container or the program) is the backstop case: `run()` prints exactly one
+  `yugi-cli: <message>` line on stderr and returns `1`.
 - `run()` always closes the container (`container.close()`) in a `finally`
   block, even on error.
 - `src/main.ts` only calls `run(process.argv, process.env, { stdout:

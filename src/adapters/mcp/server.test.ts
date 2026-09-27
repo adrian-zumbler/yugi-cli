@@ -1,11 +1,18 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it } from 'vitest';
+import type { AskQuestion } from '../../application/use-cases/ask-question.js';
+import {
+  VectorIndexMissingError,
+  VectorIndexStaleError,
+} from '../../application/use-cases/ask-question.js';
 import type { GetCard } from '../../application/use-cases/get-card.js';
 import { CardNotFoundError } from '../../application/use-cases/get-card.js';
 import type { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
+import type { IndexCatalog } from '../../application/use-cases/index-catalog.js';
 import type { SearchCards } from '../../application/use-cases/search-cards.js';
 import { CatalogEmptyError } from '../../application/use-cases/search-cards.js';
+import type { SyncCatalog } from '../../application/use-cases/sync-catalog.js';
 import type { Card } from '../../domain/card.js';
 import { CatalogVersion } from '../../domain/catalog-version.js';
 import type { SearchQuery, SearchResult } from '../../domain/search-query.js';
@@ -69,6 +76,30 @@ function unusedGetCard(): GetCard {
   } as unknown as GetCard;
 }
 
+function unusedSyncCatalog(): SyncCatalog {
+  return {
+    execute: async () => {
+      throw new Error('not used in these tests');
+    },
+  } as unknown as SyncCatalog;
+}
+
+function unusedIndexCatalog(): IndexCatalog {
+  return {
+    execute: async () => {
+      throw new Error('not used in these tests');
+    },
+  } as unknown as IndexCatalog;
+}
+
+function unusedAskQuestion(): AskQuestion {
+  return {
+    execute: async () => {
+      throw new Error('not used in these tests');
+    },
+  } as unknown as AskQuestion;
+}
+
 async function connectedClient(deps: BuildMcpServerDeps): Promise<{
   client: Client;
   close: () => Promise<void>;
@@ -90,6 +121,9 @@ function baseDeps(
     getCatalogStatus: unusedGetCatalogStatus(),
     searchCards: unusedSearchCards(),
     getCard: unusedGetCard(),
+    syncCatalog: unusedSyncCatalog(),
+    indexCatalog: unusedIndexCatalog(),
+    askQuestion: unusedAskQuestion(),
     ...overrides,
   };
 }
@@ -373,6 +407,282 @@ describe('buildMcpServer', () => {
     const text = (response.content as { type: string; text: string }[])[0]
       ?.text;
     expect(text).toContain('Card not found: 999');
+
+    await close();
+  });
+
+  it('lists catalog_sync, catalog_index and ask_question with documented schema properties', async () => {
+    const { client, close } = await connectedClient(baseDeps());
+
+    const { tools } = await client.listTools();
+
+    const byName = new Map(tools.map((tool) => [tool.name, tool]));
+    for (const name of ['catalog_sync', 'catalog_index', 'ask_question']) {
+      const tool = byName.get(name);
+      expect(tool?.description).toBeTruthy();
+      expect((tool?.description?.length ?? 0) > 10).toBe(true);
+    }
+
+    expect(
+      Object.keys(byName.get('catalog_sync')?.inputSchema.properties ?? {}),
+    ).toEqual(expect.arrayContaining(['force']));
+    expect(
+      Object.keys(byName.get('catalog_index')?.inputSchema.properties ?? {}),
+    ).toEqual(expect.arrayContaining(['force']));
+    expect(
+      Object.keys(byName.get('ask_question')?.inputSchema.properties ?? {}),
+    ).toEqual(
+      expect.arrayContaining(['question', 'limit', 'type', 'archetype']),
+    );
+
+    await close();
+  });
+
+  it('catalog_sync forwards force and returns structuredContent equal to the use case result', async () => {
+    const receivedOptions: { force?: boolean }[] = [];
+    const version = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const result = {
+      status: 'synced' as const,
+      version,
+      cardCount: 14586,
+      durationMs: 1100,
+      indexStale: false,
+    };
+    const { client, close } = await connectedClient(
+      baseDeps({
+        syncCatalog: {
+          execute: async (options: { force?: boolean }) => {
+            receivedOptions.push(options);
+            return result;
+          },
+        } as unknown as SyncCatalog,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'catalog_sync',
+      arguments: { force: true },
+    });
+
+    expect(receivedOptions[0]?.force).toBe(true);
+    expect(response.isError).toBeFalsy();
+    expect(response.structuredContent).toEqual(result);
+
+    await close();
+  });
+
+  it('catalog_sync forwards sync stage progress notifications only when the client requests them', async () => {
+    const version = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const receivedHasOnProgress: boolean[] = [];
+    const { client, close } = await connectedClient(
+      baseDeps({
+        syncCatalog: {
+          execute: async (options: {
+            onProgress?: (stage: string, version?: CatalogVersion) => void;
+          }) => {
+            receivedHasOnProgress.push(options.onProgress !== undefined);
+            options.onProgress?.('checking');
+            options.onProgress?.('downloading', version);
+            options.onProgress?.('storing', version);
+            return {
+              status: 'synced' as const,
+              version,
+              cardCount: 1,
+              durationMs: 10,
+              indexStale: false,
+            };
+          },
+        } as unknown as SyncCatalog,
+      }),
+    );
+
+    const notifications: unknown[] = [];
+    await client.callTool({ name: 'catalog_sync', arguments: {} }, undefined, {
+      onprogress: (notification) => notifications.push(notification),
+    });
+
+    expect(receivedHasOnProgress).toEqual([true]);
+    expect(notifications).toEqual([
+      { progress: 1, total: 3, message: 'checking' },
+      { progress: 2, total: 3, message: 'downloading' },
+      { progress: 3, total: 3, message: 'storing' },
+    ]);
+
+    await client.callTool({ name: 'catalog_sync', arguments: {} });
+
+    expect(receivedHasOnProgress).toEqual([true, false]);
+
+    await close();
+  });
+
+  it('catalog_index forwards force and returns structuredContent equal to the use case result', async () => {
+    const receivedOptions: { force?: boolean }[] = [];
+    const result = {
+      status: 'indexed' as const,
+      modelId: 'Xenova/multilingual-e5-small',
+      dimensions: 384,
+      cardCount: 14586,
+      durationMs: 152300,
+    };
+    const { client, close } = await connectedClient(
+      baseDeps({
+        indexCatalog: {
+          execute: async (options: { force?: boolean }) => {
+            receivedOptions.push(options);
+            return result;
+          },
+        } as unknown as IndexCatalog,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'catalog_index',
+      arguments: { force: true },
+    });
+
+    expect(receivedOptions[0]?.force).toBe(true);
+    expect(response.isError).toBeFalsy();
+    expect(response.structuredContent).toEqual(result);
+
+    await close();
+  });
+
+  it('sends catalog_index progress notifications only when the client requests them', async () => {
+    const receivedHasOnProgress: boolean[] = [];
+    const { client, close } = await connectedClient(
+      baseDeps({
+        indexCatalog: {
+          execute: async (options: {
+            onProgress?: (done: number, total: number) => void;
+          }) => {
+            receivedHasOnProgress.push(options.onProgress !== undefined);
+            options.onProgress?.(1500, 14586);
+            options.onProgress?.(14586, 14586);
+            return {
+              status: 'indexed' as const,
+              modelId: 'test-model',
+              dimensions: 4,
+              cardCount: 14586,
+              durationMs: 1000,
+            };
+          },
+        } as unknown as IndexCatalog,
+      }),
+    );
+
+    const notifications: unknown[] = [];
+    await client.callTool({ name: 'catalog_index', arguments: {} }, undefined, {
+      onprogress: (notification) => notifications.push(notification),
+    });
+
+    expect(receivedHasOnProgress).toEqual([true]);
+    expect(notifications).toEqual([
+      {
+        progress: 1500,
+        total: 14586,
+        message: expect.stringContaining('1500/14586'),
+      },
+      {
+        progress: 14586,
+        total: 14586,
+        message: expect.stringContaining('14586/14586'),
+      },
+    ]);
+
+    await client.callTool({ name: 'catalog_index', arguments: {} });
+
+    expect(receivedHasOnProgress).toEqual([true, false]);
+
+    await close();
+  });
+
+  it('ask_question forwards question, limit and filters, returning structuredContent equal to the use case result', async () => {
+    const receivedInputs: unknown[] = [];
+    const card = makeCard();
+    const result = {
+      question: 'add 1 Ritual Monster from your Deck to your hand',
+      modelId: 'Xenova/multilingual-e5-small',
+      cards: [{ card, score: 0.0282, vectorRank: 1, textRank: 1 }],
+    };
+    const { client, close } = await connectedClient(
+      baseDeps({
+        askQuestion: {
+          execute: async (input: unknown) => {
+            receivedInputs.push(input);
+            return result;
+          },
+        } as unknown as AskQuestion,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'ask_question',
+      arguments: {
+        question: 'add 1 Ritual Monster from your Deck to your hand',
+        limit: 3,
+        type: ['Spell Card'],
+      },
+    });
+
+    expect(receivedInputs).toEqual([
+      {
+        question: 'add 1 Ritual Monster from your Deck to your hand',
+        limit: 3,
+        filters: { type: ['Spell Card'] },
+      },
+    ]);
+    expect(response.isError).toBeFalsy();
+    expect(response.structuredContent).toEqual(result);
+
+    await close();
+  });
+
+  it('surfaces a VectorIndexMissingError from ask_question as isError with the same message', async () => {
+    const { client, close } = await connectedClient(
+      baseDeps({
+        askQuestion: {
+          execute: async () => {
+            throw new VectorIndexMissingError();
+          },
+        } as unknown as AskQuestion,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'ask_question',
+      arguments: { question: 'test' },
+    });
+
+    expect(response.isError).toBe(true);
+    const text = (response.content as { type: string; text: string }[])[0]
+      ?.text;
+    expect(text).toContain('No vector index. Run "yugi-cli index" first.');
+
+    await close();
+  });
+
+  it('surfaces a VectorIndexStaleError from ask_question as isError with the same message', async () => {
+    const { client, close } = await connectedClient(
+      baseDeps({
+        askQuestion: {
+          execute: async () => {
+            throw new VectorIndexStaleError('147.16', '147.17');
+          },
+        } as unknown as AskQuestion,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'ask_question',
+      arguments: { question: 'test' },
+    });
+
+    expect(response.isError).toBe(true);
+    const text = (response.content as { type: string; text: string }[])[0]
+      ?.text;
+    expect(text).toContain(
+      'Vector index was built for catalog 147.16 but the local catalog is 147.17. Run "yugi-cli index".',
+    );
 
     await close();
   });

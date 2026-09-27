@@ -123,3 +123,46 @@ export const getCardInputShape = {
   id: z.number().int().optional(),
   name: z.string().optional(),
 };
+
+export const catalogSyncInputShape = {
+  force: z.boolean().optional(),
+};
+
+export const catalogSyncOutputShape = {
+  status: z.enum(['synced', 'skipped']),
+  version: catalogVersionSchema,
+  cardCount: z.number().int(),
+  durationMs: z.number(),
+  indexStale: z.boolean(),
+};
+
+export const catalogIndexInputShape = {
+  force: z.boolean().optional(),
+};
+
+export const catalogIndexOutputShape = {
+  status: z.enum(['indexed', 'skipped']),
+  modelId: z.string(),
+  dimensions: z.number().int(),
+  cardCount: z.number().int(),
+  durationMs: z.number(),
+};
+
+export const askQuestionInputShape = {
+  question: z.string(),
+  limit: z.number().int().min(1).max(50).optional(),
+  ...searchFiltersShape,
+};
+
+export const askQuestionOutputShape = {
+  question: z.string(),
+  modelId: z.string(),
+  cards: z.array(
+    z.object({
+      card: cardSchema,
+      score: z.number(),
+      vectorRank: z.number().int().nullable(),
+      textRank: z.number().int().nullable(),
+    }),
+  ),
+};

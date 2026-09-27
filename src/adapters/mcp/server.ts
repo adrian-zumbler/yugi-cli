@@ -1,11 +1,23 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { AskQuestion } from '../../application/use-cases/ask-question.js';
 import type { GetCard } from '../../application/use-cases/get-card.js';
 import type { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
+import type { IndexCatalog } from '../../application/use-cases/index-catalog.js';
 import type { SearchCards } from '../../application/use-cases/search-cards.js';
+import type {
+  SyncCatalog,
+  SyncProgressStage,
+} from '../../application/use-cases/sync-catalog.js';
 import type { SearchQuery } from '../../domain/search-query.js';
 import {
+  askQuestionInputShape,
+  askQuestionOutputShape,
   cardShape,
+  catalogIndexInputShape,
+  catalogIndexOutputShape,
   catalogStatusOutputShape,
+  catalogSyncInputShape,
+  catalogSyncOutputShape,
   getCardInputShape,
   searchCardsInputShape,
   searchCardsOutputShape,
@@ -16,7 +28,17 @@ export interface BuildMcpServerDeps {
   getCatalogStatus: GetCatalogStatus;
   searchCards: SearchCards;
   getCard: GetCard;
+  syncCatalog: SyncCatalog;
+  indexCatalog: IndexCatalog;
+  askQuestion: AskQuestion;
 }
+
+/** Maps each sync stage to a 1..3 progress step, in stage order. */
+const SYNC_STAGE_PROGRESS: Record<SyncProgressStage, number> = {
+  checking: 1,
+  downloading: 2,
+  storing: 3,
+};
 
 /**
  * Wraps a use case's plain-interface result as the MCP `content`/
@@ -103,6 +125,98 @@ export function buildMcpServer(deps: BuildMcpServerDeps): McpServer {
         args.id !== undefined ? { id: args.id } : { name: args.name as string };
       const card = await deps.getCard.execute(input);
       return textResult(card);
+    },
+  );
+
+  server.registerTool(
+    'catalog_sync',
+    {
+      title: 'Sync catalog',
+      description:
+        'Download the complete YGOPRODeck card catalog (~25 MB) and mirror it locally. Must run first on a fresh machine, before search_cards, get_card, catalog_index, or ask_question can do anything useful. Idempotent: skips the download when the local catalog already matches the remote version, unless "force" is set.',
+      inputSchema: catalogSyncInputShape,
+      outputSchema: catalogSyncOutputShape,
+    },
+    async (args, extra) => {
+      const progressToken = extra._meta?.progressToken;
+      const pending: Promise<void>[] = [];
+      const result = await deps.syncCatalog.execute({
+        force: args.force,
+        onProgress:
+          progressToken === undefined
+            ? undefined
+            : (stage: SyncProgressStage) => {
+                pending.push(
+                  extra.sendNotification({
+                    method: 'notifications/progress',
+                    params: {
+                      progressToken,
+                      progress: SYNC_STAGE_PROGRESS[stage],
+                      total: 3,
+                      message: stage,
+                    },
+                  }),
+                );
+              },
+      });
+      await Promise.all(pending);
+      return textResult(result);
+    },
+  );
+
+  server.registerTool(
+    'catalog_index',
+    {
+      title: 'Index catalog',
+      description:
+        'Embed the local card catalog with a local multilingual model and store the vectors, so ask_question can do semantic search. Requires catalog_sync to have run first. Takes a few minutes on first run (downloading and loading the model, then embedding every card): clients with short tool-call timeouts should instead run "yugi-cli index" from a shell. Idempotent: skips re-embedding when the index already matches the current model and catalog, unless "force" is set.',
+      inputSchema: catalogIndexInputShape,
+      outputSchema: catalogIndexOutputShape,
+    },
+    async (args, extra) => {
+      const progressToken = extra._meta?.progressToken;
+      const pending: Promise<void>[] = [];
+      const result = await deps.indexCatalog.execute({
+        force: args.force,
+        onProgress:
+          progressToken === undefined
+            ? undefined
+            : (done: number, total: number) => {
+                pending.push(
+                  extra.sendNotification({
+                    method: 'notifications/progress',
+                    params: {
+                      progressToken,
+                      progress: done,
+                      total,
+                      message: `Embedding ${done}/${total} cards`,
+                    },
+                  }),
+                );
+              },
+      });
+      await Promise.all(pending);
+      return textResult(result);
+    },
+  );
+
+  server.registerTool(
+    'ask_question',
+    {
+      title: 'Ask a question',
+      description:
+        'Answer a natural-language question about the card catalog with hybrid (vector + full-text) retrieval, fused by reciprocal rank fusion. Requires catalog_index to have been built first. This is a semantic neighborhood tool, not an exact-match tool: it works best with English phrasing close to real card text (e.g. "add a ritual monster from your deck to your hand"), and can miss precise matches for Spanish or jargon-heavy questions. When you know the exact wording or filters you need, prefer search_cards instead: it is exact and reproducible. Each returned card carries its fused score plus its vector and text ranks (null when it did not appear in that leg). Structured filters narrow the fused candidates the same way they narrow search_cards.',
+      inputSchema: askQuestionInputShape,
+      outputSchema: askQuestionOutputShape,
+    },
+    async (args) => {
+      const { question, limit, ...filters } = args;
+      const result = await deps.askQuestion.execute({
+        question,
+        limit,
+        filters,
+      });
+      return textResult(result);
     },
   );
 

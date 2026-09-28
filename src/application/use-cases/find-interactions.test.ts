@@ -126,6 +126,9 @@ describe('FindInteractions', () => {
       'mentioned_by_name',
       'mentioned_by_archetype',
       'enabled_by_properties',
+      'it_searches',
+      'it_summons',
+      'it_sets',
     ]);
     const archetypeGroup = result.groups.find(
       (g) => g.group === 'mentioned_by_archetype',
@@ -135,6 +138,9 @@ describe('FindInteractions', () => {
       queries: [],
       total: 0,
       hits: [],
+      effects: [],
+      unresolved: [],
+      truncated: false,
     });
   });
 
@@ -160,7 +166,90 @@ describe('FindInteractions', () => {
       queries: [],
       total: 0,
       hits: [],
+      effects: [],
+      unresolved: [],
+      truncated: false,
     });
+  });
+
+  it('marks a group truncated when a candidate query returns the full 500-candidate pool', async () => {
+    const card = makeCard({ id: 89631139, name: 'Blue-Eyes White Dragon' });
+    const fiveHundredCards = Array.from({ length: 500 }, (_, i) =>
+      makeCard({ id: 1000 + i, name: `Filler ${i}` }),
+    );
+    const { repository } = fakeRepository({
+      findById: async () => card,
+      search: async () => ({ total: 500, cards: fiveHundredCards }),
+    });
+    const useCase = new FindInteractions({ repository });
+
+    const result = await useCase.execute({ id: 89631139 });
+
+    const nameGroup = result.groups.find(
+      (g) => g.group === 'mentioned_by_name',
+    );
+    expect(nameGroup?.truncated).toBe(true);
+  });
+
+  it('leaves a group truncated: false when a candidate query returns fewer than the 500-candidate pool', async () => {
+    const card = makeCard({ id: 89631139, name: 'Blue-Eyes White Dragon' });
+    const fourNinetyNineCards = Array.from({ length: 499 }, (_, i) =>
+      makeCard({ id: 1000 + i, name: `Filler ${i}` }),
+    );
+    const { repository } = fakeRepository({
+      findById: async () => card,
+      search: async () => ({ total: 499, cards: fourNinetyNineCards }),
+    });
+    const useCase = new FindInteractions({ repository });
+
+    const result = await useCase.execute({ id: 89631139 });
+
+    const nameGroup = result.groups.find(
+      (g) => g.group === 'mentioned_by_name',
+    );
+    expect(nameGroup?.truncated).toBe(false);
+  });
+
+  it('marks an it_* group truncated when its outgoing-effect search returns the full 500-candidate pool', async () => {
+    const source = makeCard({
+      id: 1,
+      name: 'Some Source',
+      description: 'You can Special Summon 1 DARK monster from your GY.',
+    });
+    const fiveHundredCards = Array.from({ length: 500 }, (_, i) =>
+      makeCard({ id: 1000 + i, name: `Filler ${i}`, attribute: 'DARK' }),
+    );
+    const { repository } = fakeRepository({
+      findById: async () => source,
+      search: async () => ({ total: 500, cards: fiveHundredCards }),
+    });
+    const useCase = new FindInteractions({ repository });
+
+    const result = await useCase.execute({ id: 1 });
+
+    const itSummons = result.groups.find((g) => g.group === 'it_summons');
+    expect(itSummons?.truncated).toBe(true);
+  });
+
+  it('returns every it_* group even when the source has no outgoing effects', async () => {
+    const card = makeCard({ id: 1, name: 'A Feint Plan', type: 'Trap Card' });
+    const { repository } = fakeRepository({ findById: async () => card });
+    const useCase = new FindInteractions({ repository });
+
+    const result = await useCase.execute({ id: 1 });
+
+    for (const groupName of ['it_searches', 'it_summons', 'it_sets'] as const) {
+      const group = result.groups.find((g) => g.group === groupName);
+      expect(group).toEqual({
+        group: groupName,
+        queries: [],
+        total: 0,
+        hits: [],
+        effects: [],
+        unresolved: [],
+        truncated: false,
+      });
+    }
   });
 
   it('finds Dark Magician of Destruction under enabled_by_properties for Diabellstar, with evidence', async () => {
@@ -358,6 +447,182 @@ describe('FindInteractions', () => {
 
     const nameQueryCall = searchCalls[0];
     expect(nameQueryCall?.text).toBe('"Blue-Eyes White Dragon"');
+  });
+
+  it('resolves a name-spec it_searches effect via findByName, with the effect sentence as evidence', async () => {
+    const source = makeCard({
+      id: 59400890,
+      name: 'Dark Magician of Destruction',
+      description:
+        'If this card is Special Summoned: You can add 1 "Dark Magician" from your Deck to your hand.',
+    });
+    const darkMagician = makeCard({ id: 46986414, name: 'Dark Magician' });
+    const { repository } = fakeRepository({
+      findById: async () => source,
+      findByName: async (name) =>
+        name === 'Dark Magician' ? darkMagician : null,
+    });
+    const useCase = new FindInteractions({ repository });
+
+    const result = await useCase.execute({ id: 59400890 });
+
+    const itSearches = result.groups.find((g) => g.group === 'it_searches');
+    expect(itSearches?.hits).toEqual([
+      {
+        card: darkMagician,
+        evidence: {
+          sentence:
+            'If this card is Special Summoned: You can add 1 "Dark Magician" from your Deck to your hand.',
+          matchedProperties: ['Dark Magician'],
+        },
+      },
+    ]);
+  });
+
+  it('resolves an archetype spec via search and drops a candidate whose kind does not match (matchesSpec)', async () => {
+    const source = makeCard({
+      id: 72270339,
+      name: 'Diabellstar the Black Witch',
+      description:
+        'You can Set 1 "Sinful Spoils" Spell/Trap directly from your Deck.',
+    });
+    const sinfulSpoilsSpell = makeCard({
+      id: 1,
+      name: 'Deception of the Sinful Spoils',
+      type: 'Spell Card',
+      archetype: 'Sinful Spoils',
+    });
+    const sinfulSpoilsMonster = makeCard({
+      id: 2,
+      name: 'Some Sinful Spoils Monster',
+      type: 'Effect Monster',
+      attribute: 'DARK',
+      archetype: 'Sinful Spoils',
+    });
+    const searchCalls: SearchQuery[] = [];
+    const { repository } = fakeRepository({
+      findById: async () => source,
+      search: async (query) => {
+        searchCalls.push(query);
+        return { total: 2, cards: [sinfulSpoilsSpell, sinfulSpoilsMonster] };
+      },
+    });
+    const useCase = new FindInteractions({ repository });
+
+    const result = await useCase.execute({ id: 72270339 });
+
+    const itSets = result.groups.find((g) => g.group === 'it_sets');
+    expect(itSets?.hits).toEqual([
+      {
+        card: sinfulSpoilsSpell,
+        evidence: {
+          sentence:
+            'You can Set 1 "Sinful Spoils" Spell/Trap directly from your Deck.',
+          matchedProperties: ['Sinful Spoils', 'spell/trap'],
+        },
+      },
+    ]);
+    const setSearchCall = searchCalls.find(
+      (call) => call.archetype !== undefined,
+    );
+    expect(setSearchCall?.archetype).toBe('Sinful Spoils');
+  });
+
+  it('reports an unparseable spec in "unresolved" instead of a hit', async () => {
+    const source = makeCard({
+      id: 59400890,
+      name: 'Dark Magician of Destruction',
+      description:
+        'If this card is Special Summoned: You can add 1 "Dark Magician" or 1 card that mentions it from your Deck to your hand.',
+    });
+    const { repository } = fakeRepository({
+      findById: async () => source,
+      findByName: async () => null,
+    });
+    const useCase = new FindInteractions({ repository });
+
+    const result = await useCase.execute({ id: 59400890 });
+
+    const itSearches = result.groups.find((g) => g.group === 'it_searches');
+    expect(itSearches?.unresolved).toEqual(['card that mentions it']);
+    expect(itSearches?.effects).toHaveLength(2);
+  });
+
+  it("reports a bare-kind spec (kind alone, no other field) as unresolved instead of a fake full-candidate-pool group (Magician's Rod)", async () => {
+    const magiciansRod = makeCard({
+      id: 7084129,
+      name: "Magician's Rod",
+      description:
+        'When this card is Normal Summoned: You can add 1 Spell/Trap from your Deck to your hand, that specifically lists the card "Dark Magician" in its text.',
+    });
+    const someSpellCard = makeCard({
+      id: 1,
+      name: 'Some Spell',
+      type: 'Spell Card',
+    });
+    const searchCalls: SearchQuery[] = [];
+    const { repository } = fakeRepository({
+      findById: async () => magiciansRod,
+      search: async (query) => {
+        searchCalls.push(query);
+        return { total: 1, cards: [someSpellCard] };
+      },
+    });
+    const useCase = new FindInteractions({ repository });
+
+    const result = await useCase.execute({ id: 7084129 });
+
+    const itSearches = result.groups.find((g) => g.group === 'it_searches');
+    expect(itSearches?.unresolved).toEqual(['Spell/Trap']);
+    expect(itSearches?.hits).toEqual([]);
+    expect(itSearches?.total).toBe(0);
+    expect(itSearches?.effects).toHaveLength(1);
+    // The only search call made at all is `mentioned_by_name`'s own-name
+    // phrase query (always present); the bare-kind it_searches spec never
+    // reaches `repository.search` because it is filtered out as unresolved
+    // before any query is built for it.
+    expect(searchCalls).toHaveLength(1);
+    expect(searchCalls[0]?.type).toBeUndefined();
+  });
+
+  it('never lets the source card be a hit for itself in an it_* group', async () => {
+    const source = makeCard({
+      id: 1,
+      name: 'Self Referential Dragon',
+      race: 'Dragon',
+      attribute: 'DARK',
+      description:
+        'You can Special Summon 1 DARK monster from your GY, except "Self Referential Dragon".',
+    });
+    const { repository } = fakeRepository({
+      findById: async () => source,
+      search: async () => ({ total: 1, cards: [source] }),
+    });
+    const useCase = new FindInteractions({ repository });
+
+    const result = await useCase.execute({ id: 1 });
+
+    const itSummons = result.groups.find((g) => g.group === 'it_summons');
+    expect(itSummons?.hits).toEqual([]);
+  });
+
+  it('forwards structured filters to it_* group searches', async () => {
+    const source = makeCard({
+      id: 1,
+      name: 'Some Source',
+      description: 'You can Special Summon 1 DARK monster from your GY.',
+    });
+    const { repository, searchCalls } = fakeRepository({
+      findById: async () => source,
+    });
+    const useCase = new FindInteractions({ repository });
+
+    await useCase.execute({ id: 1, filters: { format: 'TCG' } });
+
+    const summonSearchCall = searchCalls.find(
+      (call) => call.attribute !== undefined,
+    );
+    expect(summonSearchCall?.format).toBe('TCG');
   });
 
   describe('FTS safety of the derived query text against a real FTS5 table', () => {

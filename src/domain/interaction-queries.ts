@@ -9,7 +9,10 @@ import type { Card } from './card.js';
 export type InteractionGroup =
   | 'mentioned_by_name'
   | 'mentioned_by_archetype'
-  | 'enabled_by_properties';
+  | 'enabled_by_properties'
+  | 'it_searches'
+  | 'it_summons'
+  | 'it_sets';
 
 /** One full-text phrase query derived from a card, run through `CardRepository.search`. */
 export interface InteractionQuery {

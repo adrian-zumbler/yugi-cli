@@ -19,7 +19,11 @@ export interface InteractionEvidence {
 // whitespace, keeping the punctuation with the preceding sentence.
 const SENTENCE_BOUNDARY = /\r\n|\n|(?<=[.!?])\s+/;
 
-function splitSentences(description: string): string[] {
+/**
+ * Splits `description` into sentence-like chunks (also reused by
+ * `outgoing-effects.ts` so both modules apply the exact same boundary rule).
+ */
+export function splitSentences(description: string): string[] {
   return description
     .split(SENTENCE_BOUNDARY)
     .map((sentence) => sentence.trim())

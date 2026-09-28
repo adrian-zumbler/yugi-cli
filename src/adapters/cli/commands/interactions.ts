@@ -44,12 +44,22 @@ function formatGroup(group: InteractionGroupResult): string {
     `== ${group.group} (${group.hits.length}/${group.total}) ==`,
   ];
 
+  if (group.truncated) {
+    lines.push(
+      '  truncated: totals are a lower bound (500-candidate pool reached)',
+    );
+  }
+
   if (group.hits.length === 0) {
     lines.push('(none)');
   } else {
     for (const hit of group.hits) {
       lines.push(formatHit(hit));
     }
+  }
+
+  if (group.unresolved.length > 0) {
+    lines.push(`  unresolved: ${group.unresolved.join('; ')}`);
   }
 
   return lines.join('\n');

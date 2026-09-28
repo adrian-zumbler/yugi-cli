@@ -217,13 +217,48 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   applied to every derived query. `--limit <n>` (1..200, default 20) caps hits
   per group.
 
-  Results are grouped: `mentioned_by_name` and `mentioned_by_archetype` are
-  direct quoted references to the card's own name/archetype in another card's
-  text; `enabled_by_properties` (monsters only) are cards whose text
-  references the source's attribute, race, a satisfied Level/Rank window, or
-  an applicable extra-deck/Tuner frame (e.g. "DARK Spellcaster", "Level 6 or
-  higher"). Every group is always present, even empty (`queries: []`,
-  `total: 0`).
+  Results are grouped into six groups, always in this order:
+  `mentioned_by_name` and `mentioned_by_archetype` are direct quoted
+  references to the card's own name/archetype in another card's text;
+  `enabled_by_properties` (monsters only) are cards whose text references the
+  source's attribute, race, a satisfied Level/Rank window, or an applicable
+  extra-deck/Tuner frame (e.g. "DARK Spellcaster", "Level 6 or higher");
+  `it_searches`, `it_summons`, and `it_sets` are cards the source card itself
+  can add to the hand, Special Summon, or Set, parsed from its own PSCT text
+  (`add ... from your <zone> to your hand`, `Special Summon ... from your
+  <zone>`, `Set ... from your <zone>`). Every group is always present, even
+  empty (`queries: []`, `total: 0`).
+
+  For the first three groups, `evidence.sentence` is the sentence in the
+  **candidate's own text** that references the source. For `it_searches`,
+  `it_summons`, and `it_sets`, `evidence.sentence` is the **source card's
+  own** sentence that names the candidate as a target (a candidate's own
+  text is never consulted for these three); `matchedProperties` lists the
+  spec's resolved constraints as labels (e.g. `["Sinful Spoils",
+  "spell/trap"]`, `["DARK", "Spellcaster", "Level 4 or lower"]`, or
+  `["Dark Magician"]` for a quoted-name target). A target spec the parser
+  cannot resolve to any structured field (name/archetype/attribute/race/
+  level/frame) never becomes a hit; its raw text is instead listed under
+  that group's `unresolved` array, so nothing the parser saw is silently
+  dropped, only left unclassified. **A bare card kind (`monster`, `spell`,
+  `trap`, `spell/trap`, or `card`) with no other field never counts as
+  resolved either** — it is exactly as unconstrained as no field at all
+  (`Spell/Trap` alone still matches every Spell and every Trap in the whole
+  catalog), so it is never searched and always ends up in `unresolved`
+  instead of manufacturing a group of hundreds of low-value hits. This is
+  why `Magician's Rod` (whose real text is `"...add 1 Spell/Trap from your
+  Deck to your hand, that specifically lists the card 'Dark Magician' in
+  its text."` — a trailing qualifier this parser doesn't parse, leaving
+  only the bare `Spell/Trap` kind) and `Dark Magical Curtain`'s own
+  `it_searches` effect (`Spell/Trap that mentions "Dark Magician"`, same
+  situation) both report `unresolved: ["Spell/Trap"]` /
+  `unresolved: ["Spell/Trap that mentions \"Dark Magician\""]` with zero
+  hits, rather than a group of every Spell/Trap card in the catalog.
+  `effects` on the group result carries every parsed effect for that action
+  (`[]` for the first three groups), independent of whether it produced a
+  hit — this and `unresolved` are what let a caller tell "the card searches
+  for something, but not something this parser could classify" apart from
+  "the card doesn't search at all".
 
   Text output:
   ```
@@ -232,9 +267,12 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   == <group> (<shown>/<total>) ==
   <name> (<id>) · <type> · <race>[ · <attribute>][ · Level n]
     evidence: <sentence>
+    unresolved: <raw>; <raw>
   ```
-  `(none)` when a group has no hits. `--json` prints the full
-  `FindInteractionsResult` on one line.
+  `(none)` when a group has no hits; the `unresolved` line only appears when
+  the group has at least one unparsed spec. `--json` prints the full
+  `FindInteractionsResult` (now including every group's `effects` and
+  `unresolved`) on one line.
 
   Example — the connection name/archetype search on Diabellstar the Black
   Witch never surfaces (she doesn't mention Dark Magician of Destruction by
@@ -249,6 +287,18 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   banishing 1 Level 6 or higher DARK Spellcaster monster you control as
   material." (matched properties: `DARK`, `Spellcaster`, `Level 6 or
   higher` — Diabellstar is a Level 7 DARK Spellcaster).
+
+  Example — outgoing effects. Diabellstar's own text ("You can Set 1 "Sinful
+  Spoils" Spell/Trap directly from your Deck.") puts every Spell/Trap card of
+  the `Sinful Spoils` archetype (e.g. `Deception of the Sinful Spoils`) under
+  her `it_sets` group, with that exact sentence as evidence and matched
+  properties `["Sinful Spoils", "spell/trap"]`. Dark Magician of
+  Destruction's text ("You can add 1 "Dark Magician" or 1 card that mentions
+  it from your Deck to your hand.") is a compound spec: the quoted-name half
+  resolves to `Dark Magician` under `it_searches`, while the second half
+  ("card that mentions it") has no structured field to resolve to and is
+  reported under `it_searches`' `unresolved` array instead of being guessed
+  at or dropped silently.
 - `yugi-cli question <text>` — answer a natural-language question about the
   local catalog with hybrid retrieval: the question is embedded and matched
   against the vector index (semantic, cross-language), while a second,

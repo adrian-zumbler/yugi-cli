@@ -48,10 +48,21 @@ function emptyGroups(card: Card): FindInteractionsResult {
   return {
     card,
     groups: [
-      { group: 'mentioned_by_name', queries: [], total: 0, hits: [] },
-      { group: 'mentioned_by_archetype', queries: [], total: 0, hits: [] },
-      { group: 'enabled_by_properties', queries: [], total: 0, hits: [] },
-    ],
+      'mentioned_by_name',
+      'mentioned_by_archetype',
+      'enabled_by_properties',
+      'it_searches',
+      'it_summons',
+      'it_sets',
+    ].map((group) => ({
+      group: group as FindInteractionsResult['groups'][number]['group'],
+      queries: [],
+      total: 0,
+      hits: [],
+      effects: [],
+      unresolved: [],
+      truncated: false,
+    })),
   };
 }
 
@@ -156,6 +167,15 @@ describe('interactions command', () => {
         '== enabled_by_properties (0/0) ==',
         '(none)',
         '',
+        '== it_searches (0/0) ==',
+        '(none)',
+        '',
+        '== it_summons (0/0) ==',
+        '(none)',
+        '',
+        '== it_sets (0/0) ==',
+        '(none)',
+        '',
       ].join('\n'),
     );
   });
@@ -191,8 +211,24 @@ describe('interactions command', () => {
     const result: FindInteractionsResult = {
       card: diabellstar,
       groups: [
-        { group: 'mentioned_by_name', queries: [], total: 0, hits: [] },
-        { group: 'mentioned_by_archetype', queries: [], total: 0, hits: [] },
+        {
+          group: 'mentioned_by_name',
+          queries: [],
+          total: 0,
+          hits: [],
+          effects: [],
+          unresolved: [],
+          truncated: false,
+        },
+        {
+          group: 'mentioned_by_archetype',
+          queries: [],
+          total: 0,
+          hits: [],
+          effects: [],
+          unresolved: [],
+          truncated: false,
+        },
         {
           group: 'enabled_by_properties',
           queries: [],
@@ -207,6 +243,36 @@ describe('interactions command', () => {
               },
             },
           ],
+          effects: [],
+          unresolved: [],
+          truncated: false,
+        },
+        {
+          group: 'it_searches',
+          queries: [],
+          total: 0,
+          hits: [],
+          effects: [],
+          unresolved: ['card that mentions it'],
+          truncated: false,
+        },
+        {
+          group: 'it_summons',
+          queries: [],
+          total: 0,
+          hits: [],
+          effects: [],
+          unresolved: [],
+          truncated: true,
+        },
+        {
+          group: 'it_sets',
+          queries: [],
+          total: 0,
+          hits: [],
+          effects: [],
+          unresolved: [],
+          truncated: false,
         },
       ],
     };
@@ -229,6 +295,17 @@ describe('interactions command', () => {
         'Dark Magician of Destruction (59400890) · Fusion Monster · Spellcaster · DARK · Level 8',
         '  evidence: Must be either Fusion Summoned, or Special Summoned (from your Extra Deck) during the turn a Spell Card or effect is activated, by banishing 1 Level 6 or higher DARK Spellcaster monster you control as material.',
         '',
+        '== it_searches (0/0) ==',
+        '(none)',
+        '  unresolved: card that mentions it',
+        '',
+        '== it_summons (0/0) ==',
+        '  truncated: totals are a lower bound (500-candidate pool reached)',
+        '(none)',
+        '',
+        '== it_sets (0/0) ==',
+        '(none)',
+        '',
       ].join('\n'),
     );
   });
@@ -244,6 +321,28 @@ describe('interactions command', () => {
     });
 
     expect(JSON.parse(getStdout())).toEqual(result);
+  });
+
+  it('includes truncated: true in --json when a group is truncated', async () => {
+    const card = makeCard({ id: 1, name: 'A Feint Plan', type: 'Trap Card' });
+    const result = emptyGroups(card);
+    const truncatedGroup = result.groups.find(
+      (g) => g.group === 'mentioned_by_name',
+    );
+    if (truncatedGroup) {
+      truncatedGroup.truncated = true;
+    }
+    const { findInteractions } = fakeFindInteractions(result);
+    const { program, getStdout } = buildTestProgram(findInteractions);
+
+    await program.parseAsync(['interactions', '1', '--json'], {
+      from: 'user',
+    });
+
+    const parsed = JSON.parse(getStdout()) as FindInteractionsResult;
+    expect(
+      parsed.groups.find((g) => g.group === 'mentioned_by_name')?.truncated,
+    ).toBe(true);
   });
 
   it('parses --limit and forwards shared structured filters', async () => {

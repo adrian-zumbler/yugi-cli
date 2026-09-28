@@ -8,6 +8,15 @@ import {
   type InteractionGroup,
   type InteractionQuery,
 } from '../../domain/interaction-queries.js';
+import {
+  hasStructuredField,
+  matchesSpec,
+  type OutgoingAction,
+  type OutgoingEffect,
+  parseOutgoingEffects,
+  type TargetSpec,
+  toSearchQuery,
+} from '../../domain/outgoing-effects.js';
 import type { SearchQuery } from '../../domain/search-query.js';
 import type { CardRepository } from '../ports/card-repository.js';
 import { CardNotFoundError } from './get-card.js';
@@ -24,7 +33,17 @@ const RESULT_GROUPS: InteractionGroup[] = [
   'mentioned_by_name',
   'mentioned_by_archetype',
   'enabled_by_properties',
+  'it_searches',
+  'it_summons',
+  'it_sets',
 ];
+
+// Which outgoing-effect action feeds each `it_*` group.
+const IT_GROUP_ACTION: Partial<Record<InteractionGroup, OutgoingAction>> = {
+  it_searches: 'search',
+  it_summons: 'summon',
+  it_sets: 'set',
+};
 
 interface FindInteractionsCommonInput {
   /** Hits per group, 1..200, default 20. */
@@ -43,12 +62,23 @@ export interface InteractionHit {
 
 export interface InteractionGroupResult {
   group: InteractionGroup;
-  /** The queries actually run for this group, for transparency. */
+  /** The queries actually run for this group, for transparency. `[]` for `it_*` groups. */
   queries: InteractionQuery[];
   /** Confirmed hits before `limit`. */
   total: number;
   /** Sorted by `matchedProperties.length` desc, then name asc, sliced to `limit`. */
   hits: InteractionHit[];
+  /** The parsed effects that produced this group. `[]` for the first three groups. */
+  effects: OutgoingEffect[];
+  /** Raw spec text the parser could not resolve to any structured field. `[]` for the first three groups. */
+  unresolved: string[];
+  /**
+   * `true` when at least one candidate query for this group returned the
+   * full 500-candidate pool (`CANDIDATE_LIMIT`), meaning more matching cards
+   * may exist beyond what was fetched — `total` (and `hits`) are then a
+   * lower bound, not a confirmed complete count.
+   */
+  truncated: boolean;
 }
 
 export interface FindInteractionsResult {
@@ -103,6 +133,86 @@ function sortHits(hits: InteractionHit[]): InteractionHit[] {
   });
 }
 
+/**
+ * Turns a resolved `TargetSpec`'s structured fields into human-readable
+ * labels for an `it_*` hit's `matchedProperties`, e.g.
+ * `['Sinful Spoils', 'spell/trap']` or `['DARK', 'Spellcaster', 'Level 4 or lower']`.
+ * `kind: 'monster'`/`'card'` is never itself a label (it adds no information
+ * beyond the other fields, and `'card'` imposes no constraint at all);
+ * `'spell'`/`'trap'`/`'spell/trap'` are, since nothing else implies them.
+ */
+function specLabels(spec: TargetSpec): string[] {
+  const labels: string[] = [];
+
+  if (spec.name !== undefined) {
+    labels.push(spec.name);
+  }
+  if (spec.archetype !== undefined) {
+    labels.push(spec.archetype);
+  }
+  if (spec.attribute !== undefined) {
+    labels.push(spec.attribute);
+  }
+  if (spec.race !== undefined) {
+    labels.push(...spec.race);
+  }
+  if (spec.level !== undefined) {
+    const { min, max } = spec.level;
+    if (min !== undefined && max !== undefined && min === max) {
+      labels.push(`Level ${min}`);
+    } else if (min !== undefined) {
+      labels.push(`Level ${min} or higher`);
+    } else if (max !== undefined) {
+      labels.push(`Level ${max} or lower`);
+    }
+  }
+  if (spec.frames !== undefined) {
+    labels.push(...spec.frames);
+  }
+  if (
+    spec.kind !== undefined &&
+    spec.kind !== 'monster' &&
+    spec.kind !== 'card'
+  ) {
+    labels.push(spec.kind);
+  }
+
+  return labels;
+}
+
+function buildGroupResult(
+  group: InteractionGroup,
+  candidates: InteractionHit[],
+  limit: number,
+  queries: InteractionQuery[],
+  effects: OutgoingEffect[],
+  unresolved: string[],
+  truncated: boolean,
+): InteractionGroupResult {
+  const bestByCardId = new Map<number, InteractionHit>();
+  for (const candidate of candidates) {
+    const existing = bestByCardId.get(candidate.card.id);
+    if (
+      !existing ||
+      candidate.evidence.matchedProperties.length >
+        existing.evidence.matchedProperties.length
+    ) {
+      bestByCardId.set(candidate.card.id, candidate);
+    }
+  }
+
+  const hits = sortHits([...bestByCardId.values()]);
+  return {
+    group,
+    queries,
+    total: hits.length,
+    hits: hits.slice(0, limit),
+    effects,
+    unresolved,
+    truncated,
+  };
+}
+
 export class FindInteractions {
   constructor(private readonly deps: FindInteractionsDeps) {}
 
@@ -132,45 +242,146 @@ export class FindInteractions {
     const queriesByGroup = groupQueriesByGroup(
       deriveInteractionQueries(source),
     );
+    const effectsByAction = groupEffectsByAction(parseOutgoingEffects(source));
 
     const groups: InteractionGroupResult[] = [];
     for (const group of RESULT_GROUPS) {
-      const queries = queriesByGroup.get(group) ?? [];
-      const bestByCardId = new Map<number, InteractionHit>();
-
-      for (const query of queries) {
-        const { cards } = await this.deps.repository.search({
-          text: buildPhraseText(query.phrases),
-          ...input.filters,
-          limit: CANDIDATE_LIMIT,
-          offset: 0,
-        });
-
-        for (const candidate of cards) {
-          const evidence = findInteractionEvidence(source, candidate, group);
-          if (evidence === null) {
-            continue;
-          }
-          const existing = bestByCardId.get(candidate.id);
-          if (
-            !existing ||
-            evidence.matchedProperties.length >
-              existing.evidence.matchedProperties.length
-          ) {
-            bestByCardId.set(candidate.id, { card: candidate, evidence });
-          }
-        }
-      }
-
-      const hits = sortHits([...bestByCardId.values()]);
-      groups.push({
-        group,
-        queries,
-        total: hits.length,
-        hits: hits.slice(0, limit),
-      });
+      const action = IT_GROUP_ACTION[group];
+      const groupResult =
+        action === undefined
+          ? await this.buildPropertyGroup(
+              group,
+              queriesByGroup.get(group) ?? [],
+              source,
+              input.filters,
+              limit,
+            )
+          : await this.buildOutgoingGroup(
+              group,
+              effectsByAction.get(action) ?? [],
+              source,
+              input.filters,
+              limit,
+            );
+      groups.push(groupResult);
     }
 
     return { card: source, groups };
   }
+
+  private async buildPropertyGroup(
+    group: InteractionGroup,
+    queries: InteractionQuery[],
+    source: Card,
+    filters: Partial<SearchQuery> | undefined,
+    limit: number,
+  ): Promise<InteractionGroupResult> {
+    const candidates: InteractionHit[] = [];
+    let truncated = false;
+
+    for (const query of queries) {
+      const { cards } = await this.deps.repository.search({
+        text: buildPhraseText(query.phrases),
+        ...filters,
+        limit: CANDIDATE_LIMIT,
+        offset: 0,
+      });
+      if (cards.length === CANDIDATE_LIMIT) {
+        truncated = true;
+      }
+
+      for (const candidate of cards) {
+        const evidence = findInteractionEvidence(source, candidate, group);
+        if (evidence !== null) {
+          candidates.push({ card: candidate, evidence });
+        }
+      }
+    }
+
+    return buildGroupResult(
+      group,
+      candidates,
+      limit,
+      queries,
+      [],
+      [],
+      truncated,
+    );
+  }
+
+  private async buildOutgoingGroup(
+    group: InteractionGroup,
+    effects: OutgoingEffect[],
+    source: Card,
+    filters: Partial<SearchQuery> | undefined,
+    limit: number,
+  ): Promise<InteractionGroupResult> {
+    const candidates: InteractionHit[] = [];
+    const unresolved = new Set<string>();
+    let truncated = false;
+
+    for (const effect of effects) {
+      if (!hasStructuredField(effect.spec)) {
+        unresolved.add(effect.spec.raw);
+        continue;
+      }
+
+      const matchedProperties = specLabels(effect.spec);
+      const evidence: InteractionEvidence = {
+        sentence: effect.sentence,
+        matchedProperties,
+      };
+
+      if (effect.spec.name !== undefined) {
+        const candidate = await this.deps.repository.findByName(
+          effect.spec.name,
+        );
+        if (candidate !== null && candidate.id !== source.id) {
+          candidates.push({ card: candidate, evidence });
+        }
+        continue;
+      }
+
+      const { cards } = await this.deps.repository.search({
+        ...toSearchQuery(effect.spec),
+        ...filters,
+        limit: CANDIDATE_LIMIT,
+        offset: 0,
+      });
+      if (cards.length === CANDIDATE_LIMIT) {
+        truncated = true;
+      }
+
+      for (const candidate of cards) {
+        if (candidate.id !== source.id && matchesSpec(candidate, effect.spec)) {
+          candidates.push({ card: candidate, evidence });
+        }
+      }
+    }
+
+    return buildGroupResult(
+      group,
+      candidates,
+      limit,
+      [],
+      effects,
+      [...unresolved],
+      truncated,
+    );
+  }
+}
+
+function groupEffectsByAction(
+  effects: OutgoingEffect[],
+): Map<OutgoingAction, OutgoingEffect[]> {
+  const byAction = new Map<OutgoingAction, OutgoingEffect[]>();
+  for (const effect of effects) {
+    const existing = byAction.get(effect.action);
+    if (existing) {
+      existing.push(effect);
+    } else {
+      byAction.set(effect.action, [effect]);
+    }
+  }
+  return byAction;
 }

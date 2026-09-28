@@ -7,6 +7,7 @@ import {
   hasStructuredField,
   matchesSpec,
   parseOutgoingEffects,
+  parseTargetSpec,
   type TargetSpec,
   toSearchQuery,
 } from './outgoing-effects.js';
@@ -87,7 +88,7 @@ describe('parseOutgoingEffects', () => {
     });
   });
 
-  it('splits a compound "1 X or 1 Y" search sentence into a resolved name spec and an unresolved fragment (Dark Magician of Destruction)', () => {
+  it('splits a compound "1 X or 1 Y" search sentence into a resolved name spec and a back-reference fragment resolved via mentions (Dark Magician of Destruction)', () => {
     const darkMagicianOfDestruction = fixtureCard(
       'Dark Magician of Destruction',
     );
@@ -107,14 +108,18 @@ describe('parseOutgoingEffects', () => {
       {
         action: 'search',
         from: ['Deck'],
-        spec: { raw: 'card that mentions it', kind: 'card' },
+        spec: {
+          raw: 'card that mentions it',
+          kind: 'card',
+          mentions: 'Dark Magician',
+        },
         sentence:
           'If this card is Special Summoned: You can add 1 "Dark Magician" or 1 card that mentions it from your Deck to your hand.',
       },
     ]);
   });
 
-  it('parses a search effect whose spec is just a Spell/Trap kind, leaving the trailing "that specifically lists" qualifier in raw only (Magician\'s Rod)', () => {
+  it('parses a search effect whose spec is a Spell/Trap kind and resolves its trailing "that specifically lists" clause via mentions (Magician\'s Rod)', () => {
     const magiciansRod = fixtureCard("Magician's Rod");
 
     const effects = parseOutgoingEffects(magiciansRod).filter(
@@ -125,7 +130,11 @@ describe('parseOutgoingEffects', () => {
       {
         action: 'search',
         from: ['Deck'],
-        spec: { raw: 'Spell/Trap', kind: 'spell/trap' },
+        spec: {
+          raw: 'Spell/Trap that specifically lists the card "Dark Magician" in its text',
+          kind: 'spell/trap',
+          mentions: 'Dark Magician',
+        },
         sentence:
           'When this card is Normal Summoned: You can add 1 Spell/Trap from your Deck to your hand, that specifically lists the card "Dark Magician" in its text.',
       },
@@ -145,7 +154,7 @@ describe('parseOutgoingEffects', () => {
         from: ['hand', 'Deck'],
         spec: {
           raw: 'DARK Spellcaster monster',
-          attribute: 'DARK',
+          attribute: ['DARK'],
           race: ['Spellcaster'],
           kind: 'monster',
         },
@@ -169,7 +178,7 @@ describe('parseOutgoingEffects', () => {
         spec: {
           raw: 'Level 1 FIRE monster',
           level: { min: 1, max: 1 },
-          attribute: 'FIRE',
+          attribute: ['FIRE'],
           kind: 'monster',
         },
         sentence:
@@ -338,7 +347,7 @@ describe('parseOutgoingEffects', () => {
         from: ['Deck'],
         spec: {
           raw: 'DARK Tuner',
-          attribute: 'DARK',
+          attribute: ['DARK'],
           frames: ['Tuner'],
           kind: 'monster',
         },
@@ -418,6 +427,39 @@ describe('parseOutgoingEffects', () => {
   });
 });
 
+describe('parseOutgoingEffects mentions specs', () => {
+  it('resolves a "Spell/Trap that mentions "X"" spec to a mentions field (Dark Magical Curtain)', () => {
+    const darkMagicalCurtain = fixtureCard('Dark Magical Curtain');
+
+    const effects = parseOutgoingEffects(darkMagicalCurtain).filter(
+      (effect) => effect.action === 'search',
+    );
+
+    expect(effects).toEqual([
+      {
+        action: 'search',
+        from: ['Deck'],
+        spec: {
+          raw: 'Spell/Trap that mentions "Dark Magician"',
+          kind: 'spell/trap',
+          mentions: 'Dark Magician',
+        },
+        sentence:
+          'Each player can Special Summon 1 DARK Spellcaster monster from their hand or Deck (but neither player can activate their effects this turn), then if you Special Summoned a monster whose original name is "Dark Magician" or "Dark Magician Girl", you can add 1 Spell/Trap that mentions "Dark Magician" from your Deck to your hand, except "Dark Magical Curtain".',
+      },
+    ]);
+  });
+});
+
+describe('parseTargetSpec noun-reached rule', () => {
+  it('discards a partially parsed attribute/race when the grammar never reaches a noun keyword or a bare frame word (constructed probe, real PSCT vocabulary: "DARK Dragon that was Special Summoned")', () => {
+    const spec = parseTargetSpec('DARK Dragon that was Special Summoned');
+
+    expect(spec).toEqual({ raw: 'DARK Dragon that was Special Summoned' });
+    expect(hasStructuredField(spec)).toBe(false);
+  });
+});
+
 describe('matchesSpec', () => {
   it('matches an exact name spec against the candidate name', () => {
     const spec: TargetSpec = { raw: '"Dark Magician"', name: 'Dark Magician' };
@@ -480,6 +522,24 @@ describe('matchesSpec', () => {
         makeCard({ id: 2, name: 'B', type: 'Spell Card', attribute: null }),
         spec,
       ),
+    ).toBe(false);
+  });
+
+  it('accepts any listed attribute alternative (a DARK candidate for a LIGHT-or-DARK spec)', () => {
+    const spec: TargetSpec = {
+      raw: 'LIGHT or DARK monster',
+      attribute: ['LIGHT', 'DARK'],
+      kind: 'monster',
+    };
+
+    expect(
+      matchesSpec(makeCard({ id: 1, name: 'A', attribute: 'DARK' }), spec),
+    ).toBe(true);
+    expect(
+      matchesSpec(makeCard({ id: 2, name: 'B', attribute: 'LIGHT' }), spec),
+    ).toBe(true);
+    expect(
+      matchesSpec(makeCard({ id: 3, name: 'C', attribute: 'FIRE' }), spec),
     ).toBe(false);
   });
 
@@ -578,6 +638,38 @@ describe('matchesSpec', () => {
       ),
     ).toBe(false);
   });
+
+  it("requires the candidate's own description to quote the mentioned name, independent of kind (both candidates are Spell Cards)", () => {
+    const spec: TargetSpec = {
+      raw: 'Spell/Trap that mentions "Dark Magician"',
+      kind: 'spell/trap',
+      mentions: 'Dark Magician',
+    };
+
+    expect(
+      matchesSpec(
+        makeCard({
+          id: 1,
+          name: 'Dark Magical Curtain',
+          type: 'Spell Card',
+          description:
+            'you can add 1 Spell/Trap that mentions "Dark Magician" from your Deck to your hand.',
+        }),
+        spec,
+      ),
+    ).toBe(true);
+    expect(
+      matchesSpec(
+        makeCard({
+          id: 2,
+          name: 'Some Other Spell',
+          type: 'Spell Card',
+          description: 'Add 1 monster from your Deck to your hand.',
+        }),
+        spec,
+      ),
+    ).toBe(false);
+  });
 });
 
 describe('toSearchQuery', () => {
@@ -618,7 +710,7 @@ describe('toSearchQuery', () => {
     expect(
       toSearchQuery({
         raw: 'FIRE monster',
-        attribute: 'FIRE',
+        attribute: ['FIRE'],
         kind: 'monster',
       }),
     ).toEqual({ attribute: ['FIRE'] });
@@ -638,7 +730,7 @@ describe('toSearchQuery', () => {
       toSearchQuery({
         raw: 'Level 1 FIRE monster',
         level: { min: 1, max: 1 },
-        attribute: 'FIRE',
+        attribute: ['FIRE'],
         kind: 'monster',
       }),
     ).toEqual({ level: { min: 1, max: 1 }, attribute: ['FIRE'] });
@@ -670,6 +762,19 @@ describe('toSearchQuery', () => {
 
     expect(query.text).toBe('Tuner');
     expect(query.frameType).toBeUndefined();
+  });
+
+  it('returns the quoted mentioned name as a text candidate phrase, plus the kind filter', () => {
+    expect(
+      toSearchQuery({
+        raw: 'Spell/Trap that mentions "Dark Magician"',
+        kind: 'spell/trap',
+        mentions: 'Dark Magician',
+      }),
+    ).toEqual({
+      text: '"Dark Magician"',
+      type: ['Spell Card', 'Trap Card'],
+    });
   });
 });
 
@@ -714,6 +819,16 @@ describe('hasStructuredField', () => {
         raw: '"Azamina" card',
         archetype: 'Azamina',
         kind: 'card',
+      }),
+    ).toBe(true);
+  });
+
+  it("is true for a mentions-only spec (a quoted name the candidate's own text must contain)", () => {
+    expect(
+      hasStructuredField({
+        raw: 'card that mentions it',
+        kind: 'card',
+        mentions: 'Dark Magician',
       }),
     ).toBe(true);
   });

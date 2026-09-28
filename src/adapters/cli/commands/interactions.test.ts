@@ -54,6 +54,7 @@ function emptyGroups(card: Card): FindInteractionsResult {
       'it_searches',
       'it_summons',
       'it_sets',
+      'it_requires',
     ].map((group) => ({
       group: group as FindInteractionsResult['groups'][number]['group'],
       queries: [],
@@ -176,6 +177,9 @@ describe('interactions command', () => {
         '== it_sets (0/0) ==',
         '(none)',
         '',
+        '== it_requires (0/0) ==',
+        '(none)',
+        '',
       ].join('\n'),
     );
   });
@@ -274,6 +278,15 @@ describe('interactions command', () => {
           unresolved: [],
           truncated: false,
         },
+        {
+          group: 'it_requires',
+          queries: [],
+          total: 0,
+          hits: [],
+          effects: [],
+          unresolved: [],
+          truncated: false,
+        },
       ],
     };
     const { findInteractions } = fakeFindInteractions(result);
@@ -304,6 +317,9 @@ describe('interactions command', () => {
         '(none)',
         '',
         '== it_sets (0/0) ==',
+        '(none)',
+        '',
+        '== it_requires (0/0) ==',
         '(none)',
         '',
       ].join('\n'),

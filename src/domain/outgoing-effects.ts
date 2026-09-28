@@ -2,9 +2,20 @@ import { CARD_ATTRIBUTES, type Card } from './card.js';
 import { splitSentences } from './interaction-evidence.js';
 import type { NumericRange, SearchQuery } from './search-query.js';
 
-/** What a parsed sentence does with its target: fetch it to hand, put it on
- * the field via Special Summon, or place it face-down/up via Set. */
-export type OutgoingAction = 'search' | 'summon' | 'set';
+/**
+ * What a parsed sentence does with its target: fetch it to hand, put it on
+ * the field via Special Summon, or place it face-down/up via Set — or, for a
+ * requirement spec (`parseRequirements`, `requirement-specs.ts`), what it
+ * demands the source card have: `material` (an Extra Deck material line or an
+ * in-text material/cost clause) or `condition` (a "you control" clause). A
+ * requirement effect always has `from: []` (it names no zone).
+ */
+export type OutgoingAction =
+  | 'search'
+  | 'summon'
+  | 'set'
+  | 'material'
+  | 'condition';
 
 /** A zone PSCT text names as the source of a search/summon/set effect. */
 export type CardZone =
@@ -30,13 +41,15 @@ export interface TargetSpec {
   /** Quoted archetype, e.g. `Sinful Spoils`. */
   archetype?: string;
   kind?: 'monster' | 'spell' | 'trap' | 'spell/trap' | 'card';
-  /** `DARK`, `FIRE`, ... */
-  attribute?: string;
+  /** `['DARK']`, or alternatives `['LIGHT', 'DARK']`. */
+  attribute?: string[];
   /** `['Spellcaster']`, or alternatives `['Spellcaster', 'Dragon']`. */
   race?: string[];
   level?: NumericRange;
   /** Typeline words: Fusion, Synchro, Xyz, Link, Ritual, Pendulum, Tuner, Normal, Effect. */
   frames?: string[];
+  /** The exact quoted card name a matching candidate's own text must quote, e.g. `Dark Magician`. */
+  mentions?: string;
 }
 
 export interface OutgoingEffect {
@@ -149,6 +162,21 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/**
+ * Turns a phrase into a safe FTS query fragment: a phrase containing
+ * whitespace is wrapped in double quotes (with any inner double quotes
+ * stripped first, since FTS5 phrases cannot escape them). A single word is
+ * returned unquoted. Shared by `toSearchQuery` (a `mentions` spec's quoted
+ * name candidate phrase) and `find-interactions.ts` (every derived
+ * `InteractionQuery` phrase), so both build FTS text the exact same way.
+ */
+export function quotePhrase(phrase: string): string {
+  if (!/\s/.test(phrase)) {
+    return phrase;
+  }
+  return `"${phrase.replace(/"/g, '')}"`;
+}
+
 const COUNT_PATTERN = '(?:\\d+|up to \\d+)';
 const ZONE_NAME_PATTERN = '(?:Extra Deck|hand|Deck|GY|banished|field)';
 // A zone list shape ("Deck", "hand or Deck", "hand, Deck, or GY"); the
@@ -156,8 +184,16 @@ const ZONE_NAME_PATTERN = '(?:Extra Deck|hand|Deck|GY|banished|field)';
 // qualifier that isn't part of the zone list.
 const ZONE_LIST_PATTERN = `${ZONE_NAME_PATTERN}(?:,\\s*${ZONE_NAME_PATTERN})*(?:,?\\s*(?:or|and)\\s*${ZONE_NAME_PATTERN})?`;
 
+// A trailing dependent clause after "to your hand" that quotes a card name
+// the target must itself mention (real wording, e.g. Magician's Rod: "...to
+// your hand, that specifically lists the card "Dark Magician" in its
+// text."). Captured separately since it falls outside the "from your <zone>
+// to your hand" span the base pattern otherwise isolates as the spec text.
+const TRAILING_MENTIONS_CLAUSE_PATTERN =
+  '(,?\\s*that\\s+(?:specifically\\s+)?(?:lists|mentions|list|mention)\\s+(?:the card\\s+)?"[^"]+"(?:\\s+in its text)?)';
+
 const SEARCH_PATTERN = new RegExp(
-  `\\badd\\s+${COUNT_PATTERN}\\s+(.+?)\\s+from\\s+(?:your|their)\\s+(${ZONE_LIST_PATTERN})\\s+to\\s+(?:your|their)\\s+hand\\b`,
+  `\\badd\\s+${COUNT_PATTERN}\\s+(.+?)\\s+from\\s+(?:your|their)\\s+(${ZONE_LIST_PATTERN})\\s+to\\s+(?:your|their)\\s+hand\\b(?:${TRAILING_MENTIONS_CLAUSE_PATTERN})?`,
   'g',
 );
 const SUMMON_PATTERN = new RegExp(
@@ -198,20 +234,99 @@ function kindFromNounWord(word: string): TargetSpec['kind'] {
   return entry?.[1];
 }
 
-const RACE_ALTERNATION_PATTERN = new RegExp(
-  `^(${MONSTER_RACES.map(escapeRegExp).join('|')})(?:\\s+or\\s+(${MONSTER_RACES.map(escapeRegExp).join('|')}))?`,
-);
+/**
+ * Matches one item of a word alternation at the start of `text`: `word`
+ * itself, or (when `allowTypeSuffix`) `word-Type` — real PSCT text sometimes
+ * suffixes a race with `-Type` (e.g. `Spellcaster-Type`), never an
+ * attribute. Bounded by a following space, comma, or end of string so a word
+ * is never matched as a prefix of a longer one.
+ */
+function matchOneListItem(
+  text: string,
+  words: readonly string[],
+  allowTypeSuffix: boolean,
+): { word: string; length: number } | null {
+  for (const word of words) {
+    if (allowTypeSuffix) {
+      const withType = `${word}-Type`;
+      if (
+        text === withType ||
+        text.startsWith(`${withType} `) ||
+        text.startsWith(`${withType},`)
+      ) {
+        return { word, length: withType.length };
+      }
+    }
+    if (
+      text === word ||
+      text.startsWith(`${word} `) ||
+      text.startsWith(`${word},`)
+    ) {
+      return { word, length: word.length };
+    }
+  }
+  return null;
+}
 
-function matchRaces(rest: string): { races: string[]; length: number } | null {
-  const match = rest.match(RACE_ALTERNATION_PATTERN);
-  if (!match) {
+/**
+ * Matches a word alternation at the start of `text` against `words`: a
+ * single value, a two-way `A or B`, or a comma list `A, B, or C` / `A, B or
+ * C` (Oxford comma optional). Used for both `attribute` (`CARD_ATTRIBUTES`,
+ * never a `-Type` suffix) and `race` (`MONSTER_RACES`, `-Type` suffix
+ * allowed on any item) alternations in {@link parseTargetSpec}.
+ */
+function matchWordAlternation(
+  text: string,
+  words: readonly string[],
+  allowTypeSuffix: boolean,
+): { values: string[]; length: number } | null {
+  const first = matchOneListItem(text, words, allowTypeSuffix);
+  if (!first) {
     return null;
   }
-  const races = [match[1], match[2]].filter(
-    (race): race is string => race !== undefined,
-  );
-  return { races, length: match[0].length };
+
+  const values = [first.word];
+  let pos = first.length;
+
+  for (;;) {
+    const remaining = text.slice(pos);
+    const commaOrSeparator = remaining.match(/^,\s*or\s+/);
+    const orSeparator = !commaOrSeparator && remaining.match(/^\s+or\s+/);
+    const commaSeparator =
+      !commaOrSeparator && !orSeparator ? remaining.match(/^,\s*/) : null;
+    const separator = commaOrSeparator ?? orSeparator ?? commaSeparator;
+    if (!separator) {
+      break;
+    }
+
+    const afterSeparator = remaining.slice(separator[0].length);
+    const next = matchOneListItem(afterSeparator, words, allowTypeSuffix);
+    if (!next) {
+      break;
+    }
+
+    values.push(next.word);
+    pos += separator[0].length + next.length;
+
+    if (commaOrSeparator || orSeparator) {
+      break;
+    }
+  }
+
+  return { values, length: pos };
 }
+
+// A trailing qualifier that quotes a card name the target must itself
+// mention, e.g. "that mentions \"Dark Magician\"" or "that specifically
+// lists the card \"Dark Magician\" in its text" — matched right after a
+// kind's noun keyword, in either order of these two clauses.
+const MENTIONS_QUOTED_PATTERN =
+  /^\s*that\s+(?:specifically\s+)?(?:lists|mentions|list|mention)\s+(?:the card\s+)?"([^"]+)"(?:\s+in its text)?/;
+
+// The back-reference form of the same clause ("card that mentions it"): "it"
+// refers to a previously-resolved quoted name in the same compound spec, so
+// this is only ever resolved by the caller (`collectMatches`), never here.
+const MENTIONS_IT_PATTERN = /\bthat\s+(?:mentions|mention)\s+it\b/;
 
 function matchFrameWord(rest: string): { word: string; length: number } | null {
   for (const word of FRAME_WORDS) {
@@ -234,9 +349,11 @@ function matchFrameWord(rest: string): { word: string; length: number } | null {
  *   a noun keyword resolving `kind`.
  * A spec the grammar cannot place anything into keeps only `raw`; a trailing
  * qualifier after the noun keyword (`with 1500 or less ATK`, `except "X"`)
- * is never parsed further and stays in `raw` only.
+ * is never parsed further and stays in `raw` only. Exported so
+ * `requirement-specs.ts` reuses the exact same grammar for a material-line or
+ * condition-clause fragment, instead of duplicating it.
  */
-function parseTargetSpec(fragment: string): TargetSpec {
+export function parseTargetSpec(fragment: string): TargetSpec {
   const raw = fragment.trim();
   const spec: TargetSpec = { raw };
 
@@ -291,22 +408,16 @@ function parseTargetSpec(fragment: string): TargetSpec {
     rest = rest.slice(levelMatch[0].length);
   }
 
-  for (const attribute of CARD_ATTRIBUTES) {
-    if (rest === attribute || rest.startsWith(`${attribute} `)) {
-      spec.attribute = attribute;
-      rest = rest.slice(attribute.length).trimStart();
-      break;
-    }
+  const attributeMatch = matchWordAlternation(rest, CARD_ATTRIBUTES, false);
+  if (attributeMatch) {
+    spec.attribute = attributeMatch.values;
+    rest = rest.slice(attributeMatch.length).trimStart();
   }
 
-  const raceMatch = matchRaces(rest);
+  const raceMatch = matchWordAlternation(rest, MONSTER_RACES, true);
   if (raceMatch) {
-    spec.race = raceMatch.races;
-    // A race is often followed by a literal "-Type" suffix in real PSCT text
-    // (e.g. "Beast-Warrior-Type monster"); consume it too when present.
-    const afterRace = rest.slice(raceMatch.length);
-    const typeSuffixLength = afterRace.startsWith('-Type') ? '-Type'.length : 0;
-    rest = rest.slice(raceMatch.length + typeSuffixLength).trimStart();
+    spec.race = raceMatch.values;
+    rest = rest.slice(raceMatch.length).trimStart();
   }
 
   const frames: string[] = [];
@@ -323,10 +434,28 @@ function parseTargetSpec(fragment: string): TargetSpec {
   const nounMatch = rest.match(NOUN_PATTERN);
   if (nounMatch) {
     spec.kind = kindFromNounWord(nounMatch[1] as string);
-  } else if (frames.length > 0) {
+    const afterNoun = rest.slice(nounMatch[0].length);
+    const mentionsMatch = afterNoun.match(MENTIONS_QUOTED_PATTERN);
+    if (mentionsMatch) {
+      spec.mentions = mentionsMatch[1];
+    }
+  } else if (frames.length > 0 && rest === '') {
     // Every frame word is monster-only vocabulary: a bare frame word with no
-    // noun keyword after it (e.g. a lone "Tuner") still implies `monster`.
+    // noun keyword after it (e.g. a lone "Tuner") still implies `monster`,
+    // but only when nothing but the frame word(s) was there at all — the
+    // noun-reached rule below still applies when frames were consumed but
+    // unrecognized text remains after them.
     spec.kind = 'monster';
+  } else if (rest !== '') {
+    // Noun-reached rule: the grammar never consumed through to a noun
+    // keyword (`monster(s)`, `card(s)`, `Spell`, `Trap`, `Spell/Trap`, ...)
+    // or a bare, fully-consumed frame word, so whatever was parsed so far
+    // (level/attribute/race/frames) cannot be trusted as a complete, precise
+    // spec — e.g. "DARK Dragon that was Special Summoned" never reaches a
+    // noun after consuming "DARK Dragon", leaving "that was Special
+    // Summoned" unrecognized. Fail closed to `{ raw }` only (unresolved)
+    // rather than report a partially-parsed, potentially wrong spec.
+    return { raw };
   }
 
   return spec;
@@ -341,19 +470,42 @@ function collectMatches(
   for (const match of sentence.matchAll(pattern)) {
     const specText = match[1] ?? '';
     const zonesText = match[2] ?? '';
+    // Only SEARCH_PATTERN carries this optional trailing group; `undefined`
+    // for SUMMON_PATTERN/SET_PATTERN matches.
+    const trailingClause = match[3];
     const from = extractZones(zonesText);
+    const fragments = splitCompoundSpecText(specText);
 
-    for (const fragment of splitCompoundSpecText(specText)) {
+    // Tracks the most recent fragment resolved to an exact quoted name, so a
+    // later "X that mentions it" fragment in the same compound spec can
+    // resolve its back-reference to that name (real wording, e.g. Dark
+    // Magician of Destruction's `"Dark Magician" or 1 card that mentions it`).
+    let previousQuotedName: string | undefined;
+
+    fragments.forEach((fragment, index) => {
       if (isBackReference(fragment)) {
-        continue;
+        return;
       }
-      effects.push({
-        action,
-        from,
-        spec: parseTargetSpec(fragment),
-        sentence,
-      });
-    }
+      const isLast = index === fragments.length - 1;
+      const fragmentText =
+        isLast && trailingClause !== undefined
+          ? `${fragment} ${trailingClause.replace(/^,?\s*/, '')}`
+          : fragment;
+      const spec = parseTargetSpec(fragmentText);
+
+      if (
+        spec.mentions === undefined &&
+        previousQuotedName !== undefined &&
+        MENTIONS_IT_PATTERN.test(fragment)
+      ) {
+        spec.mentions = previousQuotedName;
+      }
+      if (spec.name !== undefined) {
+        previousQuotedName = spec.name;
+      }
+
+      effects.push({ action, from, spec, sentence });
+    });
   }
   return effects;
 }
@@ -389,6 +541,10 @@ export function toSearchQuery(spec: TargetSpec): Partial<SearchQuery> {
 
   const query: Partial<SearchQuery> = {};
 
+  if (spec.mentions !== undefined) {
+    query.text = quotePhrase(spec.mentions);
+  }
+
   if (spec.archetype !== undefined) {
     query.archetype = spec.archetype;
   }
@@ -400,8 +556,7 @@ export function toSearchQuery(spec: TargetSpec): Partial<SearchQuery> {
   }
 
   if (spec.kind === 'monster') {
-    query.attribute =
-      spec.attribute !== undefined ? [spec.attribute] : [...CARD_ATTRIBUTES];
+    query.attribute = spec.attribute ?? [...CARD_ATTRIBUTES];
   } else if (spec.kind === 'spell') {
     query.type = ['Spell Card'];
   } else if (spec.kind === 'trap') {
@@ -465,10 +620,19 @@ export function matchesSpec(card: Card, spec: TargetSpec): boolean {
     return false;
   }
 
-  if (spec.attribute !== undefined && card.attribute !== spec.attribute) {
+  if (
+    spec.attribute !== undefined &&
+    (card.attribute === null || !spec.attribute.includes(card.attribute))
+  ) {
     return false;
   }
   if (spec.race !== undefined && !spec.race.includes(card.race)) {
+    return false;
+  }
+  if (
+    spec.mentions !== undefined &&
+    !card.description.includes(`"${spec.mentions}"`)
+  ) {
     return false;
   }
 
@@ -514,6 +678,7 @@ export function hasStructuredField(spec: TargetSpec): boolean {
     spec.attribute !== undefined ||
     spec.race !== undefined ||
     spec.level !== undefined ||
-    spec.frames !== undefined
+    spec.frames !== undefined ||
+    spec.mentions !== undefined
   );
 }

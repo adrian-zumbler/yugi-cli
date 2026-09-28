@@ -217,7 +217,7 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   applied to every derived query. `--limit <n>` (1..200, default 20) caps hits
   per group.
 
-  Results are grouped into six groups, always in this order:
+  Results are grouped into seven groups, always in this order:
   `mentioned_by_name` and `mentioned_by_archetype` are direct quoted
   references to the card's own name/archetype in another card's text;
   `enabled_by_properties` (monsters only) are cards whose text references the
@@ -226,39 +226,49 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   `it_searches`, `it_summons`, and `it_sets` are cards the source card itself
   can add to the hand, Special Summon, or Set, parsed from its own PSCT text
   (`add ... from your <zone> to your hand`, `Special Summon ... from your
-  <zone>`, `Set ... from your <zone>`). Every group is always present, even
-  empty (`queries: []`, `total: 0`).
+  <zone>`, `Set ... from your <zone>`); `it_requires` are cards satisfying the
+  source card's own requirements — an Extra Deck material line, an in-text
+  material/cost clause (`by banishing/Tributing/... <spec> you control/as
+  material`), or a `you control` condition. Every group is always present,
+  even empty (`queries: []`, `total: 0`).
 
   For the first three groups, `evidence.sentence` is the sentence in the
   **candidate's own text** that references the source. For `it_searches`,
-  `it_summons`, and `it_sets`, `evidence.sentence` is the **source card's
-  own** sentence that names the candidate as a target (a candidate's own
-  text is never consulted for these three); `matchedProperties` lists the
-  spec's resolved constraints as labels (e.g. `["Sinful Spoils",
-  "spell/trap"]`, `["DARK", "Spellcaster", "Level 4 or lower"]`, or
-  `["Dark Magician"]` for a quoted-name target). A target spec the parser
-  cannot resolve to any structured field (name/archetype/attribute/race/
-  level/frame) never becomes a hit; its raw text is instead listed under
-  that group's `unresolved` array, so nothing the parser saw is silently
-  dropped, only left unclassified. **A bare card kind (`monster`, `spell`,
-  `trap`, `spell/trap`, or `card`) with no other field never counts as
-  resolved either** — it is exactly as unconstrained as no field at all
-  (`Spell/Trap` alone still matches every Spell and every Trap in the whole
-  catalog), so it is never searched and always ends up in `unresolved`
-  instead of manufacturing a group of hundreds of low-value hits. This is
-  why `Magician's Rod` (whose real text is `"...add 1 Spell/Trap from your
-  Deck to your hand, that specifically lists the card 'Dark Magician' in
-  its text."` — a trailing qualifier this parser doesn't parse, leaving
-  only the bare `Spell/Trap` kind) and `Dark Magical Curtain`'s own
-  `it_searches` effect (`Spell/Trap that mentions "Dark Magician"`, same
-  situation) both report `unresolved: ["Spell/Trap"]` /
-  `unresolved: ["Spell/Trap that mentions \"Dark Magician\""]` with zero
-  hits, rather than a group of every Spell/Trap card in the catalog.
-  `effects` on the group result carries every parsed effect for that action
-  (`[]` for the first three groups), independent of whether it produced a
-  hit — this and `unresolved` are what let a caller tell "the card searches
-  for something, but not something this parser could classify" apart from
-  "the card doesn't search at all".
+  `it_summons`, `it_sets`, and `it_requires`, `evidence.sentence` is the
+  **source card's own** sentence that names the candidate as a target or a
+  requirement (a candidate's own text is never consulted for these four);
+  `matchedProperties` lists the spec's resolved constraints as labels (e.g.
+  `["Sinful Spoils", "spell/trap"]`, `["DARK", "Spellcaster", "Level 4 or
+  lower"]`, `["Dark Magician"]` for a quoted-name target, or `["spell/trap",
+  "mentions \"Dark Magician\""]` for a spec whose target must itself quote a
+  given card name). A target spec the parser cannot resolve to any
+  structured field (name/archetype/attribute/race/level/frame/mentions) never
+  becomes a hit; its raw text is instead listed under that group's
+  `unresolved` array, so nothing the parser saw is silently dropped, only
+  left unclassified. **A bare card kind (`monster`, `spell`, `trap`,
+  `spell/trap`, or `card`) with no other field never counts as resolved
+  either** — it is exactly as unconstrained as no field at all (`Spell/Trap`
+  alone still matches every Spell and every Trap in the whole catalog), so it
+  is never searched and always ends up in `unresolved` instead of
+  manufacturing a group of hundreds of low-value hits. `Cyberse Contract
+  Witch`'s own Extra Deck material line (`2 monsters with the same Type`) is
+  exactly this case under `it_requires`: `unresolved: ["monsters with the
+  same Type"]` with zero hits, rather than a group of every monster in the
+  catalog. `effects` on the group result carries every parsed effect for that
+  action (`[]` for the first three groups), independent of whether it
+  produced a hit — this and `unresolved` are what let a caller tell "the card
+  searches for something, but not something this parser could classify"
+  apart from "the card doesn't search at all".
+
+  A target spec whose text quotes a card name a matching candidate's own
+  text must itself contain (`Spell/Trap that mentions "X"`, or the
+  back-reference form `card that mentions it`, resolved against the same
+  compound spec's earlier quoted name) resolves via `mentions`: `Magician's
+  Rod` (`"...add 1 Spell/Trap from your Deck to your hand, that specifically
+  lists the card 'Dark Magician' in its text."`) and `Dark Magical Curtain`
+  (`"...add 1 Spell/Trap that mentions 'Dark Magician' from your Deck to your
+  hand..."`) both resolve to `mentions: "Dark Magician"` under `it_searches`
+  instead of the bare, unresolved `Spell/Trap` kind.
 
   Text output:
   ```
@@ -295,10 +305,23 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   properties `["Sinful Spoils", "spell/trap"]`. Dark Magician of
   Destruction's text ("You can add 1 "Dark Magician" or 1 card that mentions
   it from your Deck to your hand.") is a compound spec: the quoted-name half
-  resolves to `Dark Magician` under `it_searches`, while the second half
-  ("card that mentions it") has no structured field to resolve to and is
-  reported under `it_searches`' `unresolved` array instead of being guessed
-  at or dropped silently.
+  resolves to `Dark Magician` under `it_searches`, and the second half ("card
+  that mentions it") resolves too, via `mentions: "Dark Magician"` (the
+  back-reference "it" is the previous fragment's quoted name), so both
+  `Dark Magician` himself and every card whose own text quotes him (e.g.
+  `Magician's Rod`, `Dark Magical Curtain`) end up under `it_searches`.
+
+  Example — requirements. `Dark Magician of Destruction` requires "1 Level 6
+  or higher DARK Spellcaster monster you control" as material (an in-text
+  cost clause on its own text, not the Fusion Summon itself):
+  ```
+  yugi-cli interactions "Dark Magician of Destruction"
+  ```
+  lists `Diabellstar the Black Witch` under `it_requires` (she is a Level 7
+  DARK Spellcaster), with that exact clause as evidence and matched
+  properties `["DARK", "Spellcaster", "Level 6 or higher"]` — the reverse
+  direction of the `enabled_by_properties` example above, from the same pair
+  of cards.
 - `yugi-cli question <text>` — answer a natural-language question about the
   local catalog with hybrid retrieval: the question is embedded and matched
   against the vector index (semantic, cross-language), while a second,
@@ -432,7 +455,7 @@ for guaranteed precision.
 | `search_cards` | `text?`, `name?`, structured filters, `limit? (1-200)`, `offset?` | `total`, `cards[]`, `offset`, `count` |
 | `get_card` | exactly one of `id`/`name` | one `Card` |
 | `ask_question` | `question`, `limit? (1-50)`, structured filters | `question`, `modelId`, `cards[{card, score, vectorRank, textRank}]` |
-| `card_interactions` | exactly one of `id`/`name`, `limit? (1-200)`, structured filters | one `Card` plus six `groups[]` (`queries`, `total`, `hits[]`, `effects`, `unresolved`, `truncated`) |
+| `card_interactions` | exactly one of `id`/`name`, `limit? (1-200)`, structured filters | one `Card` plus seven `groups[]` (`queries`, `total`, `hits[]`, `effects`, `unresolved`, `truncated`) |
 
 ### Registering with Claude Code
 

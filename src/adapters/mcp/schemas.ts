@@ -191,6 +191,7 @@ export const interactionGroupSchema: z.ZodType<InteractionGroup> = z.enum([
   'it_searches',
   'it_summons',
   'it_sets',
+  'it_requires',
 ]);
 
 /** Mirrors `InteractionQuery` (`interaction-queries.ts`) field-for-field. */
@@ -228,6 +229,8 @@ export const outgoingActionSchema: z.ZodType<OutgoingAction> = z.enum([
   'search',
   'summon',
   'set',
+  'material',
+  'condition',
 ]);
 
 /**
@@ -242,10 +245,11 @@ export const targetSpecShape = {
   name: z.string().optional(),
   archetype: z.string().optional(),
   kind: z.enum(['monster', 'spell', 'trap', 'spell/trap', 'card']).optional(),
-  attribute: z.string().optional(),
+  attribute: z.array(z.string()).optional(),
   race: z.array(z.string()).optional(),
   level: z.object(numericRangeShape).optional(),
   frames: z.array(z.string()).optional(),
+  mentions: z.string().optional(),
 };
 
 export const targetSpecSchema: z.ZodType<TargetSpec> =

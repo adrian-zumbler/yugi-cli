@@ -12,7 +12,8 @@ export type InteractionGroup =
   | 'enabled_by_properties'
   | 'it_searches'
   | 'it_summons'
-  | 'it_sets';
+  | 'it_sets'
+  | 'it_requires';
 
 /** One full-text phrase query derived from a card, run through `CardRepository.search`. */
 export interface InteractionQuery {

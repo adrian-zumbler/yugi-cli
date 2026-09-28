@@ -14,9 +14,11 @@ import {
   type OutgoingAction,
   type OutgoingEffect,
   parseOutgoingEffects,
+  quotePhrase,
   type TargetSpec,
   toSearchQuery,
 } from '../../domain/outgoing-effects.js';
+import { parseRequirements } from '../../domain/requirement-specs.js';
 import type { SearchQuery } from '../../domain/search-query.js';
 import type { CardRepository } from '../ports/card-repository.js';
 import { CardNotFoundError } from './get-card.js';
@@ -36,13 +38,18 @@ const RESULT_GROUPS: InteractionGroup[] = [
   'it_searches',
   'it_summons',
   'it_sets',
+  'it_requires',
 ];
 
-// Which outgoing-effect action feeds each `it_*` group.
-const IT_GROUP_ACTION: Partial<Record<InteractionGroup, OutgoingAction>> = {
-  it_searches: 'search',
-  it_summons: 'summon',
-  it_sets: 'set',
+// Which outgoing-effect action(s) feed each `it_*` group. `it_requires`
+// aggregates both requirement actions (`material`, `condition`) into one
+// group, since a caller cares about "what this card requires", not which of
+// the two requirement sources produced a given hit.
+const IT_GROUP_ACTIONS: Partial<Record<InteractionGroup, OutgoingAction[]>> = {
+  it_searches: ['search'],
+  it_summons: ['summon'],
+  it_sets: ['set'],
+  it_requires: ['material', 'condition'],
 };
 
 interface FindInteractionsCommonInput {
@@ -88,21 +95,6 @@ export interface FindInteractionsResult {
 
 export interface FindInteractionsDeps {
   repository: CardRepository;
-}
-
-/**
- * Turns a derived phrase into a safe FTS query fragment: a phrase containing
- * whitespace is wrapped in double quotes (with any inner double quotes
- * stripped first, since FTS5 phrases cannot escape them), matching the same
- * shaping `phraseArgument` (the CLI adapter) applies to user-typed phrases —
- * duplicated here in plain terms since the application layer must not import
- * an adapter.
- */
-function quotePhrase(phrase: string): string {
-  if (!/\s/.test(phrase)) {
-    return phrase;
-  }
-  return `"${phrase.replace(/"/g, '')}"`;
 }
 
 function buildPhraseText(phrases: string[]): string {
@@ -151,7 +143,7 @@ function specLabels(spec: TargetSpec): string[] {
     labels.push(spec.archetype);
   }
   if (spec.attribute !== undefined) {
-    labels.push(spec.attribute);
+    labels.push(...spec.attribute);
   }
   if (spec.race !== undefined) {
     labels.push(...spec.race);
@@ -175,6 +167,9 @@ function specLabels(spec: TargetSpec): string[] {
     spec.kind !== 'card'
   ) {
     labels.push(spec.kind);
+  }
+  if (spec.mentions !== undefined) {
+    labels.push(`mentions "${spec.mentions}"`);
   }
 
   return labels;
@@ -242,13 +237,16 @@ export class FindInteractions {
     const queriesByGroup = groupQueriesByGroup(
       deriveInteractionQueries(source),
     );
-    const effectsByAction = groupEffectsByAction(parseOutgoingEffects(source));
+    const effectsByAction = groupEffectsByAction([
+      ...parseOutgoingEffects(source),
+      ...parseRequirements(source),
+    ]);
 
     const groups: InteractionGroupResult[] = [];
     for (const group of RESULT_GROUPS) {
-      const action = IT_GROUP_ACTION[group];
+      const actions = IT_GROUP_ACTIONS[group];
       const groupResult =
-        action === undefined
+        actions === undefined
           ? await this.buildPropertyGroup(
               group,
               queriesByGroup.get(group) ?? [],
@@ -258,7 +256,7 @@ export class FindInteractions {
             )
           : await this.buildOutgoingGroup(
               group,
-              effectsByAction.get(action) ?? [],
+              actions.flatMap((action) => effectsByAction.get(action) ?? []),
               source,
               input.filters,
               limit,

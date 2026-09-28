@@ -872,6 +872,82 @@ describe('buildMcpServer', () => {
     await close();
   });
 
+  it('card_interactions validates an it_requires group with a mentions target spec and material/condition actions against its output schema', async () => {
+    const source = makeCard({ id: 47, name: 'Diabellstar the Black Witch' });
+    const requiredCard = makeCard({
+      id: 59400890,
+      name: 'Dark Magician of Destruction',
+      attribute: 'DARK',
+      race: 'Spellcaster',
+      level: 8,
+    });
+    const result: FindInteractionsResult = {
+      card: source,
+      groups: [
+        ...makeInteractionsResult(source).groups.slice(0, 6),
+        {
+          group: 'it_requires',
+          queries: [],
+          total: 1,
+          hits: [
+            {
+              card: requiredCard,
+              evidence: {
+                sentence:
+                  'by banishing 1 Level 6 or higher DARK Spellcaster monster you control as material.',
+                matchedProperties: ['DARK', 'Spellcaster', 'Level 6 or higher'],
+              },
+            },
+          ],
+          effects: [
+            {
+              action: 'material',
+              from: [],
+              spec: {
+                raw: 'Level 6 or higher DARK Spellcaster monster',
+                level: { min: 6 },
+                attribute: ['DARK'],
+                race: ['Spellcaster'],
+                kind: 'monster',
+              },
+              sentence:
+                'by banishing 1 Level 6 or higher DARK Spellcaster monster you control as material.',
+            },
+            {
+              action: 'condition',
+              from: [],
+              spec: {
+                raw: 'Spell/Trap that mentions "Dark Magician"',
+                kind: 'spell/trap',
+                mentions: 'Dark Magician',
+              },
+              sentence: 'If you control a Spell/Trap that mentions it.',
+            },
+          ],
+          unresolved: ['monsters with the same Type'],
+          truncated: false,
+        },
+      ],
+    };
+    const { client, close } = await connectedClient(
+      baseDeps({
+        findInteractions: {
+          execute: async () => result,
+        } as unknown as FindInteractions,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'card_interactions',
+      arguments: { name: 'Diabellstar the Black Witch' },
+    });
+
+    expect(response.isError).toBeFalsy();
+    expect(response.structuredContent).toEqual(result);
+
+    await close();
+  });
+
   it('card_interactions looks up by name and returns the use case result as structuredContent and text', async () => {
     const source = makeCard({ id: 47, name: 'Diabellstar the Black Witch' });
     const result = makeInteractionsResult(source);

@@ -129,6 +129,7 @@ describe('FindInteractions', () => {
       'it_searches',
       'it_summons',
       'it_sets',
+      'it_requires',
     ]);
     const archetypeGroup = result.groups.find(
       (g) => g.group === 'mentioned_by_archetype',
@@ -238,7 +239,12 @@ describe('FindInteractions', () => {
 
     const result = await useCase.execute({ id: 1 });
 
-    for (const groupName of ['it_searches', 'it_summons', 'it_sets'] as const) {
+    for (const groupName of [
+      'it_searches',
+      'it_summons',
+      'it_sets',
+      'it_requires',
+    ] as const) {
       const group = result.groups.find((g) => g.group === groupName);
       expect(group).toEqual({
         group: groupName,
@@ -528,61 +534,100 @@ describe('FindInteractions', () => {
     expect(setSearchCall?.archetype).toBe('Sinful Spoils');
   });
 
-  it('reports an unparseable spec in "unresolved" instead of a hit', async () => {
+  it('reports a genuinely bare-kind spec (no trailing mentions clause) as unresolved instead of a hit', async () => {
+    const card = makeCard({
+      id: 1,
+      name: 'Test Bare Kind No Mentions',
+      description: 'You can add 1 Spell/Trap from your Deck to your hand.',
+    });
+    const { repository } = fakeRepository({ findById: async () => card });
+    const useCase = new FindInteractions({ repository });
+
+    const result = await useCase.execute({ id: 1 });
+
+    const itSearches = result.groups.find((g) => g.group === 'it_searches');
+    expect(itSearches?.unresolved).toEqual(['Spell/Trap']);
+    expect(itSearches?.hits).toEqual([]);
+  });
+
+  it('resolves both fragments of a compound "1 X or 1 Y" search effect — the quoted name via findByName, and the "mentions it" back-reference via search + matchesSpec (Dark Magician of Destruction)', async () => {
     const source = makeCard({
       id: 59400890,
       name: 'Dark Magician of Destruction',
       description:
         'If this card is Special Summoned: You can add 1 "Dark Magician" or 1 card that mentions it from your Deck to your hand.',
     });
+    const darkMagician = makeCard({ id: 46986414, name: 'Dark Magician' });
+    const mentionsCard = makeCard({
+      id: 1,
+      name: "Magician's Rod",
+      description: 'lists the card "Dark Magician" in its text.',
+    });
+    const nonMentionsCard = makeCard({ id: 2, name: 'Unrelated Card' });
     const { repository } = fakeRepository({
       findById: async () => source,
-      findByName: async () => null,
+      findByName: async (name) =>
+        name === 'Dark Magician' ? darkMagician : null,
+      search: async () => ({
+        total: 2,
+        cards: [mentionsCard, nonMentionsCard],
+      }),
     });
     const useCase = new FindInteractions({ repository });
 
     const result = await useCase.execute({ id: 59400890 });
 
     const itSearches = result.groups.find((g) => g.group === 'it_searches');
-    expect(itSearches?.unresolved).toEqual(['card that mentions it']);
     expect(itSearches?.effects).toHaveLength(2);
+    expect(itSearches?.unresolved).toEqual([]);
+    expect(itSearches?.hits.map((h) => h.card.name).sort()).toEqual([
+      'Dark Magician',
+      "Magician's Rod",
+    ]);
   });
 
-  it("reports a bare-kind spec (kind alone, no other field) as unresolved instead of a fake full-candidate-pool group (Magician's Rod)", async () => {
+  it("resolves Magician's Rod real search effect via its mentions field (its bare Spell/Trap kind alone would otherwise be unresolved)", async () => {
     const magiciansRod = makeCard({
       id: 7084129,
       name: "Magician's Rod",
       description:
         'When this card is Normal Summoned: You can add 1 Spell/Trap from your Deck to your hand, that specifically lists the card "Dark Magician" in its text.',
     });
-    const someSpellCard = makeCard({
+    const matchingSpellCard = makeCard({
       id: 1,
+      name: 'Dark Magical Curtain',
+      type: 'Spell Card',
+      description:
+        'you can add 1 Spell/Trap that mentions "Dark Magician" from your Deck to your hand.',
+    });
+    const nonMatchingSpellCard = makeCard({
+      id: 2,
       name: 'Some Spell',
       type: 'Spell Card',
     });
-    const searchCalls: SearchQuery[] = [];
     const { repository } = fakeRepository({
       findById: async () => magiciansRod,
-      search: async (query) => {
-        searchCalls.push(query);
-        return { total: 1, cards: [someSpellCard] };
-      },
+      search: async () => ({
+        total: 2,
+        cards: [matchingSpellCard, nonMatchingSpellCard],
+      }),
     });
     const useCase = new FindInteractions({ repository });
 
     const result = await useCase.execute({ id: 7084129 });
 
     const itSearches = result.groups.find((g) => g.group === 'it_searches');
-    expect(itSearches?.unresolved).toEqual(['Spell/Trap']);
-    expect(itSearches?.hits).toEqual([]);
-    expect(itSearches?.total).toBe(0);
-    expect(itSearches?.effects).toHaveLength(1);
-    // The only search call made at all is `mentioned_by_name`'s own-name
-    // phrase query (always present); the bare-kind it_searches spec never
-    // reaches `repository.search` because it is filtered out as unresolved
-    // before any query is built for it.
-    expect(searchCalls).toHaveLength(1);
-    expect(searchCalls[0]?.type).toBeUndefined();
+    expect(itSearches?.unresolved).toEqual([]);
+    expect(itSearches?.total).toBe(1);
+    expect(itSearches?.hits).toEqual([
+      {
+        card: matchingSpellCard,
+        evidence: {
+          sentence: magiciansRod.description,
+          matchedProperties: ['spell/trap', 'mentions "Dark Magician"'],
+        },
+      },
+    ]);
   });
 
   it('never lets the source card be a hit for itself in an it_* group', async () => {
@@ -623,6 +668,62 @@ describe('FindInteractions', () => {
       (call) => call.attribute !== undefined,
     );
     expect(summonSearchCall?.format).toBe('TCG');
+  });
+
+  it('finds Diabellstar under it_requires for Dark Magician of Destruction, via its in-text material clause', async () => {
+    const dmod = makeCard({
+      id: 59400890,
+      name: 'Dark Magician of Destruction',
+      description:
+        'Must be either Fusion Summoned, or Special Summoned (from your Extra Deck) during the turn a Spell Card or effect is activated, by banishing 1 Level 6 or higher DARK Spellcaster monster you control as material.',
+    });
+    const diabellstar = makeCard({
+      id: 72270339,
+      name: 'Diabellstar the Black Witch',
+      race: 'Spellcaster',
+      attribute: 'DARK',
+      level: 7,
+    });
+    const unrelatedCard = makeCard({ id: 1, name: 'Unrelated Card' });
+    const { repository } = fakeRepository({
+      findById: async () => dmod,
+      search: async () => ({
+        total: 2,
+        cards: [diabellstar, unrelatedCard],
+      }),
+    });
+    const useCase = new FindInteractions({ repository });
+
+    const result = await useCase.execute({ id: 59400890 });
+
+    const itRequires = result.groups.find((g) => g.group === 'it_requires');
+    expect(itRequires?.hits).toEqual([
+      {
+        card: diabellstar,
+        evidence: {
+          sentence:
+            'Must be either Fusion Summoned, or Special Summoned (from your Extra Deck) during the turn a Spell Card or effect is activated, by banishing 1 Level 6 or higher DARK Spellcaster monster you control as material.',
+          matchedProperties: ['DARK', 'Spellcaster', 'Level 6 or higher'],
+        },
+      },
+    ]);
+  });
+
+  it('reports a generic material requirement (kind alone) as unresolved instead of a hit', async () => {
+    const card = makeCard({
+      id: 37458564,
+      name: 'Cyberse Contract Witch',
+      typeline: ['Cyberse', 'Link', 'Effect'],
+      description: '2 monsters with the same Type',
+    });
+    const { repository } = fakeRepository({ findById: async () => card });
+    const useCase = new FindInteractions({ repository });
+
+    const result = await useCase.execute({ id: 37458564 });
+
+    const itRequires = result.groups.find((g) => g.group === 'it_requires');
+    expect(itRequires?.unresolved).toEqual(['monsters with the same Type']);
+    expect(itRequires?.hits).toEqual([]);
   });
 
   describe('FTS safety of the derived query text against a real FTS5 table', () => {

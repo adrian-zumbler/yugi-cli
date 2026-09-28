@@ -223,7 +223,7 @@ dependencies).
   FTS never decides precision by itself (no stemming, cannot check a
   `Level N or higher` window); the predicate is what keeps false positives
   out.
-- Six groups, always present in this order, with distinct evidence
+- Seven groups, always present in this order, with distinct evidence
   semantics: `mentioned_by_name`/`mentioned_by_archetype` (a sentence in the
   **candidate's** text quoting the source's exact name/archetype in double
   quotes); `enabled_by_properties` (a sentence in the **candidate's** text
@@ -231,11 +231,13 @@ dependencies).
   or an applicable Extra Deck/Tuner frame — ranked by
   `matchedProperties.length` so the most-constrained match wins);
   `it_searches`/`it_summons`/`it_sets` (the **source's own** sentence that
-  names the candidate as a target, parsed by `parseOutgoingEffects`).
-  `candidate.id === source.id` is never a hit in any group.
+  names the candidate as a target, parsed by `parseOutgoingEffects`);
+  `it_requires` (the **source's own** sentence that names a requirement,
+  parsed by `parseRequirements`). `candidate.id === source.id` is never a hit
+  in any group.
 - `unresolved` lists a group's raw spec text the parser could not resolve to
-  any structured field (name/archetype/attribute/race/level/frames); it
-  keeps every parsed effect visible even when precision isn't possible,
+  any structured field (name/archetype/attribute/race/level/frames/mentions);
+  it keeps every parsed effect visible even when precision isn't possible,
   instead of silently dropping it or manufacturing a huge low-value hit
   group. `truncated: true` on a group means at least one of its candidate
   queries hit the 500-candidate pool cap (`CANDIDATE_LIMIT` in
@@ -247,10 +249,60 @@ dependencies).
   on its own as no field at all (`Spell/Trap` alone still matches every
   Spell and every Trap in the catalog). A spec with only `kind` (and `raw`)
   always goes to `unresolved`, never to a search.
+- `mentions` (`TargetSpec.mentions`, `outgoing-effects.ts`) is a fourth kind
+  of structured constraint: the exact quoted card name a matching candidate's
+  own `description` must itself contain (`matchesSpec`:
+  `card.description.includes(\`"${mentions}"\`)`; `toSearchQuery`: the quoted
+  name as a `text` candidate phrase via `quotePhrase`, a helper moved to this
+  domain module — from its previous private copy in `find-interactions.ts` —
+  so both build FTS phrase text identically). Two grammars produce it, both
+  in `parseTargetSpec`'s per-fragment parsing: (a) `<kind> that
+  (specifically )?(lists|mentions|list|mention) (the card )?"X"( in its
+  text)?` right after the kind's noun keyword (`Dark Magical Curtain`'s own
+  `Spell/Trap that mentions "Dark Magician"`; `Magician's Rod`'s trailing
+  `"...to your hand, that specifically lists the card 'Dark Magician' in its
+  text."`, captured by `SEARCH_PATTERN`'s optional trailing group since it
+  falls after "to your hand" and appended to the last spec fragment before
+  parsing); (b) the back-reference form `<kind> that mentions it` /
+  `mention it`, resolved by `collectMatches` (not `parseTargetSpec`, which is
+  a pure per-fragment function with no knowledge of siblings) against the
+  previous fragment's own resolved `name` in the same compound spec (`Dark
+  Magician of Destruction`'s `"Dark Magician" or 1 card that mentions it` →
+  second fragment `{ kind: 'card', mentions: 'Dark Magician' }`).
+- `parseRequirements` (`src/domain/requirement-specs.ts`, pure, reuses
+  `parseTargetSpec`/`hasStructuredField` from `outgoing-effects.ts` rather
+  than duplicating the grammar) parses what a card demands instead of what it
+  does, as `OutgoingEffect[]` with `from: []` and action `material` or
+  `condition` (`OutgoingAction`'s two requirement values). Three sources: (1)
+  an Extra Deck material line — the first line of `description`, only for a
+  Fusion/Synchro/Xyz/Link card, only when it starts with a count or a quoted
+  string and doesn't contain "Summon" (a Summoning-condition line, not a
+  material line) — split on ` + ` into one spec per part, each with its
+  leading count stripped (`Elemental HERO Clay Guardian`'s `1 "Elemental
+  HERO" monster + 1 Warrior monster` → an archetype spec and a race spec;
+  `Stardust Dragon`'s `1 Tuner + 1+ non-Tuner monsters` → a frames spec and a
+  spec that stays `raw`-only, since "non-Tuner" isn't a noun keyword
+  `parseTargetSpec` recognizes); (2) an in-text material/cost clause —
+  `(by )?(banishing|banish|Tributing|Tribute|using|sending|send|discarding|
+  discard) <count> <spec> (you control|from your <zone(s)>|as (Fusion/
+  Synchro/Xyz/Link )?material)`, the spec captured lazily up to the first
+  terminator (`Dark Magician of Destruction`'s `by banishing 1 Level 6 or
+  higher DARK Spellcaster monster you control as material` → `{ level: {min:
+  6}, attribute: 'DARK', race: ['Spellcaster'], kind: 'monster' }`); (3) a
+  `you control` condition — `(If|While|When|if|while|when) you control
+  <spec>` up to the first `,`/`:`/`;`/`.`/end, never matching "your opponent
+  controls" (a different subject) or "you control no ..." (a negative
+  lookahead; never a requirement of the source's own) — a top-level ` or `
+  inside the captured text splits into two alternative specs only when BOTH
+  halves individually resolve to a structured field (`"Diabellstar" monster
+  or "Sinful Spoils" Spell/Trap`), so an "or" `parseTargetSpec` already
+  consumes internally (a Level window's "or higher", a race alternative) is
+  never mis-split.
 - Extending the parser: a new PSCT sentence pattern (a new verb, a new zone
   wording, a new qualifier grammar) goes in `src/domain/outgoing-effects.ts`
-  (its regex patterns, `parseTargetSpec`, `toSearchQuery`, `matchesSpec`). A
-  new property worth searching for (a new frame word, a new kind of
+  (its regex patterns, `parseTargetSpec`, `toSearchQuery`, `matchesSpec`) —
+  exported for reuse by `requirement-specs.ts` rather than duplicated there.
+  A new property worth searching for (a new frame word, a new kind of
   attribute/race phrasing) needs matching changes in **both**
   `src/domain/interaction-queries.ts` (the candidate phrase to derive) and
   `src/domain/interaction-evidence.ts` (the predicate that confirms it and
@@ -260,8 +312,8 @@ dependencies).
   only calls `CardRepository.search`/`findById`/`findByName`/`countCards`
   with a `SearchQuery`; it never builds SQL or FTS syntax itself, and the
   domain predicates it calls (`findInteractionEvidence`, `matchesSpec`,
-  `parseOutgoingEffects`) are pure functions over already-loaded `Card`
-  objects, with no I/O.
+  `parseOutgoingEffects`, `parseRequirements`) are pure functions over
+  already-loaded `Card` objects, with no I/O.
 
 ## MCP adapter
 

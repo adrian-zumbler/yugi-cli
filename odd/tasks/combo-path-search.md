@@ -47,7 +47,7 @@ Catalog 147.17 (14,586 cards), FTS phrase counts, all terms must match:
 | Decision | Choice | Rationale |
 |---|---|---|
 | Branch base | `feat/combo-path-search` stacked on `feat/mcp-server` `f0399ba` (already created with the handoff) | Keeps momentum; merging the stack stays the user's delivery decision |
-| Scope order | Stage A first (T1–T3: `interactions` + MCP), then Stage B (T4–T6: graph + `path` + MCP). Stage A is a shippable slice on its own | Stage A is the deterministic edge generator Stage B reuses; runtime evidence from A shapes B's confidence tiers |
+| Scope order | Stage A first (T1–T4: `interactions` + MCP + spec parser extension), then Stage B (T5–T7: graph + `path` + MCP). Stage A is a shippable slice on its own | Stage A is the deterministic edge generator Stage B reuses; runtime evidence from A shapes B's confidence tiers |
 | Candidate + predicate | FTS phrase queries generate candidates (superset); a pure domain predicate confirms the match on the candidate's `description` and extracts the evidence sentence | FTS has no stemming and cannot check `Level N or higher` windows; the predicate keeps precision and gives evidence |
 | Groups in Stage A | `mentioned_by_name`, `mentioned_by_archetype`, `enabled_by_properties` (T1); `it_searches`, `it_summons`, `it_sets` (T2). Generic Extra Deck material partners (`2 monsters`, `monsters with the same Type`) are **not** an `interactions` group (too noisy for humans); they become `material_for` edges in Stage B | Human-facing output stays precise; the graph needs the generic edges for the golden line's last step |
 | Graph build | Separate `graph` command (like `index`), not a `sync` hook. **Assumption**, revisit at T4 if the user prefers automatic rebuild | Precedent: `sync` stays ~1 s; explicit rebuilds are observable |
@@ -190,10 +190,11 @@ Route legend: `inline` = parent edits directly; `delegated` = one bounded writer
 
 - [x] **T1** `feat(interactions): derive property queries and evidence for a card` — `interaction-queries.ts`, `interaction-evidence.ts`, `FindInteractions`, `interactions` command, wiring, README. Route: delegated (writer trigger: 6+ non-trivial files; preparation reading belongs to the writer).
 - [x] **T2** `feat(interactions): parse outgoing searches, summons, and sets` — `outgoing-effects.ts`, new raw fixtures, `it_*` groups in `FindInteractions`, CLI/README update. Route: delegated.
-- [ ] **T3** `feat(mcp): expose card_interactions` — MCP tool + schemas, AGENTS.md recipe, README agent section. Route: delegated.
-- [ ] **T4** `feat(graph): extract card edges into SQLite` — schema v4, `BuildCardGraph`, `graph` command, coverage report, runtime numbers. Route: delegated.
-- [ ] **T5** `feat(graph): search paths between cards` — `FindPaths`, `path` command, golden-line tests. Route: delegated.
-- [ ] **T6** `feat(mcp): expose card_paths` — MCP tool, docs. Route: delegated.
+- [x] **T3** `feat(mcp): expose card_interactions` — MCP tool + schemas, AGENTS.md recipe, README agent section. Route: delegated.
+- [ ] **T4** `feat(interactions): resolve mention and requirement specs` — `mentions` target specs (`card that mentions it`, `Spell/Trap that mentions "X"`), `parseRequirements(card)` for Extra Deck material lines, in-text material/cost clauses, and `you control` conditions (`action: 'material' | 'condition'`), new `it_requires` group, MCP schema enums, docs. Route: delegated. (Inserted after Stage A evidence: without these specs the golden line's DMoD → Rod and Rod → Curtain steps are `unresolved`, and the graph has no `material_for`/`enables` source.)
+- [ ] **T5** `feat(graph): extract card edges into SQLite` — domain `extractEdges`, `CardGraphStore` port, schema v4 `card_edges`, `SqliteCardGraphStore`, `BuildCardGraph`, `graph` command, coverage report, runtime numbers. Route: delegated.
+- [ ] **T6** `feat(graph): search paths between cards` — `FindPaths`, `path` command, golden-line tests. Route: delegated.
+- [ ] **T7** `feat(mcp): expose card_paths and catalog_graph` — MCP tools, docs. Route: delegated.
 
 Acceptance criteria per task: strict TDD evidence (red → green), `pnpm check` green, one Conventional Commit with tests and docs, evidence row below. Feature acceptance: `interactions "Diabellstar the Black Witch"` lists `Dark Magician of Destruction` under `enabled_by_properties` with the "Level 6 or higher DARK Spellcaster" sentence as evidence; the three golden lines hold in T5.
 
@@ -208,6 +209,7 @@ After each writer returns: `gentle-ai review assess --cwd <repo> --json` over th
 | baseline | `8b0e2dc` | 32 / 283 | — | `pnpm check` green 2026-09-27 | 0 |
 | T1 | `bdce0e4` | 36 / 330 | medium (`executable_change`); RDD off → writer self-verification + parent spot check + parent readback of the domain modules and use case; one scoped correction (level window counted once per sentence; word-bounded race/Tuner matches so `Winged Beast`, `Beast-Warrior`, `non-Tuner` never match a Beast/Warrior/Tuner source) | `pnpm check` green (parent rerun). Runtime in a temp home, catalog 147.20 (14,590 cards): `interactions "Diabellstar the Black Witch"` → `mentioned_by_name` 0, `mentioned_by_archetype` 5, `enabled_by_properties` 870; **Dark Magician of Destruction rank 1** with evidence "…by banishing 1 Level 6 or higher DARK Spellcaster monster you control as material." and `matchedProperties` [DARK, Spellcaster, Level 6 or higher]; `--frame fusion` → 89 total, still rank 1; Advance Force (level-window-only) rank 57 after the correction; `interactions "Deception of the Sinful Spoils"` → `mentioned_by_archetype` 17 (includes Diabellstar via `Set 1 "Sinful Spoils" Spell/Trap`); unknown id → one stderr line, exit 1; wall time 0.36 s | 2,117 |
 | T2 | `fc17dc7` | 37 / 382 | medium (`executable_change`); RDD off → writer self-verification + parent spot check + parent readback of `outgoing-effects.ts`; one scoped correction (bare-kind specs such as `Spell/Trap` alone go to `unresolved` instead of a fake 500-hit group; `truncated` flag on every group when a candidate query reached the 500-candidate pool) | `pnpm check` green (parent rerun). Runtime, temp home, catalog 147.20: Diabellstar → `it_sets` 12/12 (`"Sinful Spoils"` Spell/Traps, labels [Sinful Spoils, spell/trap]); Dark Magician of Destruction → `it_searches` 1/1 (`Dark Magician` by name) + `unresolved` [card that mentions it]; Magician's Rod → `unresolved` [Spell/Trap]; Dark Magical Curtain → `it_summons` 318 (DARK Spellcaster monster, `their hand or Deck`), `unresolved` [Spell/Trap that mentions "Dark Magician"]; Snake-Eye Ash → `it_searches` 53 (Level 1 FIRE monster), `it_summons` 5/5. Full-catalog parse (14,590 cards): 3,567 cards with ≥1 effect (24.4%); 1,632 search / 2,282 summon / 218 set specs; 93.0% of specs carry ≥1 structured field; top unresolved: `card`, `Field Spell`, `face-up Pendulum Monster`, `Flip monster`, `card that mentions it`, `Continuous Trap`, `Equip Spell`, `Gemini monster` | 4,096 (T2: 1,979 = 3,071 + 49 − 1,141 fixture lines) |
+| T3 | `ab3c603` | 37 / 390 | medium (`executable_change` on AGENTS.md); RDD off → writer self-verification + parent spot check + parent readback of the handler, wiring, and AGENTS.md diff; no correction | `pnpm check` green (parent rerun). `pnpm build` + stdio client over `node dist/main.js mcp` in a temp home (catalog 147.20): 7 tools listed; `card_interactions({ name: 'Diabellstar the Black Witch', limit: 3, frameType: ['fusion'] })` → `enabled_by_properties` total 89, top hit Dark Magician of Destruction (59400890) with the Level 6 or higher DARK Spellcaster sentence and [DARK, Spellcaster, Level 6 or higher]; client closed cleanly, exit 0; `grep -rn "adapters/mcp" src/adapters/cli` empty | 4,759 (T3: 663) |
 
 ## Notes from T1
 
@@ -223,9 +225,23 @@ After each writer returns: `gentle-ai review assess --cwd <repo> --json` over th
 - Four parser tests use short constructed sentences built from real PSCT vocabulary (`up to N`, `A or B` race alternative, `Level N or lower`, back-reference); flagged in the test file.
 - Candidate pool cap (500 per query) can drop valid hits in `enabled_by_properties` for common properties (Diabellstar and Snake-Eye Ash report `truncated: true`); FTS rank keeps the most relevant candidates. Stage B must build edges from `listAll()` with the pure predicates, never through the capped search, so the graph stays complete.
 
+## Notes from T3
+
+- Writer batched the 8 tests in one edit and manufactured RED for two later behaviors by temporarily breaking them; recorded as a deviation from one-test-at-a-time.
+- `pnpm mcp:smoke` still calls `ask_question`, so it needs a vector index; T3 verification used a throwaway stdio client instead. Consider a `--no-index` mode for the smoke script when T7 touches it.
+
+## Stage B refinement (after Stage A evidence)
+
+- Edge kinds stored: `searches`, `summons`, `sets` (from `parseOutgoingEffects`), `material_for` (src satisfies dst's Extra Deck material line or an in-text material/cost clause), `enables` (src satisfies a `you control` condition of dst), `mentions` (dst's text quotes src's exact name; low confidence). Direction is always "src leads to dst".
+- Only STRUCTURED specs become stored edges. A generic spec (`2 monsters`, `monsters with the same Type`, a bare kind) or a broad one (more than 500 matching cards) is not materialized: `FindPaths` re-parses the target card's requirement specs at query time with the pure domain functions and tests the current card against them, so the golden line's last step (Rod or Dark Magician → Cyberse Contract Witch, "2 monsters with the same Type") is found without storing a million edges.
+- Confidence: exact name 1.0; archetype 0.9; other structured spec 0.7; `mentions` 0.3. A spec's evidence is the source sentence.
+- `enables` is stored only for structured `you control` conditions (e.g. `If you control a "Diabellstar" monster`). A generic activation condition such as DMoD's "during the turn a Spell Card or effect is activated" is not an edge; it stays visible as the step's evidence sentence in `path` output.
+- The graph is built from `listAll()` with the pure predicates (indexes by name/archetype/attribute in memory), never through the capped `search`.
+- Golden line (a) as graph steps: Diabellstar →(material_for, Level 6 or higher DARK Spellcaster you control) DMoD →(searches, card that mentions "Dark Magician") Magician's Rod →(searches, Spell/Trap that mentions "Dark Magician") Dark Magical Curtain →(summons, DARK Spellcaster monster) Dark Magician →(generic material, query-time) Cyberse Contract Witch; the 3-step variant Diabellstar → DMoD → Rod → CCW must also be found.
+
 ## Next step
 
-T3: delegate the writer with the MCP `card_interactions` contract.
+T4: delegate the writer with the mention/requirement spec contract.
 
 ## Open follow-ups (not blocking)
 

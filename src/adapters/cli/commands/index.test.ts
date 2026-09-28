@@ -71,6 +71,11 @@ function buildTestProgram(indexCatalog: IndexCatalog) {
         throw new Error('not used in these tests');
       },
     } as never,
+    findInteractions: {
+      execute: async () => {
+        throw new Error('not used in these tests');
+      },
+    } as never,
     createMcpServer: (() => {
       throw new Error('not used in these tests');
     }) as never,

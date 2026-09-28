@@ -61,6 +61,11 @@ function testDeps() {
       buildPassage: (card) => card.name,
     }),
     askQuestion: new AskQuestion({ repository, vectorStore, embedder }),
+    findInteractions: {
+      execute: async () => {
+        throw new Error('not used in these tests');
+      },
+    } as never,
     createMcpServer: (() => {
       throw new Error('not used in these tests');
     }) as never,

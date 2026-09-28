@@ -35,12 +35,14 @@ only point inward:
         │   CardRepository                  SyncCatalog                │
         │   CardVectorStore                  SearchCards, GetCard       │
         │   Embedder                         IndexCatalog, AskQuestion   │
+        │                                     FindInteractions           │
         └──────────────┬────────────────────────────────────────────┘
                         │ depends only on
                         ▼
         ┌───────────────────────────────────────────────────────────┐
         │                          domain                             │
-        │      CatalogVersion, Card, SearchQuery, rank-fusion           │
+        │  CatalogVersion, Card, SearchQuery, rank-fusion,              │
+        │  interaction-queries, interaction-evidence                    │
         └───────────────────────────────────────────────────────────┘
 ```
 
@@ -201,6 +203,52 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   yugi-cli card 4731783
   yugi-cli card "Nekroz Kaleidoscope" --json
   ```
+- `yugi-cli interactions <id|name>` — find cards that interact with one card,
+  with evidence. This is a candidate + predicate primitive: broad full-text
+  phrase queries derived from the card's own name, archetype, and properties
+  (attribute, race, level/rank window, extra-deck/Tuner frame) generate
+  high-recall candidates, then a pure predicate re-checks each candidate's own
+  description and keeps only the sentence that actually proves the
+  interaction — this is what lets it find connections name/archetype search
+  misses entirely. Identifier resolution is the same as `card`. Accepts the
+  same structured filter options as `search` (`--type`, `--frame`, `--race`,
+  `--attribute`, `--archetype`, `--level`, `--atk`, `--def`, `--link`,
+  `--scale`, `--format`, `--ban-tcg`, `--ban-ocg`, `--effect`/`--no-effect`),
+  applied to every derived query. `--limit <n>` (1..200, default 20) caps hits
+  per group.
+
+  Results are grouped: `mentioned_by_name` and `mentioned_by_archetype` are
+  direct quoted references to the card's own name/archetype in another card's
+  text; `enabled_by_properties` (monsters only) are cards whose text
+  references the source's attribute, race, a satisfied Level/Rank window, or
+  an applicable extra-deck/Tuner frame (e.g. "DARK Spellcaster", "Level 6 or
+  higher"). Every group is always present, even empty (`queries: []`,
+  `total: 0`).
+
+  Text output:
+  ```
+  Interactions for <name> (<id>)
+
+  == <group> (<shown>/<total>) ==
+  <name> (<id>) · <type> · <race>[ · <attribute>][ · Level n]
+    evidence: <sentence>
+  ```
+  `(none)` when a group has no hits. `--json` prints the full
+  `FindInteractionsResult` on one line.
+
+  Example — the connection name/archetype search on Diabellstar the Black
+  Witch never surfaces (she doesn't mention Dark Magician of Destruction by
+  name, and they don't share an archetype), because it's purely
+  property-based:
+  ```
+  yugi-cli interactions "Diabellstar the Black Witch"
+  ```
+  finds `Dark Magician of Destruction` under `enabled_by_properties`, with
+  evidence: "Must be either Fusion Summoned, or Special Summoned (from your
+  Extra Deck) during the turn a Spell Card or effect is activated, by
+  banishing 1 Level 6 or higher DARK Spellcaster monster you control as
+  material." (matched properties: `DARK`, `Spellcaster`, `Level 6 or
+  higher` — Diabellstar is a Level 7 DARK Spellcaster).
 - `yugi-cli question <text>` — answer a natural-language question about the
   local catalog with hybrid retrieval: the question is embedded and matched
   against the vector index (semantic, cross-language), while a second,

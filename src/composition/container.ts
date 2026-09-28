@@ -13,6 +13,7 @@ import { SqliteCardVectorStore } from '../adapters/sqlite/sqlite-card-vector-sto
 import { YgoprodeckCatalogSource } from '../adapters/ygoprodeck/ygoprodeck-catalog-source.js';
 import type { Embedder } from '../application/ports/embedder.js';
 import { AskQuestion } from '../application/use-cases/ask-question.js';
+import { FindInteractions } from '../application/use-cases/find-interactions.js';
 import { GetCard } from '../application/use-cases/get-card.js';
 import { GetCatalogStatus } from '../application/use-cases/get-catalog-status.js';
 import { IndexCatalog } from '../application/use-cases/index-catalog.js';
@@ -35,6 +36,7 @@ export interface Container {
   getCard: GetCard;
   indexCatalog: IndexCatalog;
   askQuestion: AskQuestion;
+  findInteractions: FindInteractions;
   createMcpServer(): Promise<McpServer>;
   createTransport(): Promise<Transport>;
   close(): void;
@@ -67,6 +69,7 @@ export function buildContainer(
     buildPassage,
   });
   const askQuestion = new AskQuestion({ repository, vectorStore, embedder });
+  const findInteractions = new FindInteractions({ repository });
 
   return {
     version: packageJson.version,
@@ -76,6 +79,7 @@ export function buildContainer(
     getCard,
     indexCatalog,
     askQuestion,
+    findInteractions,
     // The MCP SDK (`McpServer`, `StdioServerTransport`) and this project's own
     // MCP adapter are loaded only here, via dynamic `import()`, on the first
     // call — never at module load — so every command other than `mcp` (e.g.

@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AskQuestion } from '../../application/use-cases/ask-question.js';
+import type { FindInteractions } from '../../application/use-cases/find-interactions.js';
 import type { GetCard } from '../../application/use-cases/get-card.js';
 import type { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
 import type { IndexCatalog } from '../../application/use-cases/index-catalog.js';
@@ -12,12 +13,14 @@ import type { SearchQuery } from '../../domain/search-query.js';
 import {
   askQuestionInputShape,
   askQuestionOutputShape,
+  cardInteractionsInputShape,
   cardShape,
   catalogIndexInputShape,
   catalogIndexOutputShape,
   catalogStatusOutputShape,
   catalogSyncInputShape,
   catalogSyncOutputShape,
+  findInteractionsResultShape,
   getCardInputShape,
   searchCardsInputShape,
   searchCardsOutputShape,
@@ -31,6 +34,7 @@ export interface BuildMcpServerDeps {
   syncCatalog: SyncCatalog;
   indexCatalog: IndexCatalog;
   askQuestion: AskQuestion;
+  findInteractions: FindInteractions;
 }
 
 /** Maps each sync stage to a 1..3 progress step, in stage order. */
@@ -216,6 +220,31 @@ export function buildMcpServer(deps: BuildMcpServerDeps): McpServer {
         limit,
         filters,
       });
+      return textResult(result);
+    },
+  );
+
+  server.registerTool(
+    'card_interactions',
+    {
+      title: 'Card interactions',
+      description:
+        'Deterministic interaction finder for one card. Returns six groups with evidence: "mentioned_by_name" and "mentioned_by_archetype" (cards whose text quotes the card\'s name/archetype), "enabled_by_properties" (cards whose text references the card\'s Attribute, Type, Level/Rank window, or Extra Deck frame — ranked by how many properties the evidence sentence matches; this is how property-based enablers such as a Fusion that banishes "a Level 6 or higher DARK Spellcaster you control" are found), and "it_searches"/"it_summons"/"it_sets" (cards this card\'s own text adds, Special Summons, or Sets; evidence is this card\'s own sentence). "unresolved" lists effect targets the parser could not constrain (read the card text yourself); "truncated": true means totals are a lower bound. Recipe: call it on the starting card, follow promising hits with further card_interactions calls, verify the exact text with get_card, and narrow with the structured filters (e.g. frameType: ["fusion"]) when a group is large. Results are candidates for human verification, not rulings.',
+      inputSchema: cardInteractionsInputShape,
+      outputSchema: findInteractionsResultShape,
+    },
+    async (args) => {
+      if ((args.id === undefined) === (args.name === undefined)) {
+        throw new Error(
+          'card_interactions requires exactly one of "id" or "name"',
+        );
+      }
+      const { id, name, limit, ...filters } = args;
+      const input =
+        id !== undefined
+          ? { id, limit, filters }
+          : { name: name as string, limit, filters };
+      const result = await deps.findInteractions.execute(input);
       return textResult(result);
     },
   );

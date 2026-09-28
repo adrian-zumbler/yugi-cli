@@ -6,6 +6,11 @@ import {
   VectorIndexMissingError,
   VectorIndexStaleError,
 } from '../../application/use-cases/ask-question.js';
+import type {
+  FindInteractions,
+  FindInteractionsInput,
+  FindInteractionsResult,
+} from '../../application/use-cases/find-interactions.js';
 import type { GetCard } from '../../application/use-cases/get-card.js';
 import { CardNotFoundError } from '../../application/use-cases/get-card.js';
 import type { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
@@ -100,6 +105,151 @@ function unusedAskQuestion(): AskQuestion {
   } as unknown as AskQuestion;
 }
 
+function unusedFindInteractions(): FindInteractions {
+  return {
+    execute: async () => {
+      throw new Error('not used in these tests');
+    },
+  } as unknown as FindInteractions;
+}
+
+/**
+ * A realistic `FindInteractionsResult` fixture: one hit per group type
+ * (`mentioned_by_name`, `mentioned_by_archetype`, `enabled_by_properties`),
+ * one `it_*` group carrying both `effects` and `unresolved`, and
+ * `truncated: true` on the property group.
+ */
+function makeInteractionsResult(source: Card): FindInteractionsResult {
+  const mentionedByName = makeCard({
+    id: 1001,
+    name: 'Cyberse Contract Witch',
+    description: '"Diabellstar the Black Witch" can be used as material.',
+  });
+  const mentionedByArchetype = makeCard({
+    id: 1002,
+    name: 'Deception of the Sinful Spoils',
+    archetype: 'Sinful Spoils',
+    description: 'Set 1 "Sinful Spoils" Spell/Trap from your Deck.',
+  });
+  const enabledByProperties = makeCard({
+    id: 1003,
+    name: 'Dark Magician of Destruction',
+    frameType: 'fusion',
+    description:
+      'Must be Fusion Summoned by banishing 1 Level 6 or higher DARK Spellcaster monster you control as material.',
+  });
+  return {
+    card: source,
+    groups: [
+      {
+        group: 'mentioned_by_name',
+        queries: [
+          {
+            group: 'mentioned_by_name',
+            label: 'phrase "Diabellstar"',
+            phrases: ['Diabellstar'],
+          },
+        ],
+        total: 1,
+        hits: [
+          {
+            card: mentionedByName,
+            evidence: {
+              sentence:
+                '"Diabellstar the Black Witch" can be used as material.',
+              matchedProperties: [],
+            },
+          },
+        ],
+        effects: [],
+        unresolved: [],
+        truncated: false,
+      },
+      {
+        group: 'mentioned_by_archetype',
+        queries: [
+          {
+            group: 'mentioned_by_archetype',
+            label: 'phrase "Diabellstar"',
+            phrases: ['Diabellstar'],
+          },
+        ],
+        total: 1,
+        hits: [
+          {
+            card: mentionedByArchetype,
+            evidence: {
+              sentence: 'Set 1 "Sinful Spoils" Spell/Trap from your Deck.',
+              matchedProperties: [],
+            },
+          },
+        ],
+        effects: [],
+        unresolved: [],
+        truncated: true,
+      },
+      {
+        group: 'enabled_by_properties',
+        queries: [
+          {
+            group: 'enabled_by_properties',
+            label: 'phrase "DARK Spellcaster"',
+            phrases: ['DARK Spellcaster'],
+          },
+        ],
+        total: 1,
+        hits: [
+          {
+            card: enabledByProperties,
+            evidence: {
+              sentence:
+                'Must be Fusion Summoned by banishing 1 Level 6 or higher DARK Spellcaster monster you control as material.',
+              matchedProperties: ['DARK', 'Spellcaster', 'Level 6 or higher'],
+            },
+          },
+        ],
+        effects: [],
+        unresolved: [],
+        truncated: false,
+      },
+      {
+        group: 'it_searches',
+        queries: [],
+        total: 0,
+        hits: [],
+        effects: [
+          {
+            action: 'search',
+            from: ['Deck'],
+            spec: { raw: 'Spell/Trap' },
+            sentence: 'Add 1 Spell/Trap from your Deck to your hand.',
+          },
+        ],
+        unresolved: ['Spell/Trap'],
+        truncated: false,
+      },
+      {
+        group: 'it_summons',
+        queries: [],
+        total: 0,
+        hits: [],
+        effects: [],
+        unresolved: [],
+        truncated: false,
+      },
+      {
+        group: 'it_sets',
+        queries: [],
+        total: 0,
+        hits: [],
+        effects: [],
+        unresolved: [],
+        truncated: false,
+      },
+    ],
+  };
+}
+
 async function connectedClient(deps: BuildMcpServerDeps): Promise<{
   client: Client;
   close: () => Promise<void>;
@@ -124,6 +274,7 @@ function baseDeps(
     syncCatalog: unusedSyncCatalog(),
     indexCatalog: unusedIndexCatalog(),
     askQuestion: unusedAskQuestion(),
+    findInteractions: unusedFindInteractions(),
     ...overrides,
   };
 }
@@ -683,6 +834,214 @@ describe('buildMcpServer', () => {
     expect(text).toContain(
       'Vector index was built for catalog 147.16 but the local catalog is 147.17. Run "yugi-cli index".',
     );
+
+    await close();
+  });
+
+  it('lists card_interactions with a documented description and an input schema exposing id, name, limit, and the shared filters', async () => {
+    const { client, close } = await connectedClient(baseDeps());
+
+    const { tools } = await client.listTools();
+
+    const byName = new Map(tools.map((tool) => [tool.name, tool]));
+    const tool = byName.get('card_interactions');
+    expect(tool?.description).toBeTruthy();
+    expect((tool?.description?.length ?? 0) > 10).toBe(true);
+    expect(Object.keys(tool?.inputSchema.properties ?? {})).toEqual(
+      expect.arrayContaining([
+        'id',
+        'name',
+        'limit',
+        'type',
+        'frameType',
+        'race',
+        'attribute',
+        'archetype',
+        'format',
+        'banTcg',
+        'banOcg',
+        'level',
+        'atk',
+        'def',
+        'linkValue',
+        'pendulumScale',
+        'hasEffect',
+      ]),
+    );
+
+    await close();
+  });
+
+  it('card_interactions looks up by name and returns the use case result as structuredContent and text', async () => {
+    const source = makeCard({ id: 47, name: 'Diabellstar the Black Witch' });
+    const result = makeInteractionsResult(source);
+    const receivedInputs: FindInteractionsInput[] = [];
+    const { client, close } = await connectedClient(
+      baseDeps({
+        findInteractions: {
+          execute: async (input: FindInteractionsInput) => {
+            receivedInputs.push(input);
+            return result;
+          },
+        } as unknown as FindInteractions,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'card_interactions',
+      arguments: { name: 'Diabellstar the Black Witch' },
+    });
+
+    expect(response.isError).toBeFalsy();
+    expect(response.structuredContent).toEqual(result);
+    expect(response.content).toEqual([
+      { type: 'text', text: JSON.stringify(result) },
+    ]);
+
+    await close();
+  });
+
+  it('card_interactions looks up by id, forwarding { id } to the use case', async () => {
+    const source = makeCard({ id: 47, name: 'Diabellstar the Black Witch' });
+    const result = makeInteractionsResult(source);
+    const receivedInputs: FindInteractionsInput[] = [];
+    const { client, close } = await connectedClient(
+      baseDeps({
+        findInteractions: {
+          execute: async (input: FindInteractionsInput) => {
+            receivedInputs.push(input);
+            return result;
+          },
+        } as unknown as FindInteractions,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'card_interactions',
+      arguments: { id: 47 },
+    });
+
+    expect(receivedInputs).toEqual([{ id: 47, limit: undefined, filters: {} }]);
+    expect(response.isError).toBeFalsy();
+    expect(response.structuredContent).toEqual(result);
+
+    await close();
+  });
+
+  it('card_interactions forwards limit and structured filters to the use case', async () => {
+    const source = makeCard({ id: 47, name: 'Diabellstar the Black Witch' });
+    const result = makeInteractionsResult(source);
+    const receivedInputs: FindInteractionsInput[] = [];
+    const { client, close } = await connectedClient(
+      baseDeps({
+        findInteractions: {
+          execute: async (input: FindInteractionsInput) => {
+            receivedInputs.push(input);
+            return result;
+          },
+        } as unknown as FindInteractions,
+      }),
+    );
+
+    await client.callTool({
+      name: 'card_interactions',
+      arguments: {
+        name: 'Diabellstar the Black Witch',
+        limit: 3,
+        frameType: ['fusion'],
+      },
+    });
+
+    expect(receivedInputs).toEqual([
+      {
+        name: 'Diabellstar the Black Witch',
+        limit: 3,
+        filters: { frameType: ['fusion'] },
+      },
+    ]);
+
+    await close();
+  });
+
+  it('card_interactions is an isError when neither id nor name is given', async () => {
+    const { client, close } = await connectedClient(baseDeps());
+
+    const response = await client.callTool({
+      name: 'card_interactions',
+      arguments: {},
+    });
+
+    expect(response.isError).toBe(true);
+    const text = (response.content as { type: string; text: string }[])[0]
+      ?.text;
+    expect(text).toContain('exactly one');
+
+    await close();
+  });
+
+  it('card_interactions is an isError when both id and name are given', async () => {
+    const { client, close } = await connectedClient(baseDeps());
+
+    const response = await client.callTool({
+      name: 'card_interactions',
+      arguments: { id: 47, name: 'Diabellstar the Black Witch' },
+    });
+
+    expect(response.isError).toBe(true);
+    const text = (response.content as { type: string; text: string }[])[0]
+      ?.text;
+    expect(text).toContain('exactly one');
+
+    await close();
+  });
+
+  it('rejects card_interactions arguments with limit out of range, before the handler runs', async () => {
+    let called = false;
+    const { client, close } = await connectedClient(
+      baseDeps({
+        findInteractions: {
+          execute: async () => {
+            called = true;
+            throw new Error('should not be called');
+          },
+        } as unknown as FindInteractions,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'card_interactions',
+      arguments: { name: 'Diabellstar the Black Witch', limit: 999 },
+    });
+
+    expect(response.isError).toBe(true);
+    const text = (response.content as { type: string; text: string }[])[0]
+      ?.text;
+    expect(text).toContain('Input validation error');
+    expect(called).toBe(false);
+
+    await close();
+  });
+
+  it('surfaces a CardNotFoundError from card_interactions as isError with the same message', async () => {
+    const { client, close } = await connectedClient(
+      baseDeps({
+        findInteractions: {
+          execute: async () => {
+            throw new CardNotFoundError('999');
+          },
+        } as unknown as FindInteractions,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'card_interactions',
+      arguments: { id: 999 },
+    });
+
+    expect(response.isError).toBe(true);
+    const text = (response.content as { type: string; text: string }[])[0]
+      ?.text;
+    expect(text).toContain('Card not found: 999');
 
     await close();
   });

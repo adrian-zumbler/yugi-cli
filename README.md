@@ -387,15 +387,24 @@ match; `--force` re-downloads regardless.
 ## Use with AI agents (MCP)
 
 `yugi-cli mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io/)
-server over stdio, exposing the same six primitives as the CLI as typed tools
-with JSON input/output schemas: `catalog_status`, `catalog_sync`,
-`catalog_index`, `search_cards`, `get_card`, `ask_question`. No behavior lives
-in this adapter — every tool calls the same use case the matching CLI command
-calls, and returns both a JSON text block and `structuredContent` (validated
-against the tool's `outputSchema`). Domain errors (an empty catalog, a
-missing card, a missing/stale vector index, invalid arguments) surface as an
-`isError` result carrying the same message the CLI prints, never a stack
-trace, and the server never writes anything but protocol frames to stdout.
+server over stdio, exposing the same seven primitives as the CLI as typed
+tools with JSON input/output schemas: `catalog_status`, `catalog_sync`,
+`catalog_index`, `search_cards`, `get_card`, `ask_question`,
+`card_interactions`. No behavior lives in this adapter — every tool calls the
+same use case the matching CLI command calls, and returns both a JSON text
+block and `structuredContent` (validated against the tool's `outputSchema`).
+Domain errors (an empty catalog, a missing card, a missing/stale vector
+index, invalid arguments) surface as an `isError` result carrying the same
+message the CLI prints, never a stack trace, and the server never writes
+anything but protocol frames to stdout.
+
+`card_interactions` is an exploration tool for an agent chasing a combo or a
+question like "what interacts with this card": call it on a starting card,
+follow promising hits (especially in `enabled_by_properties` and the `it_*`
+groups) with further `card_interactions` calls on those cards, and verify the
+exact wording with `get_card` before treating a result as a ruling — see the
+`interactions` command above for the full group/evidence semantics, which
+`card_interactions` mirrors exactly.
 
 **Bootstrap order on a fresh machine**, same as the CLI: `catalog_sync` first
 (downloads ~25 MB), then `catalog_index` before `ask_question` will work.
@@ -423,6 +432,7 @@ for guaranteed precision.
 | `search_cards` | `text?`, `name?`, structured filters, `limit? (1-200)`, `offset?` | `total`, `cards[]`, `offset`, `count` |
 | `get_card` | exactly one of `id`/`name` | one `Card` |
 | `ask_question` | `question`, `limit? (1-50)`, structured filters | `question`, `modelId`, `cards[{card, score, vectorRank, textRank}]` |
+| `card_interactions` | exactly one of `id`/`name`, `limit? (1-200)`, structured filters | one `Card` plus six `groups[]` (`queries`, `total`, `hits[]`, `effects`, `unresolved`, `truncated`) |
 
 ### Registering with Claude Code
 
@@ -452,9 +462,10 @@ the server process, the same as for any other environment variable.
 
 `scripts/mcp-smoke.mjs` (tracked, dev-only, not part of `dist`) spawns
 `node dist/main.js mcp` over stdio through a real client, lists its tools,
-and calls `catalog_status`, `search_cards`, `get_card`, and `ask_question`
-against whatever catalog/index are present in `YUGI_CLI_HOME`, printing
-compact results and exiting non-zero if any call returns `isError`:
+and calls `catalog_status`, `search_cards`, `get_card`, `card_interactions`,
+and `ask_question` against whatever catalog/index are present in
+`YUGI_CLI_HOME`, printing compact results and exiting non-zero if any call
+returns `isError`:
 
 ```
 pnpm build

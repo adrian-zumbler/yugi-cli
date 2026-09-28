@@ -211,16 +211,73 @@ dependencies).
   `buildFilterQuery`. Add a new shared filter there, not by duplicating the
   option list in both command files.
 
+## Interactions (`FindInteractions`)
+
+- Candidate + predicate rule: `deriveInteractionQueries` (`interaction-queries.ts`)
+  turns a card's name, archetype, and monster properties into cheap,
+  high-recall FTS phrase queries (`CardRepository.search`); a pure domain
+  predicate, `findInteractionEvidence` (`interaction-evidence.ts`) for the
+  first three groups or `matchesSpec` (`outgoing-effects.ts`) for the
+  `it_*` groups, then re-checks each candidate's own `description` and
+  decides real precision, producing the human-readable evidence sentence.
+  FTS never decides precision by itself (no stemming, cannot check a
+  `Level N or higher` window); the predicate is what keeps false positives
+  out.
+- Six groups, always present in this order, with distinct evidence
+  semantics: `mentioned_by_name`/`mentioned_by_archetype` (a sentence in the
+  **candidate's** text quoting the source's exact name/archetype in double
+  quotes); `enabled_by_properties` (a sentence in the **candidate's** text
+  referencing the source's Attribute, Race, a satisfied Level/Rank window,
+  or an applicable Extra Deck/Tuner frame — ranked by
+  `matchedProperties.length` so the most-constrained match wins);
+  `it_searches`/`it_summons`/`it_sets` (the **source's own** sentence that
+  names the candidate as a target, parsed by `parseOutgoingEffects`).
+  `candidate.id === source.id` is never a hit in any group.
+- `unresolved` lists a group's raw spec text the parser could not resolve to
+  any structured field (name/archetype/attribute/race/level/frames); it
+  keeps every parsed effect visible even when precision isn't possible,
+  instead of silently dropping it or manufacturing a huge low-value hit
+  group. `truncated: true` on a group means at least one of its candidate
+  queries hit the 500-candidate pool cap (`CANDIDATE_LIMIT` in
+  `find-interactions.ts`), so `total`/`hits` are a lower bound, not a
+  confirmed complete count for that group.
+- `hasStructuredField` (`outgoing-effects.ts`) is what enforces that a bare
+  `kind` (`monster`, `spell`, `trap`, `spell/trap`, or `card`) alone never
+  counts as a structured constraint — every kind is exactly as unconstrained
+  on its own as no field at all (`Spell/Trap` alone still matches every
+  Spell and every Trap in the catalog). A spec with only `kind` (and `raw`)
+  always goes to `unresolved`, never to a search.
+- Extending the parser: a new PSCT sentence pattern (a new verb, a new zone
+  wording, a new qualifier grammar) goes in `src/domain/outgoing-effects.ts`
+  (its regex patterns, `parseTargetSpec`, `toSearchQuery`, `matchesSpec`). A
+  new property worth searching for (a new frame word, a new kind of
+  attribute/race phrasing) needs matching changes in **both**
+  `src/domain/interaction-queries.ts` (the candidate phrase to derive) and
+  `src/domain/interaction-evidence.ts` (the predicate that confirms it and
+  labels it in `matchedProperties`) — a candidate phrase with no matching
+  predicate clause never produces a hit.
+- Layer rule: `FindInteractions` (`application/use-cases/find-interactions.ts`)
+  only calls `CardRepository.search`/`findById`/`findByName`/`countCards`
+  with a `SearchQuery`; it never builds SQL or FTS syntax itself, and the
+  domain predicates it calls (`findInteractionEvidence`, `matchesSpec`,
+  `parseOutgoingEffects`) are pure functions over already-loaded `Card`
+  objects, with no I/O.
+
 ## MCP adapter
 
-- `src/adapters/mcp/server.ts`'s `buildMcpServer(deps)` registers six tools
-  (`catalog_status`, `catalog_sync`, `catalog_index`, `search_cards`,
-  `get_card`, `ask_question`) over `@modelcontextprotocol/sdk`'s `McpServer`.
+- `src/adapters/mcp/server.ts`'s `buildMcpServer(deps)` registers seven
+  tools (`catalog_status`, `catalog_sync`, `catalog_index`, `search_cards`,
+  `get_card`, `ask_question`, `card_interactions`) over
+  `@modelcontextprotocol/sdk`'s `McpServer`.
   No behavior lives here: every handler calls the matching use case and
   returns `{ content: [{ type: 'text', text: JSON.stringify(result) }],
   structuredContent: result }` via the shared `textResult` helper. It imports
   only `application`/`domain` (and the SDK/zod) — never a concrete adapter —
-  same as the CLI adapter.
+  same as the CLI adapter. `card_interactions` follows the exact same rules
+  as every other tool: it validates "exactly one of id or name" the same way
+  `get_card` does, builds its `filters` argument by spreading the remaining
+  parsed arguments (no translation layer), and lets a thrown domain error
+  propagate uncaught.
 - `src/adapters/mcp/schemas.ts` holds every tool's zod raw shapes (a
   `Record<string, ZodType>`, not a `z.object(...)`, since that's what the
   SDK's `registerTool` config expects for `inputSchema`/`outputSchema`).
@@ -228,10 +285,16 @@ dependencies).
   z.object(cardShape)` is a compile-time drift check (a `Card` field renamed
   or removed without updating `cardShape` fails to compile) — prefer this
   pattern over hand-maintaining a second, untyped copy of a use-case's result
-  shape. `searchFiltersShape` is shared by `search_cards` and `ask_question`
-  and matches `SearchQuery`'s filter fields one-for-one so parsed arguments
-  spread directly into a `Partial<SearchQuery>`/`AskQuestionFilters` without
-  a translation layer.
+  shape. `searchFiltersShape` is shared by `search_cards`, `ask_question`,
+  and `card_interactions` and matches `SearchQuery`'s filter fields
+  one-for-one so parsed arguments spread directly into a
+  `Partial<SearchQuery>`/`AskQuestionFilters`/`FindInteractionsInput.filters`
+  without a translation layer. `findInteractionsResultShape`,
+  `outgoingEffectShape`, and `targetSpecShape` mirror `FindInteractionsResult`,
+  `OutgoingEffect`, and `TargetSpec` the same way, each with its own
+  `z.ZodType<...>`-annotated drift check
+  (`findInteractionsResultSchema`, `outgoingEffectSchema`,
+  `targetSpecSchema`).
 - Errors are never caught and reformatted: a thrown domain error (or a
   handler's own validation error, e.g. `get_card`'s "exactly one of id or
   name") propagates and the SDK maps it to `{ isError: true, content: [{

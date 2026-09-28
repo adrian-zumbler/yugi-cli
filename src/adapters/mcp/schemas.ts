@@ -1,5 +1,21 @@
 import { z } from 'zod';
+import type {
+  FindInteractionsResult,
+  InteractionGroupResult,
+  InteractionHit,
+} from '../../application/use-cases/find-interactions.js';
 import type { Card } from '../../domain/card.js';
+import type { InteractionEvidence } from '../../domain/interaction-evidence.js';
+import type {
+  InteractionGroup,
+  InteractionQuery,
+} from '../../domain/interaction-queries.js';
+import type {
+  CardZone,
+  OutgoingAction,
+  OutgoingEffect,
+  TargetSpec,
+} from '../../domain/outgoing-effects.js';
 
 /**
  * Zod raw shape (a plain `{ key: ZodType }` object, per the MCP SDK's
@@ -166,3 +182,130 @@ export const askQuestionOutputShape = {
     }),
   ),
 };
+
+/** Mirrors `InteractionGroup` (`interaction-queries.ts`) field-for-field. */
+export const interactionGroupSchema: z.ZodType<InteractionGroup> = z.enum([
+  'mentioned_by_name',
+  'mentioned_by_archetype',
+  'enabled_by_properties',
+  'it_searches',
+  'it_summons',
+  'it_sets',
+]);
+
+/** Mirrors `InteractionQuery` (`interaction-queries.ts`) field-for-field. */
+export const interactionQueryShape = {
+  group: interactionGroupSchema,
+  label: z.string(),
+  phrases: z.array(z.string()),
+};
+
+export const interactionQuerySchema: z.ZodType<InteractionQuery> = z.object(
+  interactionQueryShape,
+);
+
+/** Mirrors `InteractionEvidence` (`interaction-evidence.ts`) field-for-field. */
+export const interactionEvidenceShape = {
+  sentence: z.string(),
+  matchedProperties: z.array(z.string()),
+};
+
+export const interactionEvidenceSchema: z.ZodType<InteractionEvidence> =
+  z.object(interactionEvidenceShape);
+
+/** Mirrors `CardZone` (`outgoing-effects.ts`) field-for-field. */
+export const cardZoneSchema: z.ZodType<CardZone> = z.enum([
+  'hand',
+  'Deck',
+  'GY',
+  'Extra Deck',
+  'banished',
+  'field',
+]);
+
+/** Mirrors `OutgoingAction` (`outgoing-effects.ts`) field-for-field. */
+export const outgoingActionSchema: z.ZodType<OutgoingAction> = z.enum([
+  'search',
+  'summon',
+  'set',
+]);
+
+/**
+ * Mirrors `TargetSpec` (`outgoing-effects.ts`) field-for-field; every field
+ * beyond `raw` is optional (never nullable), same as the TS type. The
+ * `z.ZodType<TargetSpec>` annotation on `targetSpecSchema` below is the
+ * compile-time drift check: a `TargetSpec` field renamed or removed without
+ * updating this shape fails to compile.
+ */
+export const targetSpecShape = {
+  raw: z.string(),
+  name: z.string().optional(),
+  archetype: z.string().optional(),
+  kind: z.enum(['monster', 'spell', 'trap', 'spell/trap', 'card']).optional(),
+  attribute: z.string().optional(),
+  race: z.array(z.string()).optional(),
+  level: z.object(numericRangeShape).optional(),
+  frames: z.array(z.string()).optional(),
+};
+
+export const targetSpecSchema: z.ZodType<TargetSpec> =
+  z.object(targetSpecShape);
+
+/**
+ * Mirrors `OutgoingEffect` (`outgoing-effects.ts`) field-for-field. The
+ * `z.ZodType<OutgoingEffect>` annotation on `outgoingEffectSchema` below is
+ * the compile-time drift check, same pattern as `cardSchema`/`targetSpecSchema`.
+ */
+export const outgoingEffectShape = {
+  action: outgoingActionSchema,
+  from: z.array(cardZoneSchema),
+  spec: targetSpecSchema,
+  sentence: z.string(),
+};
+
+export const outgoingEffectSchema: z.ZodType<OutgoingEffect> =
+  z.object(outgoingEffectShape);
+
+/** Mirrors `InteractionHit` (`find-interactions.ts`) field-for-field. */
+export const interactionHitShape = {
+  card: cardSchema,
+  evidence: interactionEvidenceSchema,
+};
+
+export const interactionHitSchema: z.ZodType<InteractionHit> =
+  z.object(interactionHitShape);
+
+/** Mirrors `InteractionGroupResult` (`find-interactions.ts`) field-for-field. */
+export const interactionGroupResultShape = {
+  group: interactionGroupSchema,
+  queries: z.array(z.object(interactionQueryShape)),
+  total: z.number().int(),
+  hits: z.array(interactionHitSchema),
+  effects: z.array(outgoingEffectSchema),
+  unresolved: z.array(z.string()),
+  truncated: z.boolean(),
+};
+
+export const interactionGroupResultSchema: z.ZodType<InteractionGroupResult> =
+  z.object(interactionGroupResultShape);
+
+export const cardInteractionsInputShape = {
+  id: z.number().int().optional(),
+  name: z.string().optional(),
+  limit: z.number().int().min(1).max(200).optional(),
+  ...searchFiltersShape,
+};
+
+/**
+ * Mirrors `FindInteractionsResult` (`find-interactions.ts`) field-for-field.
+ * The `z.ZodType<FindInteractionsResult>` annotation on
+ * `findInteractionsResultSchema` is the compile-time drift check, same
+ * pattern as `cardSchema`.
+ */
+export const findInteractionsResultShape = {
+  card: cardSchema,
+  groups: z.array(interactionGroupResultSchema),
+};
+
+export const findInteractionsResultSchema: z.ZodType<FindInteractionsResult> =
+  z.object(findInteractionsResultShape);

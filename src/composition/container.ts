@@ -95,6 +95,7 @@ export function buildContainer(
         syncCatalog,
         indexCatalog,
         askQuestion,
+        findInteractions,
       });
     },
     createTransport: async () => {

@@ -92,6 +92,23 @@ async function main() {
     );
   }
 
+  const interactions = await client.callTool({
+    name: 'card_interactions',
+    arguments: { name: 'Diabellstar the Black Witch', limit: 3 },
+  });
+  reportCall('card_interactions', interactions);
+  if (!interactions.isError) {
+    for (const group of interactions.structuredContent.groups) {
+      console.log(
+        `   ${group.group} ${group.total} truncated=${group.truncated}`,
+      );
+      const top = group.hits[0];
+      if (top) {
+        console.log(`     ${top.card.name}: ${top.evidence.sentence}`);
+      }
+    }
+  }
+
   const question = await client.callTool(
     {
       name: 'ask_question',

@@ -1,46 +1,22 @@
-# Feature: combo-path-search (HANDOFF, not started)
+# Feature: combo-path-search
 
 Locator: `odd/tasks/combo-path-search.md` (Engram mirror topic: `odd/combo-path-search/tasks`)
 
-Status: **handoff only**. The user chose this direction on 2026-09-27 and asked for a handoff document so the next session can take it. No code, tests, or branch work exists for this feature yet. Everything below is verified context, a proposed design, and a task sketch to be confirmed before implementation.
+Status: **in progress** (started 2026-09-27 on branch `feat/combo-path-search`, stacked on `feat/mcp-server` head `f0399ba`; handoff commit `8b0e2dc`).
 
-## How to resume (next session)
+## Objective
 
-1. `mem_context`, then `mem_search` scoped to project `yugi-cli` for `combo-path-search`, `property-based-search-gap`, `mcp-server`, `question-quality`; `mem_get_observation` on the mirror of this document.
-2. Read this file, then `AGENTS.md`, then the previous feature documents for conventions and gotchas: `odd/tasks/mcp-server.md`, `odd/tasks/question-hybrid.md`, `odd/tasks/card-search.md`, `odd/tasks/catalog-sync.md`, `odd/tasks/bootstrap-typescript-cli.md`.
-3. Confirm the open decisions listed at the end with the user (one question at a time), then create the feature branch and start T1.
+Deterministic tooling that answers "what interacts with this card, and how do I get from card A to card B" over the local catalog: an `interactions` primitive (Stage A) that derives property- and text-based interaction queries for one card and returns grouped hits with evidence, then an enabler graph and bounded path search (Stage B) with format legality and confidence, both exposed to agents through MCP.
 
-## Repository state at handoff
+## Problem and why
 
-- Branches, all unmerged, stacked on an empty `main` (root `ee2d833`): `feat/bootstrap-typescript-cli` → `feat/catalog-sync` → `feat/card-search` → `feat/question-hybrid` → `feat/mcp-server` (head `f0399ba`, clean tree). Delivery (merge, push, PR, chain strategy) remains the user's decision.
-- Toolchain: Node 22, pnpm 10, TypeScript 5.9 (NodeNext, strict), vitest 5, Biome 2.5. `pnpm check` = lint + typecheck + tests: 32 files, 283 tests green at `f0399ba`. Build: `pnpm build` → `dist/main.js`.
-- Commands: `sync`, `status`, `search`, `card`, `index`, `question`, `mcp`. Every command has `--json`; errors are one stderr line with exit 1. See `README.md`.
-- Architecture: hexagonal (`domain` → `application` use cases + ports → `adapters` ygoprodeck/sqlite/embeddings/cli/mcp → `composition`). Layer rules in `AGENTS.md`. Heavy dependencies (`@huggingface/transformers`, `@modelcontextprotocol/sdk`) are loaded with dynamic `import()` only by the commands that need them; `--version` stays at ~0.04 s.
-- Storage: `~/.yugi-cli/cards.db` (SQLite, schema v3: `meta`, `cards`, `cards_fts` FTS5 external content, `card_vectors` vec0 owned by the vector store). The user's real home is already synced (catalog 147.17, 14,586 cards) and indexed (multilingual-e5-small, 384 dims); the model cache lives at `~/.yugi-cli/models` (129 MB), so `index` will not download again. The session scratchpad used previously will not exist in the next session.
-- Strict TDD is on (user global `CLAUDE.md`); runner `pnpm test`. Conventional Commits, no AI attribution lines, artifacts in English. Never run the CLI against the real home during verification unless the user asks; use `YUGI_CLI_HOME=$(mktemp -d)`.
+- The motivating case (fully verified, see below): `Diabellstar the Black Witch` → `Dark Magician of Destruction` is a **property-based** connection (DARK, Spellcaster, Level 6 or higher, "you control", "as material", "during the turn a Spell Card or effect is activated"). Name/archetype search (`search diabellstar`, 9 hits) never surfaces it; property-derived phrase queries surface exactly it. The agent missed the user's better line because exploration was name-bounded.
+- The existing primitives (`search` phrases through `buildFtsMatch`, structured filters, `card`) are sufficient. What is missing is a deterministic tool that derives the right queries from a card's properties and text, keeps the evidence, and a path search over the resulting enabler graph.
+- The user chose the graph/path-search direction (option 3) over a single `interactions` primitive or documentation-only.
 
-## Why this feature (the motivating case, fully verified against the catalog)
+## Verified facts
 
-The user asked for a way to reach `Cyberse Contract Witch` (Link-2, "2 monsters with the same Type") from `Diabellstar the Black Witch` alone (plus one card as her summon cost), TCG-legal. The agent (this session) explored by name and archetype only and proposed the Azamina line. The user's own line is better and the agent missed it:
-
-1. Diabellstar (Spellcaster, DARK, Level 7) Special Summons herself and Sets `Deception of the Sinful Spoils`; activating `Deception` counts as a Spell Card activation.
-2. `Dark Magician of Destruction` (Fusion, Spellcaster DARK Level 8, TCG 2026-02-19): "Special Summoned (from your Extra Deck) during the turn a Spell Card or effect is activated, by banishing 1 Level 6 or higher DARK Spellcaster monster you control as material" → banish Diabellstar. On summon: "add 1 'Dark Magician' or 1 card that mentions it" → `Magician's Rod`.
-3. Normal Summon `Magician's Rod` → "add 1 Spell/Trap that specifically lists Dark Magician" → `Dark Magical Curtain` (Quick-Play, TCG 2026-09-04): each player Special Summons 1 DARK Spellcaster from hand or Deck → `Dark Magician` from Deck, then add another Spell/Trap mentioning Dark Magician.
-4. Rod + Dark Magician (or Rod + Destruction), both Spellcasters → `Cyberse Contract Witch`; its cost sends the face-up `Deception`, which re-Sets itself in the End Phase; a Ritual Monster is added.
-
-Why the agent missed it: the connection Diabellstar → Destruction is **property-based** (DARK, Spellcaster, Level ≥ 6, "you control", "as material", "Spell activated this turn"), not name-based. `search diabellstar` returns 9 cards that mention her by name; Destruction is not among them. Property-derived queries find it deterministically, each returning exactly that card:
-
-```
-yugi-cli search "DARK Spellcaster" "you control" --frame fusion
-yugi-cli search "Level 6 or higher" "DARK Spellcaster"
-yugi-cli search "as material" "DARK Spellcaster"
-```
-
-`question` in English close to card wording ranked it #1 (`"fusion monster that can be special summoned using a DARK Spellcaster on the field as material without a fusion spell" --frame fusion`); Spanish phrasing did not surface it (known model limit, see `odd/tasks/question-hybrid.md`).
-
-Conclusion: the primitives are sufficient; the missing piece is a deterministic tool that derives interaction queries from a card's properties and text, and a path search over the resulting enabler graph. The user explicitly chose the graph/path-search direction (option 3) over a single `interactions` primitive or documentation-only.
-
-## Verified facts about card text (catalog 147.17, FTS phrase counts, all terms must match)
+Catalog 147.17 (14,586 cards), FTS phrase counts, all terms must match:
 
 | Pattern | Cards |
 |---|---|
@@ -59,56 +35,197 @@ Conclusion: the primitives are sufficient; the missing piece is a deterministic 
 | Link monsters with "2 monsters" | 126 |
 | "or higher" / "or lower" | 499 / 799 |
 
-Card text is English only, consistent PSCT wording (Problem-Solving Card Text), which makes regex extraction feasible for the common patterns. Card names inside text are always double-quoted (e.g., `"Dark Magician"`), archetype references too (e.g., `"Sinful Spoils" card`). Pendulum `desc` contains both effects. Data fields available per card: type, frameType, race (Type), attribute, level, atk, def, linkValue, linkMarkers, pendulumScale, archetype, typeline, formats, banlist (tcg/ocg/goat), dates.
+- Card text is English only, consistent PSCT wording. Card names inside text are always double-quoted (`"Dark Magician"`), archetype references too (`"Sinful Spoils" card`). Pendulum `description` contains both effects.
+- Property-derived queries that each return exactly `Dark Magician of Destruction`:
+  `search "DARK Spellcaster" "you control" --frame fusion`, `search "Level 6 or higher" "DARK Spellcaster"`, `search "as material" "DARK Spellcaster"`.
+- The golden line (TCG-legal, verified against card texts): Diabellstar (sets `Deception of the Sinful Spoils`; activating it counts as a Spell activation) → `Dark Magician of Destruction` (banish Diabellstar as material; adds `Magician's Rod`) → Normal Summon Rod (adds `Dark Magical Curtain`) → Curtain (Special Summons `Dark Magician` from Deck) → Rod + Dark Magician (both Spellcasters) → `Cyberse Contract Witch`.
+- `cards_fts` (FTS5 external content over `name`, `description`, `archetype`, `race`, `type`; unicode61, no stemming: "monster" ≠ "monsters"). `SearchQuery.text` is parsed by `buildFtsMatch` (quoted segments become phrases; everything is quoted safely). `CardRepository.search` does not validate `limit`; use cases do.
+- Baseline at `8b0e2dc`: `pnpm check` green, 32 files, 283 tests.
 
-## Proposed design (to be confirmed, then refined in the design contract)
+## Decisions
 
-### Stage A: deterministic interaction queries (edge generator for one card)
+| Decision | Choice | Rationale |
+|---|---|---|
+| Branch base | `feat/combo-path-search` stacked on `feat/mcp-server` `f0399ba` (already created with the handoff) | Keeps momentum; merging the stack stays the user's delivery decision |
+| Scope order | Stage A first (T1–T3: `interactions` + MCP), then Stage B (T4–T6: graph + `path` + MCP). Stage A is a shippable slice on its own | Stage A is the deterministic edge generator Stage B reuses; runtime evidence from A shapes B's confidence tiers |
+| Candidate + predicate | FTS phrase queries generate candidates (superset); a pure domain predicate confirms the match on the candidate's `description` and extracts the evidence sentence | FTS has no stemming and cannot check `Level N or higher` windows; the predicate keeps precision and gives evidence |
+| Groups in Stage A | `mentioned_by_name`, `mentioned_by_archetype`, `enabled_by_properties` (T1); `it_searches`, `it_summons`, `it_sets` (T2). Generic Extra Deck material partners (`2 monsters`, `monsters with the same Type`) are **not** an `interactions` group (too noisy for humans); they become `material_for` edges in Stage B | Human-facing output stays precise; the graph needs the generic edges for the golden line's last step |
+| Graph build | Separate `graph` command (like `index`), not a `sync` hook. **Assumption**, revisit at T4 if the user prefers automatic rebuild | Precedent: `sync` stays ~1 s; explicit rebuilds are observable |
+| `treated_as` alternate names | Out of scope for this feature (142 cards, needs schema column + `sync` change); tracked as follow-up | Keeps Stage A schema-free |
+| Precision sample | Evaluation set chosen by the agent from the motivating line plus staples; the user may replace it with ~50 cards from their decks later | Unblocks T4 without waiting |
+| Output stance | Every result carries evidence text; `path` results are "candidate lines for human verification", never "this combo works" | No rules engine; false positives are the main risk |
 
-`yugi-cli interactions <id|name> [--json] [--format TCG|OCG] [--limit]`: given a card, derive queries from its properties and text, run them through the existing `SearchCards` use case, and return grouped hits with the evidence snippet (the matched phrase) per hit. Groups:
+## Scope
 
-- `mentioned_by_name`: cards whose text contains `"<Name>"` (also alternate quoted name if `treated_as` exists in API misc_info; not stored today, evaluate adding it in a schema v4 since only 142 cards have it).
-- `mentioned_by_archetype`: `"<Archetype>"` in text, when the card has one.
-- `enabled_by_properties`: phrase queries built from `<Attribute> <Type>`, `<Type> monster`, `Level <N>`, `Level <N> or higher/lower` windows around N, `<card type words>` (Fusion/Synchro/Xyz/Link/Ritual/Pendulum), combined with role words: `you control`, `as material`, `Tribute`, `banish`, `from your hand`, `from your Deck`, `from your GY`. Each query is a set of quoted phrases (safe by construction through `buildFtsMatch`).
-- `generic_material_partners`: for Link/Xyz/Synchro/Fusion monsters whose material text is generic (`2 monsters with the same Type`, `2 Level 4 monsters`, `1 Tuner + 1 or more non-Tuner monsters`), the card's own Type/Level/Attribute make it a valid partner; report the candidate Extra Deck monsters.
-- `it_searches` / `it_summons` (outgoing): parse the card's own text for `add 1 <spec> from your Deck to your hand` and `Special Summon 1 <spec> from your <hand|Deck|GY|Extra Deck>` and resolve `<spec>` into a structured filter (name, archetype, Type, Attribute, Level range, card type) → run `search` with that filter → candidate targets.
+In scope: domain modules for interaction queries, evidence matching, and outgoing-effect parsing; `FindInteractions` use case; `interactions` command; MCP `card_interactions`; schema v4 `card_edges`; `graph` command and `BuildCardGraph` use case; `FindPaths` use case and `path` command; MCP `card_paths`; README and AGENTS.md sections.
 
-Expose as MCP tool `card_interactions` with the same grouping and evidence, and document the exploration recipe in the tool description and `AGENTS.md`.
+Out of scope: rules engine or simulation; automatic deck building; Spanish query translation; `treated_as`; LLM-assisted annotation; npm publishing; HTTP MCP transport.
 
-### Stage B: enabler graph and path search
+## Constraints
 
-- `index-graph` step (or part of `sync`): extract typed edges for all cards into a new table `card_edges(src_id, dst_id, kind, evidence TEXT, confidence REAL, PRIMARY KEY(src_id, dst_id, kind))` (schema v4). Edge kinds: `searches` (adds to hand), `summons` (Special Summons from hand/Deck/GY/Extra Deck), `sets` (Sets a Spell/Trap from Deck), `material_for` (src satisfies dst's material/condition by properties or name), `enables` (src activation satisfies a condition such as "during the turn a Spell Card is activated"), `mentions` (fallback, low confidence). Confidence by extraction path: exact quoted name 1.0; archetype 0.9; structured property spec 0.7; generic material 0.5; free mention 0.3.
-- `path <from> <to> [--max-steps 4] [--format TCG] [--min-confidence 0.5] [--json]`: bounded BFS/DFS over `card_edges`, ranked by product of confidences and step count, returning candidate lines with each step's evidence snippet. Constraints: legal in the chosen format (banlist not Forbidden, present in `formats`), optional resource accounting (Normal Summon count, once-per-turn names) as annotations, not hard rules. Output is explicitly "candidate lines for human verification", never "this combo works".
-- MCP tool `card_paths` with the same options.
-- Acceptance golden lines (must be found within 4–5 steps in TCG): (a) Diabellstar → Deception → Dark Magician of Destruction → Magician's Rod → Dark Magical Curtain → Cyberse Contract Witch (edges: sets, enables + material_for, searches, searches, summons, material_for generic); (b) Diabellstar → Deception → The Hallowed Azamina/Azamina Debtors → Azamina Mu Rcielago → Elzette → Cyberse Contract Witch; (c) a negative: no path through `Original Sinful Spoils - Snake-Eye` when `--format TCG` (Forbidden).
+- Strict TDD, behavior-first, one test → red → green → refactor. Domain modules tested as pure functions; use cases with in-memory fakes of ports; SQLite adapters against a real temp database; CLI through `buildProgram(deps)` with `exitOverride()` and captured output; MCP through a real `Client` over `InMemoryTransport`.
+- Real card texts in tests come from `src/adapters/ygoprodeck/fixtures/catalog-sample.json` or from new raw API samples added under the same `fixtures/` directory (unmodified API bodies). Never hand-write approximations of card text for fixtures; short inline texts are fine for unit tests of the parser as long as they use real PSCT wording.
+- Layer rules from `AGENTS.md`: domain imports nothing; use cases import domain + ports; adapters import application/domain only; `composition` wires. `.js` extensions on relative imports.
+- All user or card text destined for FTS goes through `SearchQuery.text` (→ `buildFtsMatch`); never interpolate into SQL.
+- Reuse `CardNotFoundError` (`get-card.ts`) and `CatalogEmptyError` (`search-cards.ts`); never redefine.
+- Never run the CLI against the real home during verification; use `YUGI_CLI_HOME=$(mktemp -d)`. A real `sync` into a temp home is allowed for runtime evidence (network, ~1 s).
+- Artifacts in English; Conventional Commits; no AI attribution; ~400 authored changed lines per task is a heuristic only, never a reason to shrink diffs cosmetically.
 
-### Precision strategy and risks
+## TDD configuration
 
-- Regex over PSCT is the deterministic core; start with the top patterns by frequency above and measure coverage (percentage of cards with at least one outgoing edge) and precision on a hand-labeled sample of ~50 cards from the user's decks.
-- False positives are the main risk (generic mentions, "except" clauses, opponent-side effects such as `Dark Magical Curtain` letting the opponent summon). Mitigations: confidence tiers, negative-clause detection (`except`, `cannot`, `your opponent`), evidence snippets in every result, and `--min-confidence`.
-- Optional later: an LLM-assisted offline annotation pass to label ambiguous edges, stored with `confidence` and `source = 'llm'`, never in the default path. Keep the core deterministic and offline.
-- Do not attempt full rules simulation; resource accounting stays advisory.
+- Mode: **on** (strict). Source: user global `CLAUDE.md`. Runner: `pnpm test` (`vitest run`); focused `pnpm vitest run <path>`. Full gate: `pnpm check` (biome lint + `tsc --noEmit` + vitest).
 
-## Task sketch (confirm before creating the branch)
+## Delivery strategy
 
-Route legend: `inline` = parent edits directly; `delegated` = one bounded writer (Agent, model sonnet).
+- `ask-on-risk`. Forecast: ~2,900 authored changed lines (T1 ≈ 600, T2 ≈ 500, T3 ≈ 250, T4 ≈ 700, T5 ≈ 600, T6 ≈ 250) ≫ 400. Slices if PRs are opened: one per task commit. Chain strategy (`stacked-to-main` vs `feature-branch-chain`) pending the user's decision, deferred to PR time as in previous features. Commits linear on `feat/combo-path-search`.
+- RDD: off (global), read 2026-09-27. Verification per task follows the RDD-off tier from `gentle-ai review assess`.
+- Running authored line count: updated per task in the evidence table (T1: 2,117 = `git show --stat bdce0e4`, 2,116 insertions + 1 deletion).
 
-- **T1** `feat(interactions): derive property queries for a card` — domain `interaction-queries.ts` (pure: card → list of `{ group, phrases[], filters }`), unit tests including Diabellstar → the three queries above; use case `FindInteractions` running them through `CardRepository.search` and deduplicating hits with evidence; `interactions` command with `--json`. Delegated.
-- **T2** `feat(interactions): parse outgoing searches and summons` — PSCT spec parser (`add 1 … from your Deck to your hand`, `Special Summon 1 … from …`) → structured filters; tests on real fixture texts (Magician's Rod, Dark Magician of Destruction, Dark Magical Curtain, Snake-Eye Ash, Deception). Delegated.
-- **T3** `feat(mcp): expose card_interactions` — MCP tool with grouped output and recipe in the description; AGENTS.md exploration recipe. Delegated.
-- **T4** `feat(graph): extract card edges into SQLite` — schema v4 `card_edges`, `index-graph` command (or `sync` hook), coverage/precision report command output; tests on fixtures; runtime coverage numbers recorded. Delegated.
-- **T5** `feat(graph): search paths between cards` — bounded path search with format legality and confidence threshold, `path` command, golden-line tests (a, b, c above). Delegated.
-- **T6** `feat(mcp): expose card_paths` and docs. Delegated.
-- Each task: strict TDD, one Conventional Commit, docs alongside, `pnpm check` green, evidence row in this document. Delivery strategy `ask-on-risk`; forecast well above 400 lines, so slice per task if PRs are opened; chain strategy still pending the user.
+## Design contract
 
-## Open decisions for the user (ask one at a time, at the start of the next session)
+### Stage A
 
-1. Branch base: stack on `feat/mcp-server` (`f0399ba`) or first merge the five branches into `main`? Stacking keeps momentum; merging simplifies history. The user has not decided delivery yet.
-2. Scope order: Stage A alone first (interactions primitive, quick win) or straight into Stage B with Stage A as its first tasks (as sketched)?
-3. `index-graph` as a separate command versus automatic after `sync`. Separate keeps `sync` fast (~1 s) and makes graph rebuilds explicit; automatic keeps the graph always current.
-4. Whether to store `treated_as` (API `misc_info.treated_as`, 142 cards) and alternate names for name-mention edges (needs schema v4 columns and a `sync` change).
-5. Hand-labeled precision sample: does the user want to provide ~50 cards from their decks as the evaluation set?
+#### `src/domain/interaction-queries.ts` (T1, pure)
+
+```ts
+export type InteractionGroup =
+  | 'mentioned_by_name'
+  | 'mentioned_by_archetype'
+  | 'enabled_by_properties';
+
+export interface InteractionQuery {
+  group: InteractionGroup;
+  /** Human-readable label, e.g. 'phrase "DARK Spellcaster"' */
+  label: string;
+  /** Phrases that must all appear (AND); each becomes a quoted phrase in SearchQuery.text */
+  phrases: string[];
+}
+
+export function deriveInteractionQueries(card: Card): InteractionQuery[];
+```
+
+- `mentioned_by_name`: one query, phrase = the card's name.
+- `mentioned_by_archetype`: one query when `archetype !== null`, phrase = the archetype.
+- `enabled_by_properties` (monsters only, i.e. `attribute !== null` or `race` is a monster Type; Spells/Traps yield none): phrases
+  `"<ATTRIBUTE> <Race>"`, `"<Race> monster"`, `"<Race> monsters"`, `"<ATTRIBUTE> monster"`, `"<ATTRIBUTE> monsters"`, and when `level !== null`: `"Level <N>"` (Xyz frames use `"Rank <N>"`), `"or higher"`, `"or lower"`. Frame words when applicable: `"Fusion Monster"`, `"Synchro Monster"`, `"Xyz Monster"`, `"Link Monster"`, `"Ritual Monster"`, `"Pendulum Monster"`, `"Tuner"` (from `typeline`). Generic "or higher"/"or lower" phrases are cheap candidates; the predicate below does the real filtering.
+
+#### `src/domain/interaction-evidence.ts` (T1, pure)
+
+```ts
+export interface InteractionEvidence {
+  /** The sentence of `candidate.description` that proves the interaction */
+  sentence: string;
+  /** Which properties of `source` the sentence references, e.g. ['DARK', 'Spellcaster', 'Level 6 or higher'] */
+  matchedProperties: string[];
+}
+
+export function findInteractionEvidence(
+  source: Card,
+  candidate: Card,
+  group: InteractionGroup,
+): InteractionEvidence | null;
+```
+
+- Sentences: split `candidate.description` on sentence boundaries (`.`, `!`, `?`, `;`? no — only `.`/`!`/`?` followed by whitespace, and on line breaks `\r\n`/`\n`).
+- `mentioned_by_name`: a sentence containing the exact quoted name `"<name>"` (double quotes included, case-sensitive). `candidate.id === source.id` is never a hit (self "once per turn" clauses).
+- `mentioned_by_archetype`: a sentence containing the exact quoted archetype `"<archetype>"`. Excludes self.
+- `enabled_by_properties`: a sentence that references at least one property of `source`: the `<ATTRIBUTE> <Race>` pair, `<Race> monster(s)`, `<ATTRIBUTE> monster(s)`, a frame word matching `frameType`/`typeline`, or a Level/Rank clause `Level N`, `Level N or higher`, `Level N or lower` (same for `Rank`) satisfied by `source.level`. Excludes self. `matchedProperties` lists every property the sentence satisfies; a sentence with a Level window that the source does **not** satisfy contributes nothing. Pick the sentence with the most matched properties.
+- Not in T1: negation/opponent detection (`except`, `cannot`, `your opponent`); the sentence itself is the evidence a human or agent reads. Stage B adds confidence and caveats.
+
+#### `src/application/use-cases/find-interactions.ts` (T1)
+
+```ts
+export interface FindInteractionsInput {
+  id?: number;
+  name?: string;
+  limit?: number;             // hits per group, 1..200, default 20
+  filters?: Partial<SearchQuery>; // structured filters applied to every query (format, frameType, ...)
+}
+
+export interface InteractionHit {
+  card: Card;
+  evidence: InteractionEvidence;
+}
+
+export interface InteractionGroupResult {
+  group: InteractionGroup;
+  queries: InteractionQuery[]; // the queries actually run, for transparency
+  total: number;               // confirmed hits before `limit`
+  hits: InteractionHit[];      // sorted by matchedProperties.length desc, then name asc
+}
+
+export interface FindInteractionsResult {
+  card: Card;
+  groups: InteractionGroupResult[];
+}
+```
+
+- Deps: `{ repository: CardRepository }`. Resolves the source card like `GetCard` (exactly one of `id`/`name`, `CardNotFoundError` from `get-card.ts`); throws `CatalogEmptyError` (from `search-cards.ts`) when `countCards() === 0`; validates `limit` (`InvalidSearchQueryError`-style message, reuse the existing error class if it fits).
+- For every derived query: `repository.search({ text: phrases quoted and joined, ...filters, limit: 500, offset: 0 })`, then `findInteractionEvidence` on each returned card; dedupe by card id per group keeping the evidence with the most matched properties; sort; slice to `limit`. Groups with zero queries (e.g. no archetype) still appear with `queries: []`, `total: 0`.
+
+#### `src/adapters/cli/commands/interactions.ts` (T1)
+
+- `interactions <identifier> [--json] [--limit <n>] + addFilterOptions` (shared `--type/--frame/--race/--attribute/--archetype/…/--format/--ban-tcg/--ban-ocg/--effect`). Identifier resolution as in `card` (numeric → id, else name).
+- Text output: header `Interactions for <name> (<id>)`, then per group `== <group> (<shown>/<total>) ==`, each hit as `<name> (<id>) · <type> · <Race>[ · <ATTR>][ · Level N]` and an indented `evidence: <sentence>` line; empty groups print `(none)`. `--json` prints `FindInteractionsResult` on one line.
+- Registered in `program.ts`, wired in `container.ts`; README command section.
+
+#### `src/domain/outgoing-effects.ts` (T2, pure)
+
+- `parseOutgoingEffects(card: Card): OutgoingEffect[]` over PSCT sentences: `add 1 <spec> from your Deck to your hand` → `search`; `Special Summon 1 <spec> from your <hand|Deck|GY|Extra Deck>` → `summon` with `from`; `Set 1 <spec> from your Deck` → `set`. `<spec>` resolves to a `TargetSpec` (exact quoted name, quoted archetype + card kind, `<ATTRIBUTE> <Race> monster`, `Level N [or higher|or lower]`, card type words) and `toSearchQuery(spec): Partial<SearchQuery> & { text?: string }`. Fixture-backed tests on Magician's Rod, Dark Magician of Destruction, Dark Magical Curtain, Deception of the Sinful Spoils, Snake-Eye Ash (raw API bodies added to `fixtures/`).
+- `FindInteractions` gains groups `it_searches`, `it_summons`, `it_sets`: each parsed effect becomes a query with its own evidence sentence (the effect's sentence) and `matchedProperties` = the spec's constraints.
+
+#### MCP `card_interactions` (T3)
+
+- `src/adapters/mcp/server.ts` registers `card_interactions` with input shape `{ id?, name?, limit?, ...searchFiltersShape }` and an output shape mirroring `FindInteractionsResult` (compile-time drift check like `cardSchema`). Description written for agents as an exploration recipe: start from the card, read `enabled_by_properties` and `it_*` groups, follow hits with further `card_interactions` calls, verify with `get_card`. AGENTS.md documents the recipe and the candidate + predicate rule.
+
+### Stage B (outline, refined at T4 with Stage A runtime evidence)
+
+- Schema v4 `card_edges(src_id, dst_id, kind, evidence, confidence, PRIMARY KEY(src_id, dst_id, kind))`; edge kinds `searches`, `summons`, `sets`, `material_for`, `enables`, `mentions`; confidence by extraction path (exact name 1.0, archetype 0.9, structured spec 0.7, generic material 0.5, free mention 0.3). Built by `BuildCardGraph` from `listAll()` + the Stage A domain functions, replaced atomically per build, `meta` keys `graph_catalog_version`, `graph_edge_count`; `graph` command with coverage report (share of cards with ≥1 outgoing edge).
+- `FindPaths` bounded BFS over `card_edges` with `--max-steps` (default 4), `--format`, `--min-confidence`, ranking by product of confidences then step count; `path <from> <to>` command; golden lines (a) Diabellstar → Cyberse Contract Witch via Dark Magician of Destruction, (b) via Azamina, (c) no path through a Forbidden card under `--format TCG`.
+- MCP `card_paths`.
+
+## Tasks
+
+Route legend: `inline` = parent edits directly; `delegated` = one bounded writer (Agent, model sonnet) with the verification gate below. Trigger evidence recorded per task.
+
+- [x] **T1** `feat(interactions): derive property queries and evidence for a card` — `interaction-queries.ts`, `interaction-evidence.ts`, `FindInteractions`, `interactions` command, wiring, README. Route: delegated (writer trigger: 6+ non-trivial files; preparation reading belongs to the writer).
+- [ ] **T2** `feat(interactions): parse outgoing searches, summons, and sets` — `outgoing-effects.ts`, new raw fixtures, `it_*` groups in `FindInteractions`, CLI/README update. Route: delegated.
+- [ ] **T3** `feat(mcp): expose card_interactions` — MCP tool + schemas, AGENTS.md recipe, README agent section. Route: delegated.
+- [ ] **T4** `feat(graph): extract card edges into SQLite` — schema v4, `BuildCardGraph`, `graph` command, coverage report, runtime numbers. Route: delegated.
+- [ ] **T5** `feat(graph): search paths between cards` — `FindPaths`, `path` command, golden-line tests. Route: delegated.
+- [ ] **T6** `feat(mcp): expose card_paths` — MCP tool, docs. Route: delegated.
+
+Acceptance criteria per task: strict TDD evidence (red → green), `pnpm check` green, one Conventional Commit with tests and docs, evidence row below. Feature acceptance: `interactions "Diabellstar the Black Witch"` lists `Dark Magician of Destruction` under `enabled_by_properties` with the "Level 6 or higher DARK Spellcaster" sentence as evidence; the three golden lines hold in T5.
+
+## Verification gate (RDD off)
+
+After each writer returns: `gentle-ai review assess --cwd <repo> --json` over the diff → passive: structural readback; medium: writer self-verification; high: writer self-verification + independent verifier. Parent spot check re-runs `pnpm check` before every commit.
+
+## Progress and evidence
+
+| Task | Commit | Tests (files/tests) | Assess tier | Verification | Authored lines (cumulative) |
+|---|---|---|---|---|---|
+| baseline | `8b0e2dc` | 32 / 283 | — | `pnpm check` green 2026-09-27 | 0 |
+| T1 | `bdce0e4` | 36 / 330 | medium (`executable_change`); RDD off → writer self-verification + parent spot check + parent readback of the domain modules and use case; one scoped correction (level window counted once per sentence; word-bounded race/Tuner matches so `Winged Beast`, `Beast-Warrior`, `non-Tuner` never match a Beast/Warrior/Tuner source) | `pnpm check` green (parent rerun). Runtime in a temp home, catalog 147.20 (14,590 cards): `interactions "Diabellstar the Black Witch"` → `mentioned_by_name` 0, `mentioned_by_archetype` 5, `enabled_by_properties` 870; **Dark Magician of Destruction rank 1** with evidence "…by banishing 1 Level 6 or higher DARK Spellcaster monster you control as material." and `matchedProperties` [DARK, Spellcaster, Level 6 or higher]; `--frame fusion` → 89 total, still rank 1; Advance Force (level-window-only) rank 57 after the correction; `interactions "Deception of the Sinful Spoils"` → `mentioned_by_archetype` 17 (includes Diabellstar via `Set 1 "Sinful Spoils" Spell/Trap`); unknown id → one stderr line, exit 1; wall time 0.36 s | 2,117 |
+
+## Notes from T1
+
+- Process: after the first observed RED per module, the writer added later tests in batches of 2–4 (each batch observed green before the next); recorded as a deviation from one-test-at-a-time. The correction round was strict (4 new tests observed RED first; 2 regression guards passed pre-fix and are labeled as such).
+- Data: Diabellstar's own `archetype` is `"Diabellstar"`; `"Sinful Spoils"` is the archetype of `Deception of the Sinful Spoils` and of the Spell/Trap support. No card quotes her full name, which is why `mentioned_by_name` is empty for her; `search diabellstar` hits come from the token, not from a quoted mention.
+- Precision: level-window-only hits (e.g. `Advance Force`) are inherent to the cheap `"or higher"`/`"or lower"` candidates and now sit at the bottom of the property ranking; Stage B should give level-only edges the lowest structured confidence.
+- Frame words come from `typeline` (PSCT casing, `Xyz`), not from `card.type` (`XYZ Monster`).
+
+## Next step
+
+T2: delegate the writer with the outgoing-effects contract (`it_searches`, `it_summons`, `it_sets`).
+
+## Open follow-ups (not blocking)
+
+1. `treated_as` alternate names for name-mention edges (schema column + `sync`).
+2. User-provided ~50-card precision sample to replace the agent-chosen evaluation set.
+3. Automatic graph rebuild after `sync` if the separate `graph` command proves annoying.
+4. Negation/opponent-side caveats (`except`, `your opponent`) as confidence penalties in Stage B.
 
 ## Non-goals
 
-Rules engine or full simulation; automatic deck building; Spanish query translation (tracked separately in `odd/tasks/question-hybrid.md`); publishing to npm; HTTP MCP transport.
+Rules engine or full simulation; automatic deck building; Spanish query translation (tracked in `odd/tasks/question-hybrid.md`); publishing to npm; HTTP MCP transport.

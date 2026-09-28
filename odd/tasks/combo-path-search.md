@@ -189,7 +189,7 @@ export interface FindInteractionsResult {
 Route legend: `inline` = parent edits directly; `delegated` = one bounded writer (Agent, model sonnet) with the verification gate below. Trigger evidence recorded per task.
 
 - [x] **T1** `feat(interactions): derive property queries and evidence for a card` — `interaction-queries.ts`, `interaction-evidence.ts`, `FindInteractions`, `interactions` command, wiring, README. Route: delegated (writer trigger: 6+ non-trivial files; preparation reading belongs to the writer).
-- [ ] **T2** `feat(interactions): parse outgoing searches, summons, and sets` — `outgoing-effects.ts`, new raw fixtures, `it_*` groups in `FindInteractions`, CLI/README update. Route: delegated.
+- [x] **T2** `feat(interactions): parse outgoing searches, summons, and sets` — `outgoing-effects.ts`, new raw fixtures, `it_*` groups in `FindInteractions`, CLI/README update. Route: delegated.
 - [ ] **T3** `feat(mcp): expose card_interactions` — MCP tool + schemas, AGENTS.md recipe, README agent section. Route: delegated.
 - [ ] **T4** `feat(graph): extract card edges into SQLite` — schema v4, `BuildCardGraph`, `graph` command, coverage report, runtime numbers. Route: delegated.
 - [ ] **T5** `feat(graph): search paths between cards` — `FindPaths`, `path` command, golden-line tests. Route: delegated.
@@ -207,6 +207,7 @@ After each writer returns: `gentle-ai review assess --cwd <repo> --json` over th
 |---|---|---|---|---|---|
 | baseline | `8b0e2dc` | 32 / 283 | — | `pnpm check` green 2026-09-27 | 0 |
 | T1 | `bdce0e4` | 36 / 330 | medium (`executable_change`); RDD off → writer self-verification + parent spot check + parent readback of the domain modules and use case; one scoped correction (level window counted once per sentence; word-bounded race/Tuner matches so `Winged Beast`, `Beast-Warrior`, `non-Tuner` never match a Beast/Warrior/Tuner source) | `pnpm check` green (parent rerun). Runtime in a temp home, catalog 147.20 (14,590 cards): `interactions "Diabellstar the Black Witch"` → `mentioned_by_name` 0, `mentioned_by_archetype` 5, `enabled_by_properties` 870; **Dark Magician of Destruction rank 1** with evidence "…by banishing 1 Level 6 or higher DARK Spellcaster monster you control as material." and `matchedProperties` [DARK, Spellcaster, Level 6 or higher]; `--frame fusion` → 89 total, still rank 1; Advance Force (level-window-only) rank 57 after the correction; `interactions "Deception of the Sinful Spoils"` → `mentioned_by_archetype` 17 (includes Diabellstar via `Set 1 "Sinful Spoils" Spell/Trap`); unknown id → one stderr line, exit 1; wall time 0.36 s | 2,117 |
+| T2 | `fc17dc7` | 37 / 382 | medium (`executable_change`); RDD off → writer self-verification + parent spot check + parent readback of `outgoing-effects.ts`; one scoped correction (bare-kind specs such as `Spell/Trap` alone go to `unresolved` instead of a fake 500-hit group; `truncated` flag on every group when a candidate query reached the 500-candidate pool) | `pnpm check` green (parent rerun). Runtime, temp home, catalog 147.20: Diabellstar → `it_sets` 12/12 (`"Sinful Spoils"` Spell/Traps, labels [Sinful Spoils, spell/trap]); Dark Magician of Destruction → `it_searches` 1/1 (`Dark Magician` by name) + `unresolved` [card that mentions it]; Magician's Rod → `unresolved` [Spell/Trap]; Dark Magical Curtain → `it_summons` 318 (DARK Spellcaster monster, `their hand or Deck`), `unresolved` [Spell/Trap that mentions "Dark Magician"]; Snake-Eye Ash → `it_searches` 53 (Level 1 FIRE monster), `it_summons` 5/5. Full-catalog parse (14,590 cards): 3,567 cards with ≥1 effect (24.4%); 1,632 search / 2,282 summon / 218 set specs; 93.0% of specs carry ≥1 structured field; top unresolved: `card`, `Field Spell`, `face-up Pendulum Monster`, `Flip monster`, `card that mentions it`, `Continuous Trap`, `Equip Spell`, `Gemini monster` | 4,096 (T2: 1,979 = 3,071 + 49 − 1,141 fixture lines) |
 
 ## Notes from T1
 
@@ -215,9 +216,16 @@ After each writer returns: `gentle-ai review assess --cwd <repo> --json` over th
 - Precision: level-window-only hits (e.g. `Advance Force`) are inherent to the cheap `"or higher"`/`"or lower"` candidates and now sit at the bottom of the property ranking; Stage B should give level-only edges the lowest structured confidence.
 - Frame words come from `typeline` (PSCT casing, `Xyz`), not from `card.type` (`XYZ Monster`).
 
+## Notes from T2
+
+- Grammar: `parseOutgoingEffects` handles `add|Special Summon|Set <count> <spec> from your|their <zones>`; compound `1 X or 1 Y` specs split into fragments; `-Type` suffixes consumed; a quoted archetype may be followed by frame words (`"Nouvelles" Ritual Monster`, `"Crystron" Tuner`). Unparsed vocabulary left as follow-up: subtype+kind compounds (`Field Spell`, `Continuous Trap`, `Equip Spell`), leading `face-up`, subtype words `Flip`/`Gemini`/`Union`/`Toon`; all fail closed into `unresolved`.
+- Only name/archetype/attribute/race/level/frames count as structured constraints; `kind` alone never does. `it_*` labels include `kind` only for spell/trap/spell-trap.
+- Four parser tests use short constructed sentences built from real PSCT vocabulary (`up to N`, `A or B` race alternative, `Level N or lower`, back-reference); flagged in the test file.
+- Candidate pool cap (500 per query) can drop valid hits in `enabled_by_properties` for common properties (Diabellstar and Snake-Eye Ash report `truncated: true`); FTS rank keeps the most relevant candidates. Stage B must build edges from `listAll()` with the pure predicates, never through the capped search, so the graph stays complete.
+
 ## Next step
 
-T2: delegate the writer with the outgoing-effects contract (`it_searches`, `it_summons`, `it_sets`).
+T3: delegate the writer with the MCP `card_interactions` contract.
 
 ## Open follow-ups (not blocking)
 

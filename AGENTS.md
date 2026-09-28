@@ -89,6 +89,10 @@ dependencies).
   Add a new migration with the next version number instead, even for a fix —
   existing databases must be able to migrate forward from any prior version
   without their history being rewritten.
+- Current head is v4 (`card_edges`, the fixed-shape card graph table — see
+  "Card graph" below). Unlike `card_vectors` (derived, model-dependent, not
+  a migration — see "Embeddings and the vector index" above), `card_edges`'s
+  shape never changes across a rebuild, so it is a real migration.
 
 ## Search primitives
 
@@ -314,6 +318,95 @@ dependencies).
   domain predicates it calls (`findInteractionEvidence`, `matchesSpec`,
   `parseOutgoingEffects`, `parseRequirements`) are pure functions over
   already-loaded `Card` objects, with no I/O.
+
+## Card graph (`extractEdges`, `BuildCardGraph`)
+
+- `src/domain/card-edges.ts`'s `extractEdges(cards)` (pure) turns the whole
+  catalog into a directed `CardEdge[]` (`{ srcId, dstId, kind, evidence,
+  confidence }`), direction always "src leads to dst". Three sources, reusing
+  the same parsers `FindInteractions` uses rather than a second grammar: (a)
+  `parseOutgoingEffects` — each structured spec's action maps 1:1 to an edge
+  kind (`search` → `searches`, `summon` → `summons`, `set` → `sets`), edge
+  `owner -> match`; (b) `parseRequirements` — a `material` spec becomes
+  `material_for`, a `condition` spec becomes `enables`, edge `match ->
+  owner` (reversed, since the match satisfies the owner's own requirement);
+  (c) exact name quotes — independent of any parsed effect, every `"X"` in a
+  card's own `description` where `X` is another stored card's exact name
+  becomes `X -> card`, kind `mentions`, confidence `0.3` — this is what
+  produces `Dark Magician -> Magician's Rod` from Magician's Rod's own
+  `"...that specifically lists the card 'Dark Magician' in its text."`,
+  independent of the `it_searches`-style spec parsing in (a)/(b).
+- Confidence by extraction path (`confidenceOf`): an exact `name` spec is
+  `1.0`; an `archetype` spec or a `mentions` field (the target itself must
+  quote a given name) is `0.9`; every other structured field
+  (attribute/race/level/frames, alone or combined) is `0.7`; the (c)
+  name-quote `mentions` edge kind is always `0.3`. `hasStructuredField`
+  (imported from `outgoing-effects.ts`, never redefined) is what decides
+  whether a spec becomes an edge at all — a bare `kind` alone (e.g. Cyberse
+  Contract Witch's Link material `2 monsters with the same Type`) counts
+  toward `EdgeExtractionReport.unresolvedSpecs`, never an edge.
+- Candidate matching never scans the whole catalog per spec: `extractEdges`
+  builds four in-memory indexes once per call (`byName`, `byArchetype`,
+  `byAttribute`, plus `monsters`/`spells`/`traps` lists) and
+  `selectCandidates` picks the narrowest one a spec's fields allow (name →
+  a single card; archetype/attribute → their index; a bare `kind` → one of
+  the three lists; a `mentions`-only spec with no other field → every card,
+  since nothing narrower applies), then `matchesSpec` does the real
+  precision check on whatever pool comes back. A spec whose confirmed match
+  count exceeds `BROAD_SPEC_THRESHOLD` (500) is not materialized at all
+  (counted in `broadSpecsSkipped`) — e.g. a generic Fusion material
+  fragment like `1 LIGHT or DARK monster` matches thousands of cards
+  catalog-wide and would make the graph enormous for no precision gain; a
+  future path search re-parses a spec like this at query time instead of
+  relying on a stored edge for it.
+- Dedup and determinism: edges are deduped by `(srcId, dstId, kind)`,
+  keeping the highest-confidence one; on a confidence tie, the more specific
+  spec (more structured fields — see `specificityOf`) wins, e.g. Dark
+  Magician of Destruction's generic Fusion material fragment (`1 LIGHT or
+  DARK monster`, attribute only) loses to its own in-text cost clause
+  (`Level 6 or higher DARK Spellcaster monster`, level + attribute + race)
+  for the very same `Diabellstar the Black Witch -> Dark Magician of
+  Destruction` `material_for` edge, even though both resolve to the same
+  `0.7` tier. The final `edges` array is always sorted by `srcId`, then
+  `dstId`, then `kind`, so the same catalog always produces byte-identical
+  output. No self edges, ever (Magician's Rod's own `"...once per turn"`
+  clause quoting its own name is never a `mentions` edge to itself).
+- `EDGE_EXTRACTOR_VERSION` (bump whenever a change to this module or to the
+  `outgoing-effects.ts`/`requirement-specs.ts` grammar it builds on changes
+  which edges a rebuild produces) and the catalog version together decide
+  whether `BuildCardGraph` (`application/use-cases/build-card-graph.ts`)
+  skips a rebuild, the same shape as `IndexCatalog`'s skip check: `force`
+  bypasses it; otherwise skip only when the stored `GraphStatus` already
+  matches the current catalog version, `EDGE_EXTRACTOR_VERSION`, and
+  `edgeCount > 0`. `CatalogEmptyError` (reused from `search-cards.ts`, never
+  redefined) when the catalog has never been synced. Progress events fire
+  for `loading` (`repository.listAll()`), `extracting` (`extractEdges`), and
+  `storing` (`graphStore.replaceAll`), in that order.
+- `GraphStatus.catalogVersion` is a plain `string` (not a `CatalogVersion`
+  object, unlike `CardVectorStore`'s `VectorIndexStatus.catalogVersion`):
+  `BuildCardGraph`'s `encodeCatalogVersion` builds it as
+  `JSON.stringify({version, updatedAt})`, the exact same shape
+  `SqliteCardVectorStore` already persists as its own
+  `embedding_catalog_version` meta value, so both derived stores' stored
+  strings are directly comparable/reusable. `SqliteCardGraphStore` never
+  parses or re-encodes this string itself — it is opaque to the store, only
+  meaningful to `BuildCardGraph` and to `graph`'s CLI text output (which
+  parses it back out for display).
+- `SqliteCardGraphStore` (`adapters/sqlite/sqlite-card-graph-store.ts`)
+  implements `CardGraphStore` over the fixed-shape `card_edges` table
+  (schema v4). Unlike `card_vectors` (derived, model-dependent, dropped and
+  recreated by `replaceAll` itself), `card_edges`'s shape never changes
+  across a rebuild, so it is a real migration, not something `replaceAll`
+  recreates. `replaceAll` deletes and re-inserts every row and upserts three
+  `meta` keys (`graph_catalog_version`, `graph_extractor_version`,
+  `graph_edge_count`) inside one transaction. `outgoing`/`incoming` chunk
+  their `IN (...)` id lookups at 500 ids per statement (`ID_CHUNK_SIZE`);
+  an empty id list short-circuits to `[]` without touching the database.
+- The graph is always built from `CardRepository.listAll()` with the pure
+  predicates, never through the capped `search` (which caps candidates at
+  500 per query and can drop valid hits for common properties — see the
+  `it_searches`/`it_summons`/`it_sets` `truncated` note above); this is what
+  keeps the stored graph complete regardless of FTS ranking.
 
 ## MCP adapter
 

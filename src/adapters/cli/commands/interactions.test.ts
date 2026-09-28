@@ -124,6 +124,11 @@ function buildTestProgram(findInteractions: FindInteractions) {
       },
     } as never,
     findInteractions,
+    buildCardGraph: {
+      execute: async () => {
+        throw new Error('not used in these tests');
+      },
+    } as never,
     createMcpServer: (() => {
       throw new Error('not used in these tests');
     }) as never,

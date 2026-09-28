@@ -76,6 +76,25 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // Fixed-shape table for `SqliteCardGraphStore`, unlike `card_vectors`
+    // (derived, model-dependent, recreated by `replaceAll` itself): this
+    // shape never changes across a rebuild, so it is a real migration.
+    version: 4,
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE card_edges (
+          src_id INTEGER NOT NULL,
+          dst_id INTEGER NOT NULL,
+          kind TEXT NOT NULL,
+          evidence TEXT NOT NULL,
+          confidence REAL NOT NULL,
+          PRIMARY KEY (src_id, dst_id, kind)
+        ) WITHOUT ROWID;
+        CREATE INDEX card_edges_dst ON card_edges(dst_id);
+      `);
+    },
+  },
 ];
 
 export function runMigrations(db: Database.Database): void {

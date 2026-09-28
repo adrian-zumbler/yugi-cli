@@ -8,11 +8,13 @@ import {
 import { buildPassage } from '../adapters/embeddings/passage.js';
 import { TransformersEmbedder } from '../adapters/embeddings/transformers-embedder.js';
 import { createDatabaseHandle } from '../adapters/sqlite/database.js';
+import { SqliteCardGraphStore } from '../adapters/sqlite/sqlite-card-graph-store.js';
 import { SqliteCardRepository } from '../adapters/sqlite/sqlite-card-repository.js';
 import { SqliteCardVectorStore } from '../adapters/sqlite/sqlite-card-vector-store.js';
 import { YgoprodeckCatalogSource } from '../adapters/ygoprodeck/ygoprodeck-catalog-source.js';
 import type { Embedder } from '../application/ports/embedder.js';
 import { AskQuestion } from '../application/use-cases/ask-question.js';
+import { BuildCardGraph } from '../application/use-cases/build-card-graph.js';
 import { FindInteractions } from '../application/use-cases/find-interactions.js';
 import { GetCard } from '../application/use-cases/get-card.js';
 import { GetCatalogStatus } from '../application/use-cases/get-catalog-status.js';
@@ -37,6 +39,7 @@ export interface Container {
   indexCatalog: IndexCatalog;
   askQuestion: AskQuestion;
   findInteractions: FindInteractions;
+  buildCardGraph: BuildCardGraph;
   createMcpServer(): Promise<McpServer>;
   createTransport(): Promise<Transport>;
   close(): void;
@@ -51,6 +54,7 @@ export function buildContainer(
   const handle = createDatabaseHandle(databasePath);
   const repository = new SqliteCardRepository(handle);
   const vectorStore = new SqliteCardVectorStore(handle);
+  const graphStore = new SqliteCardGraphStore(handle);
   const embedder =
     overrides.embedder ??
     new TransformersEmbedder({ cacheDir: resolveModelsDir(env) });
@@ -70,6 +74,7 @@ export function buildContainer(
   });
   const askQuestion = new AskQuestion({ repository, vectorStore, embedder });
   const findInteractions = new FindInteractions({ repository });
+  const buildCardGraph = new BuildCardGraph({ repository, graphStore });
 
   return {
     version: packageJson.version,
@@ -80,6 +85,7 @@ export function buildContainer(
     indexCatalog,
     askQuestion,
     findInteractions,
+    buildCardGraph,
     // The MCP SDK (`McpServer`, `StdioServerTransport`) and this project's own
     // MCP adapter are loaded only here, via dynamic `import()`, on the first
     // call — never at module load — so every command other than `mcp` (e.g.

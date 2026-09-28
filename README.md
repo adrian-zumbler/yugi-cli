@@ -34,15 +34,16 @@ only point inward:
         │   CardCatalogSource               GetCatalogStatus          │
         │   CardRepository                  SyncCatalog                │
         │   CardVectorStore                  SearchCards, GetCard       │
-        │   Embedder                         IndexCatalog, AskQuestion   │
-        │                                     FindInteractions           │
+        │   CardGraphStore                    IndexCatalog, AskQuestion  │
+        │   Embedder                         FindInteractions            │
+        │                                     BuildCardGraph              │
         └──────────────┬────────────────────────────────────────────┘
                         │ depends only on
                         ▼
         ┌───────────────────────────────────────────────────────────┐
         │                          domain                             │
         │  CatalogVersion, Card, SearchQuery, rank-fusion,              │
-        │  interaction-queries, interaction-evidence                    │
+        │  interaction-queries, interaction-evidence, card-edges         │
         └───────────────────────────────────────────────────────────┘
 ```
 
@@ -322,6 +323,52 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   properties `["DARK", "Spellcaster", "Level 6 or higher"]` — the reverse
   direction of the `enabled_by_properties` example above, from the same pair
   of cards.
+- `yugi-cli graph [--force]` — extracts a directed card interaction graph
+  from every locally-stored card's text and stores it in SQLite
+  (`card_edges`, schema v4), ready for path search over combos (a future
+  `path` command). Each edge is `src -> dst` with a `kind`, an evidence
+  sentence, and a confidence:
+  - `searches`/`summons`/`sets` — `src`'s own text fetches/Special
+    Summons/Sets `dst` (parsed by `parseOutgoingEffects`).
+  - `material_for` — `src` satisfies `dst`'s Extra Deck material line or an
+    in-text material/cost clause (parsed by `parseRequirements`).
+  - `enables` — `src` satisfies a `you control` condition of `dst` (also
+    from `parseRequirements`).
+  - `mentions` — `dst`'s text quotes `src`'s exact name (independent of any
+    parsed effect); the weakest signal.
+
+  Confidence tiers by extraction path: an exact quoted card name is `1.0`;
+  an exact archetype quote or a target that must itself quote a given name
+  (`mentions: "X"` on the spec) is `0.9`; every other structured field
+  (attribute/race/level/frame, alone or combined) is `0.7`; a bare
+  name-quote `mentions` edge is `0.3`. Only a **structured** spec (one with
+  at least one resolved field beyond a bare kind) is materialized into a
+  stored edge — a generic spec such as `2 monsters with the same Type` or
+  `1 LIGHT or DARK monster` either has no structured field at all (dropped,
+  counted as `unresolvedSpecs`) or, when structured but too generic (e.g. an
+  attribute-only spec matching thousands of cards), matches more than 500
+  cards and is skipped (counted as `broadSpecsSkipped`) rather than
+  materializing a near-useless, enormous edge set. The graph is built from
+  every stored card (`CardRepository.listAll()`), never through the
+  capped `search`, so it stays complete regardless of FTS ranking.
+
+  Skips rebuilding when the local catalog version, the extractor version,
+  and the stored edge count all already match (`--force` bypasses this).
+  Progress (`Loading cards...`, `Extracting edges...`, `Storing graph...`)
+  goes to stderr; the result goes to stdout:
+  ```
+  Built graph: <n> cards, <m> edges in <duration>s
+  edges: searches <a> · summons <b> · sets <c> · material_for <d> · enables <e> · mentions <f>
+  coverage: <x> cards (<p>%) with outgoing edges, <y> (<q>%) with incoming
+  skipped: <n> broad specs (> 500 matches), <m> unresolved specs
+  ```
+  or, when skipped:
+  ```
+  Graph up to date: catalog <version>, <n> edges (extractor v<k>)
+  ```
+  `yugi-cli graph --json` prints the full result object (`built`, `status`,
+  and, only when a rebuild actually ran, `report` and `elapsedMs`). An empty
+  catalog is an error (run `yugi-cli sync` first).
 - `yugi-cli question <text>` — answer a natural-language question about the
   local catalog with hybrid retrieval: the question is embedded and matched
   against the vector index (semantic, cross-language), while a second,

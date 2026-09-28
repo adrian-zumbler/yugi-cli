@@ -589,7 +589,7 @@ describe('cards table migration', () => {
       )
       .get();
     expect(table).toBeDefined();
-    expect(db.pragma('user_version', { simple: true })).toBe(3);
+    expect(db.pragma('user_version', { simple: true })).toBe(4);
     handle.close();
   });
 
@@ -667,7 +667,7 @@ describe('cards table migration', () => {
       )
       .get();
     expect(table).toBeDefined();
-    expect(db.pragma('user_version', { simple: true })).toBe(3);
+    expect(db.pragma('user_version', { simple: true })).toBe(4);
 
     const matches = db
       .prepare('select rowid from cards_fts where cards_fts match ?')

@@ -97,6 +97,11 @@ function buildTestProgram(askQuestion: AskQuestion) {
         throw new Error('not used in these tests');
       },
     } as never,
+    buildCardGraph: {
+      execute: async () => {
+        throw new Error('not used in these tests');
+      },
+    } as never,
     createMcpServer: (() => {
       throw new Error('not used in these tests');
     }) as never,

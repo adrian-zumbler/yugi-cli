@@ -106,6 +106,8 @@ export function buildContainer(
         indexCatalog,
         askQuestion,
         findInteractions,
+        buildCardGraph,
+        findPaths,
       });
     },
     createTransport: async () => {

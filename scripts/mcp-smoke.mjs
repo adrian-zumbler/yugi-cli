@@ -28,6 +28,10 @@ function stringEnv(env) {
   return out;
 }
 
+const skipIndex =
+  process.argv.includes('--no-index') ||
+  process.env.YUGI_SMOKE_NO_INDEX === '1';
+
 let hadError = false;
 
 function reportCall(name, result) {
@@ -109,27 +113,79 @@ async function main() {
     }
   }
 
-  const question = await client.callTool(
-    {
-      name: 'ask_question',
-      arguments: {
-        question: 'add 1 Ritual Monster from your Deck to your hand',
-        limit: 3,
-      },
-    },
-    undefined,
-    {
-      onprogress: (progress) => {
-        console.log('  [progress]', JSON.stringify(progress));
-      },
-    },
-  );
-  reportCall('ask_question', question);
-  if (!question.isError) {
-    for (const entry of question.structuredContent.cards) {
+  const onprogress = (progress) => {
+    console.log('  [progress]', JSON.stringify(progress));
+  };
+
+  for (const attempt of ['first', 'second']) {
+    const graph = await client.callTool(
+      { name: 'catalog_graph', arguments: {} },
+      undefined,
+      { onprogress },
+    );
+    reportCall(`catalog_graph (${attempt})`, graph);
+    if (!graph.isError) {
       console.log(
-        `   ${entry.card.id}  ${entry.card.name}  (score ${entry.score})`,
+        `   built=${graph.structuredContent.built} edges=${graph.structuredContent.status.edgeCount} elapsedMs=${graph.structuredContent.elapsedMs}`,
       );
+    }
+  }
+
+  const paths = await client.callTool({
+    name: 'card_paths',
+    arguments: {
+      fromName: 'Diabellstar the Black Witch',
+      toName: 'Cyberse Contract Witch',
+      limit: 3,
+    },
+  });
+  reportCall('card_paths', paths);
+  if (!paths.isError) {
+    const { paths: found, explored, truncated } = paths.structuredContent;
+    console.log(
+      `   paths=${found.length} explored=${explored} truncated=${truncated}`,
+    );
+    for (const step of found[0]?.steps ?? []) {
+      console.log(
+        `     ${step.from.name} -> ${step.to.name} (${step.kind}, ${step.confidence})`,
+      );
+    }
+  }
+
+  const missing = await client.callTool({
+    name: 'card_paths',
+    arguments: { fromName: 'Nope', toName: 'Cyberse Contract Witch' },
+  });
+  if (missing.isError) {
+    console.log(
+      `[card_paths error case] isError: ${missing.content?.[0]?.text}`,
+    );
+  } else {
+    hadError = true;
+    console.error('[card_paths error case] expected isError, got success');
+  }
+
+  if (skipIndex) {
+    console.log('[ask_question] skipped (--no-index)');
+  } else {
+    const question = await client.callTool(
+      {
+        name: 'ask_question',
+        arguments: {
+          question: 'add 1 Ritual Monster from your Deck to your hand',
+          limit: 3,
+        },
+      },
+      undefined,
+      { onprogress },
+    );
+    reportCall('ask_question', question);
+    if (!question.isError) {
+      for (const entry of question.structuredContent.cards) {
+        console.log(
+          `   ${entry.card.id}  ${entry.card.name}  (score ${entry.score})`,
+        );
+      }
     }
   }
 

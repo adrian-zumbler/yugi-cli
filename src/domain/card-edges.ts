@@ -19,13 +19,16 @@ import { parseRequirements } from './requirement-specs.js';
  * parsed effect: the destination's text quotes the source's exact name.
  * Direction is always "src leads to dst".
  */
-export type EdgeKind =
-  | 'searches'
-  | 'summons'
-  | 'sets'
-  | 'material_for'
-  | 'enables'
-  | 'mentions';
+export const EDGE_KINDS = [
+  'searches',
+  'summons',
+  'sets',
+  'material_for',
+  'enables',
+  'mentions',
+] as const;
+
+export type EdgeKind = (typeof EDGE_KINDS)[number];
 
 export interface CardEdge {
   srcId: number;

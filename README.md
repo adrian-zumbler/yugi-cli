@@ -496,10 +496,10 @@ match; `--force` re-downloads regardless.
 ## Use with AI agents (MCP)
 
 `yugi-cli mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io/)
-server over stdio, exposing the same seven primitives as the CLI as typed
+server over stdio, exposing the same primitives as the CLI as nine typed
 tools with JSON input/output schemas: `catalog_status`, `catalog_sync`,
 `catalog_index`, `search_cards`, `get_card`, `ask_question`,
-`card_interactions`. No behavior lives in this adapter — every tool calls the
+`card_interactions`, `catalog_graph`, `card_paths`. No behavior lives in this adapter — every tool calls the
 same use case the matching CLI command calls, and returns both a JSON text
 block and `structuredContent` (validated against the tool's `outputSchema`).
 Domain errors (an empty catalog, a missing card, a missing/stale vector
@@ -515,13 +515,31 @@ exact wording with `get_card` before treating a result as a ruling — see the
 `interactions` command above for the full group/evidence semantics, which
 `card_interactions` mirrors exactly.
 
+`card_paths` answers "how do I get from card A to card B": call
+`catalog_graph` once (idempotent; reports `built: false` when the graph is
+already up to date), then `card_paths` with exactly one of `fromId`/`fromName`
+and one of `toId`/`toName`. An agent gets back both full cards plus ranked
+`paths[]`, each with a `score` and `steps[]` of `{ from, to, kind,
+confidence, evidence }`, where `evidence` is the card-text sentence that
+justifies the step. For example, `{ fromName: "Diabellstar the Black Witch",
+toName: "Cyberse Contract Witch", limit: 3 }` returns up to three paths; on
+the current catalog the top one is the single step `Diabellstar the Black
+Witch -> Cyberse Contract Witch (generic, 0.5)`, and the 3-step lines through
+`Deception of the Sinful Spoils` and an Azamina card follow. A step with
+`kind: "generic"` is a broad requirement (for example `2 monsters with the
+same Type`) resolved at query time rather than a stored edge,
+and `truncated: true` means the search hit its exploration cap, so the paths
+are a lower bound. Verify each step's wording with `get_card`; paths are
+candidates, not rulings. See the `path` and `graph` commands above for the
+full semantics.
+
 **Bootstrap order on a fresh machine**, same as the CLI: `catalog_sync` first
 (downloads ~25 MB), then `catalog_index` before `ask_question` will work.
 `catalog_index` takes a few minutes on first run (downloading and loading the
 model, then embedding every card); if your MCP client has a short tool-call
 timeout, run `yugi-cli index` from a shell instead of calling the
 `catalog_index` tool, then use the MCP server for everything else.
-`catalog_sync` and `catalog_index` report progress via MCP progress
+`catalog_sync`, `catalog_index` and `catalog_graph` report progress via MCP progress
 notifications when the caller requests them (a `progressToken` on the
 request); nothing is sent otherwise.
 
@@ -542,6 +560,8 @@ for guaranteed precision.
 | `get_card` | exactly one of `id`/`name` | one `Card` |
 | `ask_question` | `question`, `limit? (1-50)`, structured filters | `question`, `modelId`, `cards[{card, score, vectorRank, textRank}]` |
 | `card_interactions` | exactly one of `id`/`name`, `limit? (1-200)`, structured filters | one `Card` plus seven `groups[]` (`queries`, `total`, `hits[]`, `effects`, `unresolved`, `truncated`) |
+| `catalog_graph` | `force?` | `built`, `status` (`edgeCount`, ...), `report?` (only when built), `elapsedMs` |
+| `card_paths` | exactly one of `fromId`/`fromName`, exactly one of `toId`/`toName`, `maxSteps? (1-6)`, `minConfidence? (0-1)`, `limit? (1-50)`, `format?` | `from`, `to` (full `Card`s), `paths[{score, steps[{from, to, kind, confidence, evidence}]}]`, `explored`, `truncated` |
 
 ### Registering with Claude Code
 
@@ -572,13 +592,21 @@ the server process, the same as for any other environment variable.
 `scripts/mcp-smoke.mjs` (tracked, dev-only, not part of `dist`) spawns
 `node dist/main.js mcp` over stdio through a real client, lists its tools,
 and calls `catalog_status`, `search_cards`, `get_card`, `card_interactions`,
-and `ask_question` against whatever catalog/index are present in
+`catalog_graph`, `card_paths`, and `ask_question` against whatever catalog/index are present in
 `YUGI_CLI_HOME`, printing compact results and exiting non-zero if any call
 returns `isError`:
 
 ```
 pnpm build
 YUGI_CLI_HOME=~/.yugi-cli pnpm mcp:smoke
+```
+
+`ask_question` needs a vector index (a slow model download on first run). Pass
+`--no-index` (or set `YUGI_SMOKE_NO_INDEX=1`) to skip `ask_question` and
+`catalog_index` and verify everything else on a synced-only home:
+
+```
+YUGI_CLI_HOME=~/.yugi-cli pnpm mcp:smoke --no-index
 ```
 
 ## Development

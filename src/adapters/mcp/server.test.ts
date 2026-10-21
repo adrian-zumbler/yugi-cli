@@ -7,10 +7,23 @@ import {
   VectorIndexStaleError,
 } from '../../application/use-cases/ask-question.js';
 import type {
+  BuildCardGraph,
+  BuildCardGraphResult,
+} from '../../application/use-cases/build-card-graph.js';
+import type {
   FindInteractions,
   FindInteractionsInput,
   FindInteractionsResult,
 } from '../../application/use-cases/find-interactions.js';
+import type {
+  FindPaths,
+  FindPathsInput,
+  FindPathsResult,
+} from '../../application/use-cases/find-paths.js';
+import {
+  GraphMissingError,
+  GraphStaleError,
+} from '../../application/use-cases/find-paths.js';
 import type { GetCard } from '../../application/use-cases/get-card.js';
 import { CardNotFoundError } from '../../application/use-cases/get-card.js';
 import type { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
@@ -111,6 +124,85 @@ function unusedFindInteractions(): FindInteractions {
       throw new Error('not used in these tests');
     },
   } as unknown as FindInteractions;
+}
+
+function unusedBuildCardGraph(): BuildCardGraph {
+  return {
+    execute: async () => {
+      throw new Error('not used in these tests');
+    },
+  } as unknown as BuildCardGraph;
+}
+
+function unusedFindPaths(): FindPaths {
+  return {
+    execute: async () => {
+      throw new Error('not used in these tests');
+    },
+  } as unknown as FindPaths;
+}
+
+function makePathsResult(): FindPathsResult {
+  const from = makeCard({ id: 47, name: 'Diabellstar the Black Witch' });
+  const to = makeCard({ id: 99, name: 'Cyberse Contract Witch' });
+  return {
+    from,
+    to,
+    paths: [
+      {
+        score: 0.7,
+        steps: [
+          {
+            from: { id: 47, name: from.name },
+            to: { id: 50, name: 'Middle Card' },
+            kind: 'summons',
+            confidence: 0.9,
+            evidence: 'Special Summon "Middle Card".',
+          },
+          {
+            from: { id: 50, name: 'Middle Card' },
+            to: { id: 99, name: to.name },
+            kind: 'generic',
+            confidence: 0.7,
+            evidence: 'Uses any LIGHT monster.',
+          },
+        ],
+      },
+    ],
+    explored: 12,
+    truncated: false,
+  };
+}
+
+function makeGraphResult(
+  overrides: Partial<BuildCardGraphResult> = {},
+): BuildCardGraphResult {
+  return {
+    built: true,
+    status: {
+      catalogVersion: '{"version":"1"}',
+      extractorVersion: 1,
+      edgeCount: 5,
+    },
+    report: {
+      cardCount: 10,
+      cardsWithOutgoing: 3,
+      cardsWithIncoming: 4,
+      edgesByKind: {
+        searches: 1,
+        summons: 1,
+        sets: 0,
+        material_for: 1,
+        enables: 0,
+        mentions: 2,
+      },
+      structuredSpecs: 6,
+      broadSpecsSkipped: 1,
+      unresolvedSpecs: 2,
+    },
+    elapsedMs: 42,
+    ...overrides,
+  };
 }
 
 /**
@@ -275,6 +367,8 @@ function baseDeps(
     indexCatalog: unusedIndexCatalog(),
     askQuestion: unusedAskQuestion(),
     findInteractions: unusedFindInteractions(),
+    buildCardGraph: unusedBuildCardGraph(),
+    findPaths: unusedFindPaths(),
     ...overrides,
   };
 }
@@ -1118,6 +1212,260 @@ describe('buildMcpServer', () => {
     const text = (response.content as { type: string; text: string }[])[0]
       ?.text;
     expect(text).toContain('Card not found: 999');
+
+    await close();
+  });
+
+  it('catalog_graph forwards force and returns structuredContent equal to the use case result', async () => {
+    const receivedForce: (boolean | undefined)[] = [];
+    const result = makeGraphResult();
+    const { client, close } = await connectedClient(
+      baseDeps({
+        buildCardGraph: {
+          execute: async (options: { force?: boolean }) => {
+            receivedForce.push(options.force);
+            return result;
+          },
+        } as unknown as BuildCardGraph,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'catalog_graph',
+      arguments: { force: true },
+    });
+
+    expect(receivedForce).toEqual([true]);
+    expect(response.isError).toBeFalsy();
+    expect(response.structuredContent).toEqual(result);
+
+    await close();
+  });
+
+  it('catalog_graph forwards stage progress notifications only when the client requests them', async () => {
+    const receivedHasOnProgress: boolean[] = [];
+    const { client, close } = await connectedClient(
+      baseDeps({
+        buildCardGraph: {
+          execute: async (options: {
+            onProgress?: (event: { stage: string }) => void;
+          }) => {
+            receivedHasOnProgress.push(options.onProgress !== undefined);
+            options.onProgress?.({ stage: 'loading' });
+            options.onProgress?.({ stage: 'extracting' });
+            options.onProgress?.({ stage: 'storing' });
+            return makeGraphResult();
+          },
+        } as unknown as BuildCardGraph,
+      }),
+    );
+
+    const notifications: unknown[] = [];
+    await client.callTool({ name: 'catalog_graph', arguments: {} }, undefined, {
+      onprogress: (notification) => notifications.push(notification),
+    });
+
+    expect(receivedHasOnProgress).toEqual([true]);
+    expect(notifications).toEqual([
+      { progress: 1, total: 3, message: 'loading' },
+      { progress: 2, total: 3, message: 'extracting' },
+      { progress: 3, total: 3, message: 'storing' },
+    ]);
+
+    await client.callTool({ name: 'catalog_graph', arguments: {} });
+
+    expect(receivedHasOnProgress).toEqual([true, false]);
+
+    await close();
+  });
+
+  it('catalog_graph returns a skipped result without a report', async () => {
+    const { report: _report, ...result } = makeGraphResult({ built: false });
+    const { client, close } = await connectedClient(
+      baseDeps({
+        buildCardGraph: {
+          execute: async () => result,
+        } as unknown as BuildCardGraph,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'catalog_graph',
+      arguments: {},
+    });
+
+    expect(response.isError).toBeFalsy();
+    expect(response.structuredContent).toMatchObject({ built: false });
+    expect(response.structuredContent).not.toHaveProperty('report');
+
+    await close();
+  });
+
+  it('card_paths resolves endpoints by name, forwards options, and returns the use case result', async () => {
+    const result = makePathsResult();
+    const receivedInputs: FindPathsInput[] = [];
+    const { client, close } = await connectedClient(
+      baseDeps({
+        findPaths: {
+          execute: async (input: FindPathsInput) => {
+            receivedInputs.push(input);
+            return result;
+          },
+        } as unknown as FindPaths,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'card_paths',
+      arguments: {
+        fromName: 'Diabellstar the Black Witch',
+        toId: 99,
+        maxSteps: 3,
+        minConfidence: 0.6,
+        limit: 5,
+        format: 'TCG',
+      },
+    });
+
+    expect(receivedInputs).toEqual([
+      {
+        from: { name: 'Diabellstar the Black Witch' },
+        to: { id: 99 },
+        maxSteps: 3,
+        minConfidence: 0.6,
+        limit: 5,
+        format: 'TCG',
+      },
+    ]);
+    expect(response.isError).toBeFalsy();
+    expect(response.structuredContent).toEqual(result);
+    expect(response.content).toEqual([
+      { type: 'text', text: JSON.stringify(result) },
+    ]);
+
+    await close();
+  });
+
+  it.each([
+    [{ toId: 99 }, 'fromId'],
+    [{ fromId: 1, fromName: 'A', toId: 99 }, 'fromId'],
+    [{ fromId: 1 }, 'toId'],
+    [{ fromId: 1, toId: 2, toName: 'B' }, 'toId'],
+  ])(
+    'card_paths rejects %j without exactly one of each endpoint',
+    async (args, field) => {
+      let called = false;
+      const { client, close } = await connectedClient(
+        baseDeps({
+          findPaths: {
+            execute: async () => {
+              called = true;
+              return makePathsResult();
+            },
+          } as unknown as FindPaths,
+        }),
+      );
+
+      const response = await client.callTool({
+        name: 'card_paths',
+        arguments: args,
+      });
+
+      expect(response.isError).toBe(true);
+      expect((response.content as { text: string }[])[0]?.text).toContain(
+        `card_paths requires exactly one of "${field}"`,
+      );
+      expect(called).toBe(false);
+
+      await close();
+    },
+  );
+
+  it('card_paths rejects out-of-range maxSteps before reaching the use case', async () => {
+    const { client, close } = await connectedClient(baseDeps());
+
+    const response = await client.callTool({
+      name: 'card_paths',
+      arguments: { fromId: 1, toId: 2, maxSteps: 7 },
+    });
+
+    expect(response.isError).toBe(true);
+
+    await close();
+  });
+
+  it.each([
+    ['CardNotFoundError', () => new CardNotFoundError('Nope')],
+    ['CatalogEmptyError', () => new CatalogEmptyError()],
+    ['GraphMissingError', () => new GraphMissingError()],
+    ['GraphStaleError', () => new GraphStaleError('v1', 'v2')],
+  ])(
+    'card_paths surfaces %s as an isError result with its message',
+    async (_name, makeError) => {
+      const error = makeError();
+      const { client, close } = await connectedClient(
+        baseDeps({
+          findPaths: {
+            execute: async () => {
+              throw error;
+            },
+          } as unknown as FindPaths,
+        }),
+      );
+
+      const response = await client.callTool({
+        name: 'card_paths',
+        arguments: { fromName: 'Nope', toId: 99 },
+      });
+
+      expect(response.isError).toBe(true);
+      expect((response.content as { text: string }[])[0]?.text).toContain(
+        error.message,
+      );
+
+      await close();
+    },
+  );
+
+  it('lists card_paths and catalog_graph with documented schema properties, nine tools in total', async () => {
+    const { client, close } = await connectedClient(baseDeps());
+
+    const { tools } = await client.listTools();
+
+    const byName = new Map(tools.map((tool) => [tool.name, tool]));
+    expect([...byName.keys()].sort()).toEqual(
+      [
+        'ask_question',
+        'card_interactions',
+        'card_paths',
+        'catalog_graph',
+        'catalog_index',
+        'catalog_status',
+        'catalog_sync',
+        'get_card',
+        'search_cards',
+      ].sort(),
+    );
+    for (const name of ['card_paths', 'catalog_graph']) {
+      expect((byName.get(name)?.description ?? '').length).toBeGreaterThan(10);
+    }
+    expect(
+      Object.keys(byName.get('card_paths')?.inputSchema.properties ?? {}),
+    ).toEqual(
+      expect.arrayContaining([
+        'fromId',
+        'fromName',
+        'toId',
+        'toName',
+        'maxSteps',
+        'minConfidence',
+        'limit',
+        'format',
+      ]),
+    );
+    expect(
+      Object.keys(byName.get('catalog_graph')?.inputSchema.properties ?? {}),
+    ).toEqual(['force']);
 
     await close();
   });

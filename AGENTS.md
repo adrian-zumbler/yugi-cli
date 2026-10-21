@@ -455,9 +455,10 @@ dependencies).
 
 ## MCP adapter
 
-- `src/adapters/mcp/server.ts`'s `buildMcpServer(deps)` registers seven
+- `src/adapters/mcp/server.ts`'s `buildMcpServer(deps)` registers nine
   tools (`catalog_status`, `catalog_sync`, `catalog_index`, `search_cards`,
-  `get_card`, `ask_question`, `card_interactions`) over
+  `get_card`, `ask_question`, `card_interactions`, `catalog_graph`,
+  `card_paths`) over
   `@modelcontextprotocol/sdk`'s `McpServer`.
   No behavior lives here: every handler calls the matching use case and
   returns `{ content: [{ type: 'text', text: JSON.stringify(result) }],
@@ -467,7 +468,12 @@ dependencies).
   as every other tool: it validates "exactly one of id or name" the same way
   `get_card` does, builds its `filters` argument by spreading the remaining
   parsed arguments (no translation layer), and lets a thrown domain error
-  propagate uncaught.
+  propagate uncaught. `card_paths` validates "exactly one of `fromId`/
+  `fromName`" and "exactly one of `toId`/`toName`" the same way (a plain
+  `Error`, before the use case runs), then maps them to
+  `FindPathsInput.from`/`to` (`{ id }` or `{ name }`) and spreads the
+  remaining arguments (`maxSteps`, `minConfidence`, `limit`, `format`)
+  straight through; `catalog_graph` wraps `BuildCardGraph.execute({ force })`.
 - `src/adapters/mcp/schemas.ts` holds every tool's zod raw shapes (a
   `Record<string, ZodType>`, not a `z.object(...)`, since that's what the
   SDK's `registerTool` config expects for `inputSchema`/`outputSchema`).
@@ -484,7 +490,12 @@ dependencies).
   `OutgoingEffect`, and `TargetSpec` the same way, each with its own
   `z.ZodType<...>`-annotated drift check
   (`findInteractionsResultSchema`, `outgoingEffectSchema`,
-  `targetSpecSchema`).
+  `targetSpecSchema`). `catalogGraphOutputShape`/`findPathsResultShape`
+  mirror `BuildCardGraphResult` and `FindPathsResult` with
+  `catalogGraphResultSchema`/`findPathsResultSchema` drift checks; the edge
+  `kind` enums derive from the domain's `EDGE_KINDS` (`card-edges.ts`, which
+  also defines `EdgeKind`), never retyped — a step's `kind` is those six
+  values plus `'generic'`.
 - Errors are never caught and reformatted: a thrown domain error (or a
   handler's own validation error, e.g. `get_card`'s "exactly one of id or
   name") propagates and the SDK maps it to `{ isError: true, content: [{
@@ -492,7 +503,8 @@ dependencies).
   `program.error(message, { exitCode: 1 })` gives, just shaped for MCP.
   Invalid arguments (e.g. `search_cards`'s `limit: 999`) are rejected by the
   SDK's own zod validation before the handler runs.
-- Progress: `catalog_sync`/`catalog_index` only send `notifications/progress`
+- Progress: `catalog_sync`/`catalog_index`/`catalog_graph` (stages `loading`/
+  `extracting`/`storing`, progress 1..3 of 3) only send `notifications/progress`
   when the incoming request carries `extra._meta?.progressToken` (the MCP
   SDK's `Client.callTool(params, resultSchema?, { onprogress })` auto-injects
   this token when `onprogress` is given — no manual `_meta` needed

@@ -1,10 +1,13 @@
 import { z } from 'zod';
+import type { BuildCardGraphResult } from '../../application/use-cases/build-card-graph.js';
 import type {
   FindInteractionsResult,
   InteractionGroupResult,
   InteractionHit,
 } from '../../application/use-cases/find-interactions.js';
+import type { FindPathsResult } from '../../application/use-cases/find-paths.js';
 import type { Card } from '../../domain/card.js';
+import { EDGE_KINDS } from '../../domain/card-edges.js';
 import type { InteractionEvidence } from '../../domain/interaction-evidence.js';
 import type {
   InteractionGroup,
@@ -313,3 +316,80 @@ export const findInteractionsResultShape = {
 
 export const findInteractionsResultSchema: z.ZodType<FindInteractionsResult> =
   z.object(findInteractionsResultShape);
+
+export const catalogGraphInputShape = {
+  force: z.boolean().optional(),
+};
+
+/**
+ * Mirrors `BuildCardGraphResult` (`build-card-graph.ts`) field-for-field.
+ * `built: false` (an up-to-date skip) carries no `report`. The
+ * `z.ZodType<BuildCardGraphResult>` annotation on `catalogGraphResultSchema`
+ * is the compile-time drift check, same pattern as `cardSchema`.
+ */
+export const catalogGraphOutputShape = {
+  built: z.boolean(),
+  status: z.object({
+    catalogVersion: z.string(),
+    extractorVersion: z.number().int(),
+    edgeCount: z.number().int(),
+  }),
+  report: z
+    .object({
+      cardCount: z.number().int(),
+      cardsWithOutgoing: z.number().int(),
+      cardsWithIncoming: z.number().int(),
+      edgesByKind: z.object(
+        Object.fromEntries(
+          EDGE_KINDS.map((kind) => [kind, z.number().int()]),
+        ) as Record<(typeof EDGE_KINDS)[number], z.ZodNumber>,
+      ),
+      structuredSpecs: z.number().int(),
+      broadSpecsSkipped: z.number().int(),
+      unresolvedSpecs: z.number().int(),
+    })
+    .optional(),
+  elapsedMs: z.number(),
+};
+
+export const catalogGraphResultSchema: z.ZodType<BuildCardGraphResult> =
+  z.object(catalogGraphOutputShape);
+
+export const cardPathsInputShape = {
+  fromId: z.number().int().optional(),
+  fromName: z.string().optional(),
+  toId: z.number().int().optional(),
+  toName: z.string().optional(),
+  maxSteps: z.number().int().min(1).max(6).optional(),
+  minConfidence: z.number().min(0).max(1).optional(),
+  limit: z.number().int().min(1).max(50).optional(),
+  format: z.string().optional(),
+};
+
+const pathCardRefSchema = z.object({ id: z.number().int(), name: z.string() });
+
+const pathStepSchema = z.object({
+  from: pathCardRefSchema,
+  to: pathCardRefSchema,
+  kind: z.enum([...EDGE_KINDS, 'generic']),
+  confidence: z.number(),
+  evidence: z.string(),
+});
+
+/**
+ * Mirrors `FindPathsResult` (`find-paths.ts`) field-for-field. The
+ * `z.ZodType<FindPathsResult>` annotation on `findPathsResultSchema` is the
+ * compile-time drift check, same pattern as `cardSchema`.
+ */
+export const findPathsResultShape = {
+  from: cardSchema,
+  to: cardSchema,
+  paths: z.array(
+    z.object({ score: z.number(), steps: z.array(pathStepSchema) }),
+  ),
+  explored: z.number().int(),
+  truncated: z.boolean(),
+};
+
+export const findPathsResultSchema: z.ZodType<FindPathsResult> =
+  z.object(findPathsResultShape);

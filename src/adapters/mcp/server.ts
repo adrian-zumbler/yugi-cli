@@ -1,6 +1,11 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AskQuestion } from '../../application/use-cases/ask-question.js';
+import type {
+  BuildCardGraph,
+  ProgressStage as GraphProgressStage,
+} from '../../application/use-cases/build-card-graph.js';
 import type { FindInteractions } from '../../application/use-cases/find-interactions.js';
+import type { FindPaths } from '../../application/use-cases/find-paths.js';
 import type { GetCard } from '../../application/use-cases/get-card.js';
 import type { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
 import type { IndexCatalog } from '../../application/use-cases/index-catalog.js';
@@ -14,13 +19,17 @@ import {
   askQuestionInputShape,
   askQuestionOutputShape,
   cardInteractionsInputShape,
+  cardPathsInputShape,
   cardShape,
+  catalogGraphInputShape,
+  catalogGraphOutputShape,
   catalogIndexInputShape,
   catalogIndexOutputShape,
   catalogStatusOutputShape,
   catalogSyncInputShape,
   catalogSyncOutputShape,
   findInteractionsResultShape,
+  findPathsResultShape,
   getCardInputShape,
   searchCardsInputShape,
   searchCardsOutputShape,
@@ -35,12 +44,21 @@ export interface BuildMcpServerDeps {
   indexCatalog: IndexCatalog;
   askQuestion: AskQuestion;
   findInteractions: FindInteractions;
+  buildCardGraph: BuildCardGraph;
+  findPaths: FindPaths;
 }
 
 /** Maps each sync stage to a 1..3 progress step, in stage order. */
 const SYNC_STAGE_PROGRESS: Record<SyncProgressStage, number> = {
   checking: 1,
   downloading: 2,
+  storing: 3,
+};
+
+/** Maps each graph build stage to a 1..3 progress step, in stage order. */
+const GRAPH_STAGE_PROGRESS: Record<GraphProgressStage, number> = {
+  loading: 1,
+  extracting: 2,
   storing: 3,
 };
 
@@ -245,6 +263,72 @@ export function buildMcpServer(deps: BuildMcpServerDeps): McpServer {
           ? { id, limit, filters }
           : { name: name as string, limit, filters };
       const result = await deps.findInteractions.execute(input);
+      return textResult(result);
+    },
+  );
+
+  server.registerTool(
+    'catalog_graph',
+    {
+      title: 'Build card graph',
+      description:
+        'Build the local card relationship graph (searches, summons, sets, material_for, enables, mentions edges extracted from card text) that card_paths walks. Requires catalog_sync to have run first. Takes seconds to a minute on first run. Idempotent: skips the rebuild (built: false) when the graph already matches the current catalog and extractor version, unless "force" is set.',
+      inputSchema: catalogGraphInputShape,
+      outputSchema: catalogGraphOutputShape,
+    },
+    async (args, extra) => {
+      const progressToken = extra._meta?.progressToken;
+      const pending: Promise<void>[] = [];
+      const result = await deps.buildCardGraph.execute({
+        force: args.force,
+        onProgress:
+          progressToken === undefined
+            ? undefined
+            : ({ stage }) => {
+                pending.push(
+                  extra.sendNotification({
+                    method: 'notifications/progress',
+                    params: {
+                      progressToken,
+                      progress: GRAPH_STAGE_PROGRESS[stage],
+                      total: 3,
+                      message: stage,
+                    },
+                  }),
+                );
+              },
+      });
+      await Promise.all(pending);
+      return textResult(result);
+    },
+  );
+
+  server.registerTool(
+    'card_paths',
+    {
+      title: 'Card paths',
+      description:
+        'Find ranked paths between two cards over the local card graph: each path is a chain of steps (searches, summons, sets, material_for, enables, mentions) with a confidence and the card-text sentence that justifies it. Provide exactly one of "fromId"/"fromName" and exactly one of "toId"/"toName". Requires catalog_sync and catalog_graph to have run first. A step with kind "generic" is a broad requirement (e.g. any LIGHT monster) re-resolved at query time rather than a stored edge. "truncated": true means the search hit its exploration cap, so the paths are a lower bound, not exhaustive. Narrow with "format" (e.g. "TCG": every card on a path must be legal in that format), raise "minConfidence" to drop weak "mentions" links, or widen "maxSteps" (1-6, default 4). Paths are candidates for human verification: confirm each step\'s wording with get_card before treating it as a ruling.',
+      inputSchema: cardPathsInputShape,
+      outputSchema: findPathsResultShape,
+    },
+    async (args) => {
+      if ((args.fromId === undefined) === (args.fromName === undefined)) {
+        throw new Error(
+          'card_paths requires exactly one of "fromId" or "fromName"',
+        );
+      }
+      if ((args.toId === undefined) === (args.toName === undefined)) {
+        throw new Error(
+          'card_paths requires exactly one of "toId" or "toName"',
+        );
+      }
+      const { fromId, fromName, toId, toName, ...options } = args;
+      const result = await deps.findPaths.execute({
+        from: fromId !== undefined ? { id: fromId } : { name: fromName },
+        to: toId !== undefined ? { id: toId } : { name: toName },
+        ...options,
+      });
       return textResult(result);
     },
   );

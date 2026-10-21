@@ -9,6 +9,7 @@ interface PathCommandOptions {
   minConfidence?: string;
   limit?: string;
   format?: string;
+  via?: string[];
   json?: boolean;
 }
 
@@ -55,6 +56,11 @@ export function registerPathCommand(
       '--format <name>',
       'keep every card on a path legal in this format, e.g. "tcg" (a Forbidden card is never used)',
     )
+    .option(
+      '--via <card>',
+      'waypoint card (name or id) the path must pass through, in order; repeatable',
+      (value: string, previous: string[] = []) => [...previous, value],
+    )
     .option('--json', 'print the result as JSON')
     .action(async (from: string, to: string, options: PathCommandOptions) => {
       try {
@@ -71,6 +77,9 @@ export function registerPathCommand(
             ? { limit: Number(options.limit) }
             : {}),
           ...(options.format !== undefined ? { format: options.format } : {}),
+          ...(options.via !== undefined
+            ? { via: options.via.map(toCardRef) }
+            : {}),
         });
 
         if (options.json) {

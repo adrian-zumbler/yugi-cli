@@ -152,6 +152,27 @@ async function main() {
     }
   }
 
+  const viaPaths = await client.callTool({
+    name: 'card_paths',
+    arguments: {
+      fromName: 'Diabellstar the Black Witch',
+      toName: 'Cyberse Contract Witch',
+      via: [{ name: 'Dark Magical Curtain' }],
+      maxSteps: 5,
+      limit: 3,
+    },
+  });
+  reportCall('card_paths (via)', viaPaths);
+  if (!viaPaths.isError) {
+    const { paths: found, truncated } = viaPaths.structuredContent;
+    console.log(`   paths=${found.length} truncated=${truncated}`);
+    for (const step of found[0]?.steps ?? []) {
+      console.log(
+        `     ${step.from.name} -> ${step.to.name} (${step.kind}, ${step.confidence})`,
+      );
+    }
+  }
+
   const missing = await client.callTool({
     name: 'card_paths',
     arguments: { fromName: 'Nope', toName: 'Cyberse Contract Witch' },

@@ -364,6 +364,15 @@ export const cardPathsInputShape = {
   minConfidence: z.number().min(0).max(1).optional(),
   limit: z.number().int().min(1).max(50).optional(),
   format: z.string().optional(),
+  via: z
+    .array(
+      z.object({
+        id: z.number().int().optional(),
+        name: z.string().optional(),
+      }),
+    )
+    .max(5)
+    .optional(),
 };
 
 const pathCardRefSchema = z.object({ id: z.number().int(), name: z.string() });

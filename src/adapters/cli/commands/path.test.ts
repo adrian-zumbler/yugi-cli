@@ -149,6 +149,24 @@ describe('path command', () => {
     );
   });
 
+  it('collects each repeated --via in order, as names or numeric ids', async () => {
+    const { findPaths, calls } = fakeFindPaths(twoStepResult);
+    const { program } = buildTestProgram(findPaths);
+
+    await program.parseAsync(
+      ['path', 'Card A', 'Card C', '--via', 'Card B', '--via', '7'],
+      { from: 'user' },
+    );
+
+    expect(calls).toEqual([
+      {
+        from: { name: 'Card A' },
+        to: { name: 'Card C' },
+        via: [{ name: 'Card B' }, { id: 7 }],
+      },
+    ]);
+  });
+
   it('passes numeric identifiers as ids and the options as typed input', async () => {
     const { findPaths, calls } = fakeFindPaths(twoStepResult);
     const { program } = buildTestProgram(findPaths);

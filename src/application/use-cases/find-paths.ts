@@ -22,6 +22,12 @@ export interface CardRef {
 export interface FindPathsInput {
   from: CardRef;
   to: CardRef;
+  /**
+   * Ordered waypoints the path must pass through (at most `maxSteps - 1`,
+   * none equal to `from`/`to`, none repeated). Each segment is searched on its
+   * own, so `maxSteps` stays the total budget of the combined path.
+   */
+  via?: CardRef[];
   /** 0..1, default 0.5. */
   minConfidence?: number;
   /** 1..6, default 4. */
@@ -91,6 +97,9 @@ function validateInput(
 ): void {
   validateRef(input.from, 'from');
   validateRef(input.to, 'to');
+  input.via?.forEach((ref, i) => {
+    validateRef(ref, `via[${i}]`);
+  });
   if (
     !Number.isInteger(maxSteps) ||
     maxSteps < MIN_MAX_STEPS ||
@@ -98,6 +107,11 @@ function validateInput(
   ) {
     throw new InvalidSearchQueryError(
       `maxSteps must be an integer between ${MIN_MAX_STEPS} and ${MAX_MAX_STEPS}`,
+    );
+  }
+  if ((input.via?.length ?? 0) > maxSteps - 1) {
+    throw new InvalidSearchQueryError(
+      `via accepts at most maxSteps - 1 (${maxSteps - 1}) waypoints`,
     );
   }
   if (!(minConfidence >= 0 && minConfidence <= 1)) {
@@ -279,6 +293,36 @@ export const BEAM_WIDTH = 2000;
 /** Default maximum stored-edge expansions across one search. */
 export const MAX_EXPLORED = 50_000;
 
+/** Paths kept per segment (and per step count) before combining waypoint segments. */
+const SEGMENT_PATH_LIMIT = 500;
+
+/**
+ * Best `limit` paths for each distinct step count. Ranking by score alone would
+ * let long, high-confidence paths crowd out the short ones that still fit the
+ * remaining step budget once segments are combined.
+ */
+function topPerLength(paths: CardPath[], limit: number): CardPath[] {
+  const taken = new Map<number, number>();
+  return rankPaths(paths).filter((path) => {
+    const count = taken.get(path.steps.length) ?? 0;
+    taken.set(path.steps.length, count + 1);
+    return count < limit;
+  });
+}
+
+interface SegmentOptions {
+  minConfidence: number;
+  format: string | undefined;
+  /** Whether the final step into the segment target may be a query-time generic match. */
+  allowGeneric: boolean;
+}
+
+interface SegmentResult {
+  paths: CardPath[];
+  explored: number;
+  truncated: boolean;
+}
+
 export class FindPaths {
   constructor(private readonly deps: FindPathsDeps) {}
 
@@ -293,6 +337,18 @@ export class FindPaths {
     }
     const from = await resolveCard(repository, input.from);
     const to = await resolveCard(repository, input.to);
+    const via: Card[] = [];
+    for (const ref of input.via ?? []) {
+      via.push(await resolveCard(repository, ref));
+    }
+    const chain = [from, ...via, to];
+    if (new Set(chain.map((card) => card.id)).size !== chain.length) {
+      if (from.id !== to.id || via.length > 0) {
+        throw new InvalidSearchQueryError(
+          'via cards must be distinct from each other and from the endpoints',
+        );
+      }
+    }
 
     const status = await graphStore.getStatus();
     if (!status) {
@@ -309,21 +365,94 @@ export class FindPaths {
       );
     }
 
-    const cards = new Map<number, Card>([
-      [from.id, from],
-      [to.id, to],
-    ]);
     if (
       from.id === to.id ||
-      !passesFormat(from, input.format) ||
-      !passesFormat(to, input.format)
+      chain.some((card) => !passesFormat(card, input.format))
     ) {
       return { from, to, paths: [], explored: 0, truncated: false };
     }
+
+    const cards = new Map<number, Card>(chain.map((card) => [card.id, card]));
+    if (via.length === 0) {
+      const single = await this.searchSegment(from, to, maxSteps, cards, {
+        minConfidence,
+        format: input.format,
+        allowGeneric: true,
+      });
+      return {
+        from,
+        to,
+        paths: rankPaths(single.paths).slice(0, limit),
+        explored: single.explored,
+        truncated: single.truncated,
+      };
+    }
+
+    // Each segment keeps at least one step for every segment after it.
+    let explored = 0;
+    let truncated = false;
+    let combined: CardPath[] = [{ score: 1, steps: [] }];
+    for (let i = 0; i < chain.length - 1; i++) {
+      const last = i === chain.length - 2;
+      const segment = await this.searchSegment(
+        chain[i] as Card,
+        chain[i + 1] as Card,
+        maxSteps - (chain.length - 2 - i),
+        cards,
+        { minConfidence, format: input.format, allowGeneric: last },
+        SEGMENT_PATH_LIMIT,
+      );
+      explored += segment.explored;
+      truncated = truncated || segment.truncated;
+      const next: CardPath[] = [];
+      for (const prefix of combined) {
+        const used = new Set<number>([
+          from.id,
+          ...prefix.steps.map((step) => step.to.id),
+        ]);
+        for (const tail of segment.paths) {
+          if (prefix.steps.length + tail.steps.length > maxSteps) {
+            continue;
+          }
+          if (tail.steps.some((step) => used.has(step.to.id))) {
+            continue;
+          }
+          next.push({
+            score: prefix.score * tail.score,
+            steps: [...prefix.steps, ...tail.steps],
+          });
+        }
+      }
+      combined = topPerLength(next, SEGMENT_PATH_LIMIT);
+      if (combined.length === 0) {
+        break;
+      }
+    }
+
+    return {
+      from,
+      to,
+      paths: combined.slice(0, limit),
+      explored,
+      truncated,
+    };
+  }
+
+  /** Bounded level-by-level beam search from `from` to `to`; returns every path found, unranked. */
+  private async searchSegment(
+    from: Card,
+    to: Card,
+    maxSteps: number,
+    cards: Map<number, Card>,
+    options: SegmentOptions,
+    pathLimit?: number,
+  ): Promise<SegmentResult> {
+    const { repository, graphStore } = this.deps;
+    const { minConfidence, format } = options;
     const beamWidth = this.deps.beamWidth ?? BEAM_WIDTH;
     const maxExplored = this.deps.maxExplored ?? MAX_EXPLORED;
     let truncated = false;
-    const targetSpecs = parseRequirements(to);
+    const targetSpecs = options.allowGeneric ? parseRequirements(to) : [];
     let frontier: Partial[] = [
       { currentId: from.id, steps: [], score: 1, visited: new Set([from.id]) },
     ];
@@ -372,7 +501,7 @@ export class FindPaths {
           if (e.dstId === to.id) {
             continue;
           }
-          if (!passesFormat(cards.get(e.dstId) as Card, input.format)) {
+          if (!passesFormat(cards.get(e.dstId) as Card, format)) {
             continue;
           }
           if (partial.visited.has(e.dstId)) {
@@ -410,9 +539,7 @@ export class FindPaths {
     }
 
     return {
-      from,
-      to,
-      paths: rankPaths(paths).slice(0, limit),
+      paths: pathLimit === undefined ? paths : topPerLength(paths, pathLimit),
       explored,
       truncated,
     };

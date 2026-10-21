@@ -369,7 +369,7 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   `yugi-cli graph --json` prints the full result object (`built`, `status`,
   and, only when a rebuild actually ran, `report` and `elapsedMs`). An empty
   catalog is an error (run `yugi-cli sync` first).
-- `yugi-cli path <from> <to> [--max-steps <n>] [--min-confidence <x>] [--limit <n>] [--format <name>] [--json]`
+- `yugi-cli path <from> <to> [--max-steps <n>] [--min-confidence <x>] [--limit <n>] [--format <name>] [--via <card>]... [--json]`
   — finds candidate lines from one card to another over the stored graph
   (run `yugi-cli sync` then `yugi-cli graph` first). `<from>`/`<to>` are exact
   card names (case-insensitive) or numeric ids. It is a bounded forward
@@ -399,6 +399,39 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
     2. Dark Magician of Destruction --(searches 0.9)--> Magician's Rod: "..."
     3. Magician's Rod --(generic 0.5)--> Cyberse Contract Witch: "2 monsters with the same Type"
   ```
+  **Waypoints (`--via`).** A long, low-score line can fall out of the search
+  beam (and sit far below the top 50 by score even when found). `--via <card>`
+  (repeatable, name or numeric id, in path order) forces the path through
+  those cards: the search runs once per segment (`from -> via1`, `via1 ->
+  via2`, ..., `viaN -> to`), each segment small enough for the beam, and the
+  segment paths are combined in order. `--max-steps` is the total budget of
+  the combined path, so each segment gets what is left after reserving one
+  step for every later segment, and a combination that repeats a card or
+  exceeds the budget is dropped; at most `--max-steps - 1` waypoints, none
+  equal to `<from>`/`<to>` or repeated (error, exit 1). Waypoints are
+  reached through stored edges only; the generic step applies only to the
+  final step into `<to>`. `--format` also applies to every waypoint. Ranking,
+  scoring and output are unchanged. Each segment keeps its best 500 paths per
+  step count, so ties at the cut can still drop a line; add a waypoint to
+  narrow it. For example, the 5-step line through Dark Magical Curtain is
+  now found (with all four hops named it is the only result):
+  ```
+  $ yugi-cli path "Diabellstar the Black Witch" "Cyberse Contract Witch" \
+      --via "Dark Magician of Destruction" --via "Magician's Rod" \
+      --via "Dark Magical Curtain" --via "Dark Magician" --max-steps 5
+  Paths from Diabellstar the Black Witch (72270339) to Cyberse Contract Witch (37458564): 1 found
+
+  #1 score 0.198 (5 steps)
+    1. Diabellstar the Black Witch --(material_for 0.7)--> Dark Magician of Destruction: "..."
+    2. Dark Magician of Destruction --(searches 0.9)--> Magician's Rod: "..."
+    3. Magician's Rod --(searches 0.9)--> Dark Magical Curtain: "..."
+    4. Dark Magical Curtain --(summons 0.7)--> Dark Magician: "..."
+    5. Dark Magician --(generic 0.5)--> Cyberse Contract Witch: "2 monsters with the same Type"
+  ```
+  With a single `--via "Dark Magical Curtain"` the line is found but ranks
+  hundreds of places down (many 5-step lines score 0.284), so it falls
+  outside `--limit 50`; name more waypoints to surface it.
+
   Text output is one block per path (`#<rank> score <s> (<n> steps)`, then
   numbered `A --(<kind> <confidence>)--> B: "<evidence>"` lines); if a search
   bound cut the search (`truncated`), a final line says better paths may
@@ -529,7 +562,10 @@ Witch -> Cyberse Contract Witch (generic, 0.5)`, and the 3-step lines through
 `kind: "generic"` is a broad requirement (for example `2 monsters with the
 same Type`) resolved at query time rather than a stored edge,
 and `truncated: true` means the search hit its exploration cap, so the paths
-are a lower bound. Verify each step's wording with `get_card`; paths are
+are a lower bound. To surface a long, low-score line the plain search
+buries, pass `via` (up to 5 `{ id }`/`{ name }` waypoints, in order): each
+segment is searched separately and `maxSteps` stays the total budget (see
+`--via` above). Verify each step's wording with `get_card`; paths are
 candidates, not rulings. See the `path` and `graph` commands above for the
 full semantics.
 
@@ -561,7 +597,7 @@ for guaranteed precision.
 | `ask_question` | `question`, `limit? (1-50)`, structured filters | `question`, `modelId`, `cards[{card, score, vectorRank, textRank}]` |
 | `card_interactions` | exactly one of `id`/`name`, `limit? (1-200)`, structured filters | one `Card` plus seven `groups[]` (`queries`, `total`, `hits[]`, `effects`, `unresolved`, `truncated`) |
 | `catalog_graph` | `force?` | `built`, `status` (`edgeCount`, ...), `report?` (only when built), `elapsedMs` |
-| `card_paths` | exactly one of `fromId`/`fromName`, exactly one of `toId`/`toName`, `maxSteps? (1-6)`, `minConfidence? (0-1)`, `limit? (1-50)`, `format?` | `from`, `to` (full `Card`s), `paths[{score, steps[{from, to, kind, confidence, evidence}]}]`, `explored`, `truncated` |
+| `card_paths` | exactly one of `fromId`/`fromName`, exactly one of `toId`/`toName`, `maxSteps? (1-6)`, `minConfidence? (0-1)`, `limit? (1-50)`, `format?`, `via? (up to 5 of {id}/{name}, ordered waypoints)` | `from`, `to` (full `Card`s), `paths[{score, steps[{from, to, kind, confidence, evidence}]}]`, `explored`, `truncated` |
 
 ### Registering with Claude Code
 

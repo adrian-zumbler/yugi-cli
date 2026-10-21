@@ -437,7 +437,30 @@ dependencies).
   Diabellstar -> Dark Magician of Destruction -> Magician's Rod -> Dark
   Magical Curtain -> Dark Magician -> Cyberse Contract Witch, score 0.198)
   can be cut by the beam and sits far below the top 50 by score even when
-  found. Do not raise the bounds to chase one line without measuring.
+  found. Do not raise the bounds to chase one line without measuring; use
+  waypoints (below) instead.
+- Waypoints (`FindPathsInput.via`, CLI `--via`, MCP `via`): an ordered list
+  of `CardRef`s the path must pass through. `FindPaths.execute` resolves
+  them like `from`/`to` (`CardNotFoundError` on a miss), rejects with
+  `InvalidSearchQueryError` a waypoint that is not exactly one of id/name,
+  equals `from`/`to`, repeats, or whose count exceeds `maxSteps - 1`, then
+  runs the private `searchSegment` (the same beam search as without `via`)
+  once per segment (`from -> v1`, ..., `vn -> to`). Segment `i` gets
+  `maxSteps - (segments remaining after it)` steps so later segments keep at
+  least one step each; `maxSteps` is the total budget of the combined path.
+  Only the last segment may end in a generic step (`allowGeneric`): a
+  generic match is computed against `to`'s own requirement specs, so it is
+  meaningless for a waypoint, which is reached through stored edges only.
+  Each segment keeps its best `SEGMENT_PATH_LIMIT` (500) paths per step
+  count (`topPerLength`; ranking by score alone would let long paths crowd
+  out short ones that still fit the remaining budget), and the combined
+  prefixes are trimmed the same way after each segment. Combinations that
+  repeat a card across segments or exceed `maxSteps` are skipped; the score
+  is the product of every step confidence, ranked with `rankPaths`.
+  `explored` sums the segments, `truncated` is true if any segment
+  truncated, and each segment has its own `BEAM_WIDTH`/`MAX_EXPLORED`.
+  Without `via` the single segment's result is returned unchanged. Format
+  legality applies to every waypoint. The MCP schema caps `via` at 5.
 - Format: `format` (case-insensitive) must be in `Card.formats` for every
   card on a path, endpoints included (an illegal endpoint returns zero
   paths), and under `tcg`/`ocg` a card Forbidden on that banlist is never
@@ -472,8 +495,9 @@ dependencies).
   `fromName`" and "exactly one of `toId`/`toName`" the same way (a plain
   `Error`, before the use case runs), then maps them to
   `FindPathsInput.from`/`to` (`{ id }` or `{ name }`) and spreads the
-  remaining arguments (`maxSteps`, `minConfidence`, `limit`, `format`)
-  straight through; `catalog_graph` wraps `BuildCardGraph.execute({ force })`.
+  remaining arguments (`maxSteps`, `minConfidence`, `limit`, `format`,
+  `via`) straight through (`via` is an array of up to 5 `{ id?, name? }`
+  objects; the use case validates each is exactly one of id/name); `catalog_graph` wraps `BuildCardGraph.execute({ force })`.
 - `src/adapters/mcp/schemas.ts` holds every tool's zod raw shapes (a
   `Record<string, ZodType>`, not a `z.object(...)`, since that's what the
   SDK's `registerTool` config expects for `inputSchema`/`outputSchema`).

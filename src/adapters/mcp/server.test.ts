@@ -1381,6 +1381,57 @@ describe('buildMcpServer', () => {
     },
   );
 
+  it('card_paths forwards via waypoints in order', async () => {
+    const receivedInputs: FindPathsInput[] = [];
+    const { client, close } = await connectedClient(
+      baseDeps({
+        findPaths: {
+          execute: async (input: FindPathsInput) => {
+            receivedInputs.push(input);
+            return makePathsResult();
+          },
+        } as unknown as FindPaths,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'card_paths',
+      arguments: {
+        fromId: 1,
+        toId: 2,
+        via: [{ name: 'Dark Magical Curtain' }, { id: 7 }],
+      },
+    });
+
+    expect(response.isError).toBeFalsy();
+    expect(receivedInputs).toEqual([
+      {
+        from: { id: 1 },
+        to: { id: 2 },
+        via: [{ name: 'Dark Magical Curtain' }, { id: 7 }],
+      },
+    ]);
+
+    await close();
+  });
+
+  it('card_paths rejects more than five via waypoints', async () => {
+    const { client, close } = await connectedClient(baseDeps());
+
+    const response = await client.callTool({
+      name: 'card_paths',
+      arguments: {
+        fromId: 1,
+        toId: 2,
+        via: [1, 2, 3, 4, 5, 6].map((id) => ({ id })),
+      },
+    });
+
+    expect(response.isError).toBe(true);
+
+    await close();
+  });
+
   it('card_paths rejects out-of-range maxSteps before reaching the use case', async () => {
     const { client, close } = await connectedClient(baseDeps());
 
@@ -1461,6 +1512,7 @@ describe('buildMcpServer', () => {
         'minConfidence',
         'limit',
         'format',
+        'via',
       ]),
     );
     expect(

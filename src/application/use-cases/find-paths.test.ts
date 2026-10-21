@@ -432,6 +432,212 @@ describe('FindPaths', () => {
     ]);
   });
 
+  describe('via waypoints', () => {
+    const d = makeCard({ id: 4, name: 'Card D' });
+    const diamond = [
+      edge(1, 2, { confidence: 0.9 }),
+      edge(1, 3, { confidence: 0.6 }),
+      edge(2, 4, { confidence: 0.9 }),
+      edge(3, 4, { confidence: 0.6 }),
+    ];
+    const build = (edges = diamond, cards = [a, b, c, d]) =>
+      new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore(edges),
+      });
+
+    it('returns only paths that pass through the waypoint', async () => {
+      const result = await build().execute({
+        from: { id: 1 },
+        to: { id: 4 },
+        via: [{ name: 'Card C' }],
+      });
+
+      expect(
+        result.paths.map((p) => p.steps.map((s) => s.to.id).join('>')),
+      ).toEqual(['3>4']);
+      expect(result.paths[0]?.score).toBeCloseTo(0.36);
+    });
+
+    it('chains several waypoints in the given order', async () => {
+      const result = await build([
+        edge(1, 2),
+        edge(2, 3),
+        edge(3, 4),
+        edge(1, 3),
+        edge(3, 2),
+      ]).execute({
+        from: { id: 1 },
+        to: { id: 4 },
+        via: [{ id: 2 }, { id: 3 }],
+      });
+
+      expect(
+        result.paths.map((p) => p.steps.map((s) => s.to.id).join('>')),
+      ).toEqual(['2>3>4']);
+    });
+
+    it('treats maxSteps as the total budget across all segments', async () => {
+      const edges = [edge(1, 2), edge(2, 3), edge(3, 4)];
+      const tight = await build(edges).execute({
+        from: { id: 1 },
+        to: { id: 4 },
+        via: [{ id: 3 }],
+        maxSteps: 2,
+      });
+      const enough = await build(edges).execute({
+        from: { id: 1 },
+        to: { id: 4 },
+        via: [{ id: 3 }],
+        maxSteps: 3,
+      });
+
+      expect(tight.paths).toEqual([]);
+      expect(enough.paths).toHaveLength(1);
+    });
+
+    it('skips combinations that repeat a card across segments', async () => {
+      const result = await build([
+        edge(1, 2),
+        edge(2, 3),
+        edge(3, 2),
+        edge(3, 4),
+      ]).execute({
+        from: { id: 1 },
+        to: { id: 4 },
+        via: [{ id: 3 }],
+        maxSteps: 4,
+      });
+
+      expect(
+        result.paths.map((p) => p.steps.map((s) => s.to.id).join('>')),
+      ).toEqual(['2>3>4']);
+    });
+
+    it('reaches a waypoint only through stored edges, never a generic step', async () => {
+      const spec = makeCard({
+        id: 5,
+        name: 'Needs Dragon',
+        type: 'Fusion Monster',
+        frameType: 'fusion',
+        description: '1 Dragon monster + 1 Dragon monster',
+      });
+      const result = await build([], [a, c, spec]).execute({
+        from: { id: 1 },
+        to: { id: 5 },
+        via: [{ id: 3 }],
+      });
+
+      expect(result.paths).toEqual([]);
+    });
+
+    it('rejects a waypoint that equals an endpoint, repeats, or exceeds the budget', async () => {
+      const run = (via: { id: number }[], maxSteps?: number) =>
+        build().execute({
+          from: { id: 1 },
+          to: { id: 4 },
+          via,
+          ...(maxSteps !== undefined ? { maxSteps } : {}),
+        });
+
+      await expect(run([{ id: 1 }])).rejects.toBeInstanceOf(
+        InvalidSearchQueryError,
+      );
+      await expect(run([{ id: 4 }])).rejects.toBeInstanceOf(
+        InvalidSearchQueryError,
+      );
+      await expect(run([{ id: 2 }, { id: 2 }])).rejects.toBeInstanceOf(
+        InvalidSearchQueryError,
+      );
+      await expect(run([{ id: 2 }, { id: 3 }], 2)).rejects.toBeInstanceOf(
+        InvalidSearchQueryError,
+      );
+    });
+
+    it('rejects a waypoint with both or neither of id and name', async () => {
+      await expect(
+        build().execute({
+          from: { id: 1 },
+          to: { id: 4 },
+          via: [{ id: 2, name: 'Card B' }],
+        }),
+      ).rejects.toBeInstanceOf(InvalidSearchQueryError);
+    });
+
+    it('throws CardNotFoundError for an unknown waypoint', async () => {
+      await expect(
+        build().execute({
+          from: { id: 1 },
+          to: { id: 4 },
+          via: [{ name: 'Nope' }],
+        }),
+      ).rejects.toBeInstanceOf(CardNotFoundError);
+    });
+
+    it('applies format legality to waypoints', async () => {
+      const tcg = (card: Card) => ({ ...card, formats: ['TCG'] });
+      const result = await build(diamond, [
+        tcg(a),
+        tcg(b),
+        makeCard({ id: 3, name: 'Card C', formats: ['OCG'] }),
+        tcg(d),
+      ]).execute({
+        from: { id: 1 },
+        to: { id: 4 },
+        via: [{ id: 3 }],
+        format: 'TCG',
+      });
+
+      expect(result.paths).toEqual([]);
+    });
+
+    it('reports truncated when any segment hit a bound', async () => {
+      const result = await new FindPaths({
+        repository: fakeRepository([a, b, c, d]),
+        graphStore: fakeGraphStore(diamond),
+        maxExplored: 1,
+      }).execute({
+        from: { id: 1 },
+        to: { id: 4 },
+        via: [{ id: 3 }],
+      });
+
+      expect(result.truncated).toBe(true);
+    });
+
+    it('finds the 5-step golden line through Dark Magical Curtain', async () => {
+      const result = await new FindPaths({
+        repository: fakeRepository(fixtureCards),
+        graphStore: fakeGraphStore(extractEdges(fixtureCards).edges),
+      }).execute({
+        from: { name: 'Diabellstar the Black Witch' },
+        to: { name: 'Cyberse Contract Witch' },
+        via: [{ name: 'Dark Magical Curtain' }],
+        maxSteps: 5,
+        limit: 50,
+      });
+
+      const goldenNames =
+        "Dark Magician of Destruction>Magician's Rod>Dark Magical Curtain>Dark Magician>Cyberse Contract Witch";
+      const golden = result.paths.find(
+        (p) => p.steps.map((s) => s.to.name).join('>') === goldenNames,
+      );
+      expect(golden?.steps.map((s) => s.to.name)).toEqual([
+        'Dark Magician of Destruction',
+        "Magician's Rod",
+        'Dark Magical Curtain',
+        'Dark Magician',
+        'Cyberse Contract Witch',
+      ]);
+      expect(golden?.score).toBeCloseTo(0.198, 3);
+      expect(
+        result.paths.every((p) =>
+          p.steps.some((s) => s.to.name === 'Dark Magical Curtain'),
+        ),
+      ).toBe(true);
+    });
+  });
+
   describe('format legality', () => {
     const legal = (id: number, name: string, tcg: string | null = null) =>
       makeCard({

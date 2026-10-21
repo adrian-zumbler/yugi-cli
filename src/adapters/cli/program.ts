@@ -4,6 +4,7 @@ import { Command } from 'commander';
 import type { AskQuestion } from '../../application/use-cases/ask-question.js';
 import type { BuildCardGraph } from '../../application/use-cases/build-card-graph.js';
 import type { FindInteractions } from '../../application/use-cases/find-interactions.js';
+import type { FindPaths } from '../../application/use-cases/find-paths.js';
 import type { GetCard } from '../../application/use-cases/get-card.js';
 import type { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
 import type { IndexCatalog } from '../../application/use-cases/index-catalog.js';
@@ -14,6 +15,7 @@ import { registerGraphCommand } from './commands/graph.js';
 import { registerIndexCommand } from './commands/index.js';
 import { registerInteractionsCommand } from './commands/interactions.js';
 import { registerMcpCommand } from './commands/mcp.js';
+import { registerPathCommand } from './commands/path.js';
 import { registerQuestionCommand } from './commands/question.js';
 import { registerSearchCommand } from './commands/search.js';
 import { registerStatusCommand } from './commands/status.js';
@@ -29,6 +31,7 @@ export interface BuildProgramDeps {
   askQuestion: AskQuestion;
   findInteractions: FindInteractions;
   buildCardGraph: BuildCardGraph;
+  findPaths: FindPaths;
   /**
    * Builds the MCP server; injected so this CLI adapter never imports the MCP
    * adapter directly, and async because the container only loads the MCP SDK
@@ -54,6 +57,7 @@ export function buildProgram(deps: BuildProgramDeps): Command {
   registerQuestionCommand(program, deps.askQuestion);
   registerInteractionsCommand(program, deps.findInteractions);
   registerGraphCommand(program, deps.buildCardGraph);
+  registerPathCommand(program, deps.findPaths);
   registerMcpCommand(program, deps.createMcpServer, deps.createTransport);
 
   return program;

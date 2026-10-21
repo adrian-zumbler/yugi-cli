@@ -25,6 +25,7 @@ function buildTestProgram(
     askQuestion: unusedExecute(),
     findInteractions: unusedExecute(),
     buildCardGraph: unusedExecute(),
+    findPaths: unusedExecute(),
     createMcpServer,
     createTransport,
   });

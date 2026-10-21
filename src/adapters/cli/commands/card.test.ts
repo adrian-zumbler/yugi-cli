@@ -106,6 +106,11 @@ function buildTestProgram(getCard: GetCard) {
         throw new Error('not used in these tests');
       },
     } as never,
+    findPaths: {
+      execute: async () => {
+        throw new Error('not used in these tests');
+      },
+    } as never,
     createMcpServer: (() => {
       throw new Error('not used in these tests');
     }) as never,

@@ -325,8 +325,8 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   of cards.
 - `yugi-cli graph [--force]` — extracts a directed card interaction graph
   from every locally-stored card's text and stores it in SQLite
-  (`card_edges`, schema v4), ready for path search over combos (a future
-  `path` command). Each edge is `src -> dst` with a `kind`, an evidence
+  (`card_edges`, schema v4), ready for path search over combos (see `path`
+  below). Each edge is `src -> dst` with a `kind`, an evidence
   sentence, and a confidence:
   - `searches`/`summons`/`sets` — `src`'s own text fetches/Special
     Summons/Sets `dst` (parsed by `parseOutgoingEffects`).
@@ -369,6 +369,45 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   `yugi-cli graph --json` prints the full result object (`built`, `status`,
   and, only when a rebuild actually ran, `report` and `elapsedMs`). An empty
   catalog is an error (run `yugi-cli sync` first).
+- `yugi-cli path <from> <to> [--max-steps <n>] [--min-confidence <x>] [--limit <n>] [--format <name>] [--json]`
+  — finds candidate lines from one card to another over the stored graph
+  (run `yugi-cli sync` then `yugi-cli graph` first). `<from>`/`<to>` are exact
+  card names (case-insensitive) or numeric ids. It is a bounded forward
+  search: at most `--max-steps` edges (1..6, default 4), dropping steps below
+  `--min-confidence` (0..1, default 0.5, which excludes the `0.3` name-quote
+  `mentions` edges), never repeating a card within a path. A path's score is
+  the product of its steps' confidences; paths rank by score descending, then
+  fewer steps, then card ids, and at most `--limit` (1..50, default 10) are
+  returned. `--format tcg` (or any play format in `Card.formats`,
+  case-insensitive) keeps every card on a path legal in that format, and
+  under `tcg`/`ocg` a card that is Forbidden on that banlist is never used.
+
+  Besides stored edges, the last step into `<to>` can be a **generic** step,
+  computed at query time: `<to>`'s own material/condition text (e.g. Cyberse
+  Contract Witch's `2 monsters with the same Type`) is parsed and tested
+  against each card the search reaches. The graph never stores such specs
+  (too broad), so this is how a path can end in "any monster". A generic step
+  is `kind: "generic"`, its evidence is `<to>`'s own sentence, and its
+  confidence is `0.5` for a bare kind or unresolved text and `0.7` for a
+  structured but broad spec. Spell/Trap kinds inside a material clause are
+  ignored (those are cost clauses such as "send 1 Spell", not material).
+  ```
+  $ yugi-cli path "Diabellstar the Black Witch" "Cyberse Contract Witch" --limit 50
+  ...
+  #34 score 0.315 (3 steps)
+    1. Diabellstar the Black Witch --(material_for 0.7)--> Dark Magician of Destruction: "..."
+    2. Dark Magician of Destruction --(searches 0.9)--> Magician's Rod: "..."
+    3. Magician's Rod --(generic 0.5)--> Cyberse Contract Witch: "2 monsters with the same Type"
+  ```
+  Text output is one block per path (`#<rank> score <s> (<n> steps)`, then
+  numbered `A --(<kind> <confidence>)--> B: "<evidence>"` lines); if a search
+  bound cut the search (`truncated`), a final line says better paths may
+  exist. `--json` prints the full result (`from`, `to`, `paths`, `explored`,
+  `truncated`). Zero paths is a successful run (exit 0). Results are
+  candidate lines for a human to verify, not a ruling. Errors (exit 1, one
+  stderr line): unknown card, an empty catalog, no graph built yet (`Run
+  "yugi-cli graph" first.`), or a graph built for a different catalog
+  version than the local one (`Run "yugi-cli graph" to rebuild.`).
 - `yugi-cli question <text>` — answer a natural-language question about the
   local catalog with hybrid retrieval: the question is embedded and matched
   against the vector index (semantic, cross-language), while a second,

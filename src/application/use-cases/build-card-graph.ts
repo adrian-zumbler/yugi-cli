@@ -39,8 +39,10 @@ export interface BuildCardGraphResult {
  * its own `embedding_catalog_version` meta value, so both derived stores
  * compare catalog versions against the exact same string representation
  * (see `GraphStatus.catalogVersion`, `application/ports/card-graph-store.ts`).
+ * Exported so `FindPaths` (`find-paths.ts`) reuses the exact same encoding
+ * to detect a stale graph, instead of a second implementation.
  */
-function encodeCatalogVersion(catalogVersion: {
+export function encodeCatalogVersion(catalogVersion: {
   version: string;
   updatedAt: string;
 }): string {

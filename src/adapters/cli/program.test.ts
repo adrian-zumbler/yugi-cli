@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { AskQuestion } from '../../application/use-cases/ask-question.js';
 import { BuildCardGraph } from '../../application/use-cases/build-card-graph.js';
+import { FindPaths } from '../../application/use-cases/find-paths.js';
 import { GetCard } from '../../application/use-cases/get-card.js';
 import { GetCatalogStatus } from '../../application/use-cases/get-catalog-status.js';
 import { IndexCatalog } from '../../application/use-cases/index-catalog.js';
@@ -74,6 +75,7 @@ function testDeps() {
       },
     } as never,
     buildCardGraph: new BuildCardGraph({ repository, graphStore }),
+    findPaths: new FindPaths({ repository, graphStore }),
     createMcpServer: (() => {
       throw new Error('not used in these tests');
     }) as never,

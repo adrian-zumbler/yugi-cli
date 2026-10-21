@@ -408,6 +408,51 @@ dependencies).
   `it_searches`/`it_summons`/`it_sets` `truncated` note above); this is what
   keeps the stored graph complete regardless of FTS ranking.
 
+### Path search (`FindPaths`)
+
+- `FindPaths` (`application/use-cases/find-paths.ts`) is a bounded forward
+  beam search over `CardGraphStore.outgoing`, level by level up to
+  `maxSteps` (default 4, 1..6), dropping edges below `minConfidence`
+  (default 0.5, so the `0.3` name-quote `mentions` edges are off unless
+  lowered), never repeating a card within one path. It reads cards only
+  through `CardRepository` (`findById`/`findByName`/`search({ ids })`, ids
+  chunked at 500) and never builds SQL. A path's score is the product of its
+  step confidences; ranking is score descending, then fewer steps, then the
+  step destination ids, so output is deterministic; at most `limit` (default
+  10, 1..50) paths are returned.
+- Query-time generic step: stored edges never include broad specs, so for
+  each frontier card the use case also tests it against the target's own
+  `parseRequirements(to)` with `matchesSpec`. A match is a final step of
+  `kind: 'generic'`, evidence is the target's own sentence, confidence `0.7`
+  for a structured spec and `0.5` for a bare kind/unresolved text, and it is
+  only ever the last step into `to`. A `material` spec whose kind is Spell or
+  Trap is skipped (it is a cost clause in the target's text, not material).
+  When a stored edge and a generic match both reach `to` from the same
+  partial path, only the higher-confidence one becomes the final step, so a
+  route never yields two near-duplicate paths.
+- Bounds: `BEAM_WIDTH` (2000 best partial paths kept per level) and
+  `MAX_EXPLORED` (50,000 stored-edge expansions per search); hitting either
+  sets `truncated: true`. On the real catalog the path space around hubs
+  such as Dark Magician is huge, so a long, low-score line (e.g. the 5-step
+  Diabellstar -> Dark Magician of Destruction -> Magician's Rod -> Dark
+  Magical Curtain -> Dark Magician -> Cyberse Contract Witch, score 0.198)
+  can be cut by the beam and sits far below the top 50 by score even when
+  found. Do not raise the bounds to chase one line without measuring.
+- Format: `format` (case-insensitive) must be in `Card.formats` for every
+  card on a path, endpoints included (an illegal endpoint returns zero
+  paths), and under `tcg`/`ocg` a card Forbidden on that banlist is never
+  expanded into.
+- Errors: `CatalogEmptyError`, `InvalidSearchQueryError`, and
+  `CardNotFoundError` are reused (never redefined); `GraphMissingError` (no
+  graph built) and `GraphStaleError` (the stored `GraphStatus.catalogVersion`
+  differs from `encodeCatalogVersion` of the local catalog version, exported
+  from `build-card-graph.ts`) mirror `AskQuestion`'s
+  `VectorIndexMissingError`/`VectorIndexStaleError`.
+- CLI: `path <from> <to>` (`adapters/cli/commands/path.ts`) takes names or
+  numeric ids and passes `--max-steps`/`--min-confidence`/`--limit`/`--format`
+  through as typed input; it is registered in `program.ts` and wired only in
+  `composition/container.ts`.
+
 ## MCP adapter
 
 - `src/adapters/mcp/server.ts`'s `buildMcpServer(deps)` registers seven

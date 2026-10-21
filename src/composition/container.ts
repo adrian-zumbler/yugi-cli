@@ -16,6 +16,7 @@ import type { Embedder } from '../application/ports/embedder.js';
 import { AskQuestion } from '../application/use-cases/ask-question.js';
 import { BuildCardGraph } from '../application/use-cases/build-card-graph.js';
 import { FindInteractions } from '../application/use-cases/find-interactions.js';
+import { FindPaths } from '../application/use-cases/find-paths.js';
 import { GetCard } from '../application/use-cases/get-card.js';
 import { GetCatalogStatus } from '../application/use-cases/get-catalog-status.js';
 import { IndexCatalog } from '../application/use-cases/index-catalog.js';
@@ -40,6 +41,7 @@ export interface Container {
   askQuestion: AskQuestion;
   findInteractions: FindInteractions;
   buildCardGraph: BuildCardGraph;
+  findPaths: FindPaths;
   createMcpServer(): Promise<McpServer>;
   createTransport(): Promise<Transport>;
   close(): void;
@@ -75,6 +77,7 @@ export function buildContainer(
   const askQuestion = new AskQuestion({ repository, vectorStore, embedder });
   const findInteractions = new FindInteractions({ repository });
   const buildCardGraph = new BuildCardGraph({ repository, graphStore });
+  const findPaths = new FindPaths({ repository, graphStore });
 
   return {
     version: packageJson.version,
@@ -86,6 +89,7 @@ export function buildContainer(
     askQuestion,
     findInteractions,
     buildCardGraph,
+    findPaths,
     // The MCP SDK (`McpServer`, `StdioServerTransport`) and this project's own
     // MCP adapter are loaded only here, via dynamic `import()`, on the first
     // call — never at module load — so every command other than `mcp` (e.g.

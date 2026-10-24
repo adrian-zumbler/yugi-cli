@@ -1,4 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { loadDeckList } from '../../application/deck-input.js';
 import type { DeckSource } from '../../application/ports/deck-source.js';
 import type { AnalyzeDeck } from '../../application/use-cases/analyze-deck.js';
 import type { AskQuestion } from '../../application/use-cases/ask-question.js';
@@ -16,7 +17,6 @@ import type {
   SyncCatalog,
   SyncProgressStage,
 } from '../../application/use-cases/sync-catalog.js';
-import { type DeckList, parseDeckText, parseYdk } from '../../domain/deck.js';
 import type { SearchQuery } from '../../domain/search-query.js';
 import {
   askQuestionInputShape,
@@ -87,45 +87,6 @@ function textResult<T extends object>(
   return {
     content: [{ type: 'text', text: JSON.stringify(value) }],
     structuredContent: value as unknown as Record<string, unknown>,
-  };
-}
-
-interface StructuredEntry {
-  id?: number;
-  name?: string;
-  copies?: number;
-}
-
-interface StructuredDeck {
-  name?: string | null;
-  main: StructuredEntry[];
-  extra?: StructuredEntry[];
-  side?: StructuredEntry[];
-}
-
-function toDeckEntries(section: string, entries: StructuredEntry[]) {
-  return entries.map((entry) => {
-    if ((entry.id === undefined) === (entry.name === undefined)) {
-      throw new Error(
-        `deck_analyze ${section} entries require exactly one of "id" or "name"`,
-      );
-    }
-    return {
-      ref:
-        entry.id !== undefined
-          ? { id: entry.id }
-          : { name: entry.name as string },
-      copies: entry.copies ?? 1,
-    };
-  });
-}
-
-function toDeckList(deck: StructuredDeck): DeckList {
-  return {
-    name: deck.name ?? null,
-    main: toDeckEntries('main', deck.main),
-    extra: toDeckEntries('extra', deck.extra ?? []),
-    side: toDeckEntries('side', deck.side ?? []),
   };
 }
 
@@ -390,17 +351,15 @@ export function buildMcpServer(deps: BuildMcpServerDeps): McpServer {
     },
     async (args) => {
       const { url, ydk, list, deck, ...options } = args;
-      const given = [url, ydk, list, deck].filter((v) => v !== undefined);
-      if (given.length !== 1) {
-        throw new Error(
-          'deck_analyze requires exactly one of "url", "ydk", "list" or "deck"',
-        );
-      }
-      let resolved: DeckList;
-      if (url !== undefined) resolved = await deps.deckSource.fetchDeck(url);
-      else if (ydk !== undefined) resolved = parseYdk(ydk);
-      else if (list !== undefined) resolved = parseDeckText(list);
-      else resolved = toDeckList(deck as StructuredDeck);
+      const resolved = await loadDeckList(
+        {
+          ...(url !== undefined ? { url } : {}),
+          ...(ydk !== undefined ? { ydk } : {}),
+          ...(list !== undefined ? { list } : {}),
+          ...(deck !== undefined ? { deck } : {}),
+        },
+        deps.deckSource,
+      );
       return textResult(
         await deps.analyzeDeck.execute({ deck: resolved, ...options }),
       );

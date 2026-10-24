@@ -143,6 +143,9 @@ function buildTestProgram(findInteractions: FindInteractions) {
     createTransport: (() => {
       throw new Error('not used in these tests');
     }) as never,
+    createWebServer: (() => {
+      throw new Error('not used in these tests');
+    }) as never,
   });
   let stdout = '';
   let stderr = '';

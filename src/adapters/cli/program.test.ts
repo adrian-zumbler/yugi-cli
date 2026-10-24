@@ -84,6 +84,9 @@ function testDeps() {
     createTransport: (() => {
       throw new Error('not used in these tests');
     }) as never,
+    createWebServer: (() => {
+      throw new Error('not used in these tests');
+    }) as never,
   };
 }
 

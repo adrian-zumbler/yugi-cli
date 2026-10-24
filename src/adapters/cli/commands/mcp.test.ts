@@ -30,6 +30,9 @@ function buildTestProgram(
     deckSource: undefined as never,
     createMcpServer,
     createTransport,
+    createWebServer: (() => {
+      throw new Error('not used in these tests');
+    }) as never,
   });
   let stdout = '';
   let stderr = '';

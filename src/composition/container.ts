@@ -1,4 +1,6 @@
+import type { Server } from 'node:http';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import {
@@ -49,6 +51,7 @@ export interface Container {
   deckSource: DeckSource;
   createMcpServer(): Promise<McpServer>;
   createTransport(): Promise<Transport>;
+  createWebServer(): Promise<Server>;
   close(): void;
 }
 
@@ -139,6 +142,27 @@ export function buildContainer(
         transport.close().catch(() => {});
       });
       return transport;
+    },
+    // `node:http` and the web adapter load only on the first `serve` call.
+    // Static roots cover both layouts, resolved from this module's own URL:
+    //   - from source (tsx, `src/composition/container.ts`): `../../web` is
+    //     `<repo>/web`, the portal sources/assets;
+    //   - from the build (`dist/composition/container.js`): `../../web` is
+    //     again `<repo>/web`, and `../web` is `<repo>/dist/web`, the compiled
+    //     portal scripts.
+    // A root that does not exist is simply skipped by the web adapter.
+    createWebServer: async () => {
+      const { buildWebServer } = await import('../adapters/web/server.js');
+      return buildWebServer({
+        version: packageJson.version,
+        analyzeDeck,
+        deckSource,
+        getCatalogStatus,
+        staticRoots: [
+          fileURLToPath(new URL('../../web', import.meta.url)),
+          fileURLToPath(new URL('../web', import.meta.url)),
+        ],
+      });
     },
     close: () => handle.close(),
   };

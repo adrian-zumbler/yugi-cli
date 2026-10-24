@@ -1796,10 +1796,10 @@ describe('buildMcpServer', () => {
   });
 
   it.each([
-    [{}, 'deck_analyze requires exactly one of'],
+    [{}, 'deck input requires exactly one of "url", "ydk", "list", or "deck"'],
     [
       { ydk: '#main\n1\n', list: '1 A' },
-      'deck_analyze requires exactly one of',
+      'deck input requires exactly one of "url", "ydk", "list", or "deck"',
     ],
     [
       { deck: { main: [{ id: 1, name: 'A' }] } },

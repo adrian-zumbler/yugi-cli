@@ -70,7 +70,7 @@ Out of scope (non-goals): combo simulation / full path search inside the deck (u
 
 ## Tasks (phase 2: local web portal)
 
-- [ ] **T8** Web adapter + `serve` command: `src/application/deck-input.ts` (`loadDeckList(input, deckSource)` shared by MCP and web; MCP refactored to use it), `src/adapters/web/server.ts` (`node:http`, `POST /api/deck`, `GET /api/status`, static `web/` + `dist/web/`, path-traversal safe, 127.0.0.1 default), CLI `serve [--port] [--host]` with an injected `createWebServer` (CLI never imports the web adapter), container wiring, tests over a real ephemeral-port server. Route: delegated writer. Checks: server + command + `run` tests, `pnpm check`, curl acceptance in a temp home.
+- [x] **T8** Web adapter + `serve` command: `src/application/deck-input.ts` (`loadDeckList(input, deckSource)` shared by MCP and web; MCP refactored to use it), `src/adapters/web/server.ts` (`node:http`, `POST /api/deck`, `GET /api/status`, static `web/` + `dist/web/`, path-traversal safe, 127.0.0.1 default), CLI `serve [--port] [--host]` with an injected `createWebServer` (CLI never imports the web adapter), container wiring, tests over a real ephemeral-port server. Route: delegated writer. Checks: server + command + `run` tests, `pnpm check`, curl acceptance in a temp home.
 - [ ] **T9** Portal UI: `web/index.html`, `web/src/*.ts` (own `web/tsconfig.json`, lib dom, ES modules, no bundler, built by `pnpm build` into `dist/web`), pure render functions unit-tested, dark minimal look reusing `DESIGN.md` tokens, sections: input form, header stats, legality, roles with evidence, odds, interactions per card with evidence and card images, Extra Deck materials. README/AGENTS docs for `serve`. Route: delegated writer. Checks: render tests, `pnpm check`, `pnpm build`, manual acceptance in a browser (user).
 
 ## Acceptance criteria
@@ -105,6 +105,8 @@ Out of scope (non-goals): combo simulation / full path search inside the deck (u
 - **Phase 1 total:** 16 commits on `feat/deck-analysis` over `6671501`; authored changes ≈ 4,100 lines excluding the two raw fixtures (7,212 lines). Delivery strategy `ask-on-risk`: the chain strategy question is open for the user, as for the previous two features.
 - **Pending for the user:** `sync --force` on `~/.yugi-cli` so alternate-art ids resolve there (not run).
 
+- **T8** route: delegated writer (sonnet). Commit `850c336` (`feat(web): serve a local deck-analysis API with the serve command`), 22 files, +911/-53 (`application/deck-input.ts` 82 + test 100, `adapters/web/server.ts` 217 + test 225, `cli/commands/serve.ts` 76 + test 130; MCP handler now calls `loadDeckList` (−61); `program.ts` +9, `container.ts` +24 with static roots `[../../web, ../web]` relative to the module so `<repo>/web` and `<repo>/dist/web` both resolve; 12 CLI tests got a placeholder). Checks: 4 files / 89 tests passed; `pnpm check` exit 0, 56 files / 708 tests. Parent spot check re-ran the web + serve tests: passed. TDD: red observed for all three new modules (module missing / 7 failed). Acceptance in a temp home: `serve --port 4399` printed `yugi-cli portal: http://127.0.0.1:4399`; `GET /api/status` returned the catalog status; `POST /api/deck {url}` returned the Elfnote analysis; `GET /` 404 until T9. Decisions: MCP validation wording now comes from `InvalidDeckInputError` (tests updated exactly); traversal (`/../x`, `/%2e%2e/x`) → 404 tested with raw `http.request`; 1 MiB body cap → 413; `DeckSourceError` matched by name → 502; `EADDRINUSE` → `program.error`.
+
 ## Next step
 
-T8.
+T9.

@@ -12,7 +12,10 @@ import { SqliteCardGraphStore } from '../adapters/sqlite/sqlite-card-graph-store
 import { SqliteCardRepository } from '../adapters/sqlite/sqlite-card-repository.js';
 import { SqliteCardVectorStore } from '../adapters/sqlite/sqlite-card-vector-store.js';
 import { YgoprodeckCatalogSource } from '../adapters/ygoprodeck/ygoprodeck-catalog-source.js';
+import { YgoprodeckDeckSource } from '../adapters/ygoprodeck/ygoprodeck-deck-source.js';
+import type { DeckSource } from '../application/ports/deck-source.js';
 import type { Embedder } from '../application/ports/embedder.js';
+import { AnalyzeDeck } from '../application/use-cases/analyze-deck.js';
 import { AskQuestion } from '../application/use-cases/ask-question.js';
 import { BuildCardGraph } from '../application/use-cases/build-card-graph.js';
 import { FindInteractions } from '../application/use-cases/find-interactions.js';
@@ -42,6 +45,8 @@ export interface Container {
   findInteractions: FindInteractions;
   buildCardGraph: BuildCardGraph;
   findPaths: FindPaths;
+  analyzeDeck: AnalyzeDeck;
+  deckSource: DeckSource;
   createMcpServer(): Promise<McpServer>;
   createTransport(): Promise<Transport>;
   close(): void;
@@ -78,6 +83,8 @@ export function buildContainer(
   const findInteractions = new FindInteractions({ repository });
   const buildCardGraph = new BuildCardGraph({ repository, graphStore });
   const findPaths = new FindPaths({ repository, graphStore });
+  const analyzeDeck = new AnalyzeDeck({ repository });
+  const deckSource = new YgoprodeckDeckSource({ fetch: overrides.fetch });
 
   return {
     version: packageJson.version,
@@ -90,6 +97,8 @@ export function buildContainer(
     findInteractions,
     buildCardGraph,
     findPaths,
+    analyzeDeck,
+    deckSource,
     // The MCP SDK (`McpServer`, `StdioServerTransport`) and this project's own
     // MCP adapter are loaded only here, via dynamic `import()`, on the first
     // call — never at module load — so every command other than `mcp` (e.g.

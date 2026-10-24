@@ -106,6 +106,8 @@ function buildTestProgram(findPaths: FindPaths) {
     findInteractions: unused,
     buildCardGraph: unused,
     findPaths,
+    analyzeDeck: undefined as never,
+    deckSource: undefined as never,
     createMcpServer: (() => {
       throw new Error('not used in these tests');
     }) as never,

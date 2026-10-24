@@ -1,6 +1,8 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { Command } from 'commander';
+import type { DeckSource } from '../../application/ports/deck-source.js';
+import type { AnalyzeDeck } from '../../application/use-cases/analyze-deck.js';
 import type { AskQuestion } from '../../application/use-cases/ask-question.js';
 import type { BuildCardGraph } from '../../application/use-cases/build-card-graph.js';
 import type { FindInteractions } from '../../application/use-cases/find-interactions.js';
@@ -11,6 +13,7 @@ import type { IndexCatalog } from '../../application/use-cases/index-catalog.js'
 import type { SearchCards } from '../../application/use-cases/search-cards.js';
 import type { SyncCatalog } from '../../application/use-cases/sync-catalog.js';
 import { registerCardCommand } from './commands/card.js';
+import { registerDeckCommand } from './commands/deck.js';
 import { registerGraphCommand } from './commands/graph.js';
 import { registerIndexCommand } from './commands/index.js';
 import { registerInteractionsCommand } from './commands/interactions.js';
@@ -32,6 +35,10 @@ export interface BuildProgramDeps {
   findInteractions: FindInteractions;
   buildCardGraph: BuildCardGraph;
   findPaths: FindPaths;
+  analyzeDeck: AnalyzeDeck;
+  deckSource: DeckSource;
+  /** Reads deck files; defaults to `node:fs`, injectable for tests. */
+  readFile?: (path: string) => string;
   /**
    * Builds the MCP server; injected so this CLI adapter never imports the MCP
    * adapter directly, and async because the container only loads the MCP SDK
@@ -58,6 +65,11 @@ export function buildProgram(deps: BuildProgramDeps): Command {
   registerInteractionsCommand(program, deps.findInteractions);
   registerGraphCommand(program, deps.buildCardGraph);
   registerPathCommand(program, deps.findPaths);
+  registerDeckCommand(program, {
+    analyzeDeck: deps.analyzeDeck,
+    deckSource: deps.deckSource,
+    ...(deps.readFile !== undefined ? { readFile: deps.readFile } : {}),
+  });
   registerMcpCommand(program, deps.createMcpServer, deps.createTransport);
 
   return program;

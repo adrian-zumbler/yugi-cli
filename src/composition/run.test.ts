@@ -439,4 +439,74 @@ describe('run', () => {
     expect(io.getStdout()).toBe('');
     expect(io.getStderr()).toContain('No vector index');
   });
+
+  it('analyzes a ygoprodeck deck URL end to end against the synced deck cards', async () => {
+    const home = tempHome();
+    const deckCards = readFileSync(
+      fileURLToPath(
+        new URL(
+          '../adapters/ygoprodeck/fixtures/deck-739740-cards.json',
+          import.meta.url,
+        ),
+      ),
+      'utf8',
+    );
+    const deckPage = readFileSync(
+      fileURLToPath(
+        new URL(
+          '../adapters/ygoprodeck/fixtures/deck-page-739740.html',
+          import.meta.url,
+        ),
+      ),
+      'utf8',
+    );
+    const deckFetch = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes('checkDBVer.php')) {
+        return new Response(
+          JSON.stringify([
+            { database_version: '147.17', last_update: '2026-09-26 04:02:10' },
+          ]),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (url.includes('cardinfo.php')) {
+        return new Response(deckCards, {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (url.startsWith('https://ygoprodeck.com/deck/')) {
+        return new Response(deckPage, {
+          status: 200,
+          headers: { 'content-type': 'text/html' },
+        });
+      }
+      throw new Error(`unexpected fetch: ${url}`);
+    }) as typeof fetch;
+    const env = { YUGI_CLI_HOME: home };
+    await run(['node', 'yugi-cli', 'sync', '--json'], env, fakeIo(), {
+      fetch: deckFetch,
+    });
+
+    const io = fakeIo();
+    const exitCode = await run(
+      [
+        'node',
+        'yugi-cli',
+        'deck',
+        'https://ygoprodeck.com/deck/ars-magna-elfnote-739740',
+        '--json',
+      ],
+      env,
+      io,
+      { fetch: deckFetch },
+    );
+
+    expect(exitCode).toBe(0);
+    expect(io.getStderr()).toBe('');
+    const result = JSON.parse(io.getStdout());
+    expect(result.deck.main).toHaveLength(24);
+    expect(result.deck.extra).toHaveLength(15);
+  });
 });

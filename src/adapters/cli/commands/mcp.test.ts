@@ -26,6 +26,8 @@ function buildTestProgram(
     findInteractions: unusedExecute(),
     buildCardGraph: unusedExecute(),
     findPaths: unusedExecute(),
+    analyzeDeck: unusedExecute(),
+    deckSource: undefined as never,
     createMcpServer,
     createTransport,
   });

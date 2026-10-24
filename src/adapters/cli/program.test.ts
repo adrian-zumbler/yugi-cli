@@ -76,6 +76,8 @@ function testDeps() {
     } as never,
     buildCardGraph: new BuildCardGraph({ repository, graphStore }),
     findPaths: new FindPaths({ repository, graphStore }),
+    analyzeDeck: undefined as never,
+    deckSource: undefined as never,
     createMcpServer: (() => {
       throw new Error('not used in these tests');
     }) as never,

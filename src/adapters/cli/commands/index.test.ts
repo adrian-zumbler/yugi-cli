@@ -86,6 +86,8 @@ function buildTestProgram(indexCatalog: IndexCatalog) {
         throw new Error('not used in these tests');
       },
     } as never,
+    analyzeDeck: undefined as never,
+    deckSource: undefined as never,
     createMcpServer: (() => {
       throw new Error('not used in these tests');
     }) as never,

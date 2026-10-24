@@ -2,7 +2,7 @@
 
 Locator: `odd/tasks/path-material-sets.md` (Engram mirror topic: `odd/path-material-sets/tasks`)
 
-Status: **in progress, T1 open** (started 2026-10-24 on branch `feat/path-material-sets`, stacked on `feat/combo-path-search` head `95c59ef`).
+Status: **in progress, T1 done, T2 next** (started 2026-10-24 on branch `feat/path-material-sets`, stacked on `feat/combo-path-search` head `95c59ef`; T1 commit `5cf2cba`).
 
 ## Objective
 
@@ -76,9 +76,9 @@ Out of scope (non-goals): a game-state simulator (once-per-turn, hand size, acti
 
 Route per task is recorded with its trigger evidence.
 
-- [ ] **T1** `feat(graph): check Extra Deck materials against the path board` — `material-requirements.ts`, `requirement-specs.ts` refactor, `find-paths.ts` board/seeds/materials, MCP schema, CLI print, raw fixture, tests, README/AGENTS. Route: delegated (writer trigger: 7+ non-trivial files; preparation reading belongs to the writer).
+- [x] **T1** `feat(graph): check Extra Deck materials against the path board` — `material-requirements.ts`, `requirement-specs.ts` refactor, `find-paths.ts` board/seeds/materials, MCP schema, CLI print, raw fixture, tests, README/AGENTS. Route: delegated (writer trigger: 7+ non-trivial files; preparation reading belongs to the writer).
 - [ ] **T2** `perf(graph): prune expansions that cannot complete the target's materials` — backward decomposition, bounds evidence on the real catalog. Route: decided after T1 evidence.
-- [ ] **T3** `feat(interactions): parse Extra Deck summon verbs and mentions with zones` — `outgoing-effects.ts` grammar, `EDGE_EXTRACTOR_VERSION` bump, rebuild, Branded motivating line evidence, docs. Route: delegated.
+- [ ] **T3** `feat(interactions): parse Extra Deck summon verbs and mentions with zones` — `outgoing-effects.ts` grammar, `EDGE_EXTRACTOR_VERSION` bump, rebuild, Branded motivating line evidence, docs. Also: a `search`/`summon` spec whose zones are `hand`/`Deck`/`GY` must never match an Extra Deck monster (T1 runtime evidence: `Familiar-Possessed - Dharc`'s `add 1 Level 3 or 4 LIGHT Spellcaster from your Deck` produces a stored `searches` edge into `Ecclesia and the Dark Dragon`, a Synchro, and tops the unaided ranking at 0.49). Route: delegated.
 
 ## Verification gate (RDD off)
 
@@ -88,13 +88,25 @@ After each writer returns: `gentle-ai review assess --cwd <repo> --json` over th
 
 | Task | Status | Commit | Checks | Notes |
 |---|---|---|---|---|
-| T1 | open | — | — | — |
+| T1 | done | `5cf2cba` | `pnpm check` green: biome clean, tsc clean, 45 files / 537 tests (baseline 518); `gentle-ai review assess` → `medium` (reason: `.gitignore` executable_change, a pre-existing untracked user edit, not part of the commit); RDD off → writer self-verification + parent spot check `pnpm check` | Authored ≈ 1,080 lines (fixture excluded), over the heuristic because the task spans domain, use case, CLI, MCP, fixture, docs and ~20 tests. Acceptance tests (a)–(e) green in `find-paths.test.ts` (50 tests) and `material-requirements.test.ts` (10). Runtime evidence below. |
 | T2 | open | — | — | — |
 | T3 | open | — | — | — |
 
+## Notes from T1
+
+- Deviation accepted: stored `material_for` edges whose `evidence` equals the target's material line are dropped as final steps into `to`, because at 0.7–0.9 they beat the generic step in `pickFinalStep` and restored single-card partial credit (acceptance test (a) returned `kind: material_for` without `materials`). In-text cost-clause edges (Diabellstar → Dark Magician of Destruction) still compete by confidence.
+- Honest TDD disclosure from the writer: RED observed for the module import, `splitMaterialLine` (`1+` read as `1`), `satisfyMaterials`, acceptance (a) twice, and the CLI `[materials: …]` print; the remaining domain cases (Level-sum mismatch, no Tuner, Spell rejected, two Tuners, Link count, Fusion, `up to N`, confidence), acceptance (b)–(e), the Normal Summon test and the MCP `materials` test were written after the implementation as characterisation/regression tests.
+- Existing tests rewritten to the new semantics: Rod alone → Cyberse Contract Witch now yields no path (split into a no-path test and a `rod → Dark Magician` board test with `materials`, score 0.45); the stored-vs-generic tie test now builds a two-monster board; the `minConfidence` drop test gained a `rod → DM` edge.
+- Runtime (real catalog 147.37, extractor v1, read-only):
+  - `path "Dark Magician of Destruction" "Ecclesia and the Dark Dragon" --via "Magician's Rod" --via "Dark Magical Curtain" --max-steps 4`: #2 at 0.283 is the user's line, `DMoD > Rod > Curtain > Svartalf > Ecclesia [materials: Magician's Rod + Svartalf of the Nordic Alfar]`. #1 (0.397) goes through `Familiar-Possessed - Dharc --(searches 0.7)--> Ecclesia`, an extractor false positive (moved to T3).
+  - Unaided `--max-steps 4 --limit 50`: only 7 paths exist, none is the Rod/Curtain/Svartalf line (beam-truncated before the last step), no Spell material, no `Dark Magic Attack`; #4/#5 are honest generic lines (`[materials: Harmonizing Magician + Dragonpulse Magician]`). **Unaided discovery is T2's acceptance now.**
+  - `path "Diabellstar the Black Witch" "Cyberse Contract Witch" --via "Dark Magical Curtain" --max-steps 5`: #1 is a 4-step 0.284 line `Diabellstar > DMoD > Rod > Curtain > generic [materials: Dark Magician of Destruction + Magician's Rod]`; the 5-step golden line (0.198) remains covered by its unit test.
+  - `path "Dark Magical Curtain" "Dark Magician the Dragon Knight"`: 3 paths at 0.81 ending in a stored `searches` edge from DMoD (not a board check), so not the predicted 0 paths.
+- Open: Cyberse Contract Witch's `same Type` qualifier is still not enforced (monsters counted only); `up to N` parses as `min 0, max N`.
+
 ## Next step
 
-T1: delegate the writer with this document's locator, the Design contract, the TDD configuration, and the acceptance tests.
+T2: decide the pruning shape from the T1 evidence. The unaided search must surface the Rod/Curtain/Svartalf line at `--max-steps 4` on the real catalog; candidate approach: when the target has a material requirement, skip expanding a partial whose board plus one more monster cannot still satisfy it (Synchro: a Tuner is needed and the remaining Level gap must be reachable), and prefer partials that already hold a fragment, before the beam cut. Measure `explored`/`truncated` before and after.
 
 ## Open follow-ups (not blocking)
 

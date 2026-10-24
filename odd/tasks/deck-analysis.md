@@ -2,7 +2,7 @@
 
 Locator: `odd/tasks/deck-analysis.md` (Engram mirror topic: `odd/deck-analysis/tasks`)
 
-Status: **in progress, phase 1 (CLI core)** (started 2026-10-24 on branch `feat/deck-analysis`, stacked on `feat/path-material-sets` head `6671501`).
+Status: **phase 1 implemented (T1–T7 + T6b done; head `0c1bcf0`)**, phases 2–3 pending; delivery pending the user's PR/chain decision (started 2026-10-24 on branch `feat/deck-analysis`, stacked on `feat/path-material-sets` head `6671501`).
 
 ## Objective
 
@@ -66,7 +66,7 @@ Out of scope (non-goals): combo simulation / full path search inside the deck (u
 - [x] **T5** `domain/deck-roles.ts` + `domain/deck-probabilities.ts` (hypergeometric) + `tags` overrides; wired into `AnalyzeDeck`. Route: delegated writer. Checks: tests, `pnpm check`.
 - [x] **T6** CLI `deck <file|url>` (`--json`, `--format`, `--include-side`, `--tag`), text formatter, container + `run` wiring, `program.test.ts`/`run.test.ts` updates. Route: delegated writer. Checks: command test, `run` test, `pnpm check`, acceptance run on the Elfnote deck against `~/.yugi-cli` (read-only).
 - [x] **T6b** Alternate-art ids: `Card.alternateIds` from `card_images[].id`, schema v6 table `card_alternate_ids`, `findById` fallback, `cardShape` mirror, docs. Route: delegated writer. Checks: parser/repository/use-case tests, `pnpm check`, acceptance run on the real URL after a forced re-sync into a temp home.
-- [ ] **T7** MCP `deck_analyze` tool + zod shapes with drift check, `baseDeps` update, README/AGENTS docs. Route: delegated writer. Checks: server test, `pnpm check`.
+- [x] **T7** MCP `deck_analyze` tool + zod shapes with drift check, `baseDeps` update, README/AGENTS docs. Route: delegated writer. Checks: server test, `pnpm check`.
 
 ## Acceptance criteria
 
@@ -96,6 +96,10 @@ Out of scope (non-goals): combo simulation / full path search inside the deck (u
 
 - **T6b** route: delegated writer (sonnet). Commit `7d53798` (`feat(catalog): resolve alternate-art card ids`), 35 files, ≈+190/-12 (26 of them one `alternateIds: []` line in `makeCard` helpers). `Card.alternateIds` from `card_images[].id` (primary excluded, deduped); migration v6 adds `cards.alternate_ids` JSON column (round-trip) + `card_alternate_ids(alternate_id PK, card_id)` index table; `replaceAll` rewrites the rows in its transaction; `findById` tries the exact id, then the alternate table; `cardShape` mirrors the field; AGENTS/README note the `sync --force` backfill requirement. Checks: 3 files / 62 tests passed; `pnpm check` exit 0, 53 files / 663 tests. Parent spot check: repository + use-case tests passed; commit contains no `.gitignore`/`biome.json` hunk. TDD: red observed for the parser (2 failed), the repository fallback, the version bumps, and the use case; the "drops stale alt rows" test is a regression guard added green (disclosed). Acceptance in a temp home after `sync`: `card 14558128` → `{"id":14558127,"name":"Ash Blossom & Joyous Spring",...}`; `deck https://ygoprodeck.com/deck/ars-magna-elfnote-739740` exit 0 with the T5 numbers. Decision: an alternate id equal to another card's primary id is never indexed (exact id wins). `~/.yugi-cli` still needs one `sync --force` to gain alternate ids (not run; user's call).
 
+- **T7** route: delegated writer (sonnet). Commit `0c1bcf0` (`feat(mcp): add the deck_analyze tool`), +718/-6 (`schemas.ts` +187 with `deckAnalyzeResultSchema: z.ZodType<AnalyzeDeckResult>` drift check, `server.ts` +74, `server.test.ts` +367, `container.ts` +2, README `deck` command + sample + tenth tool, AGENTS "Deck analysis" section). Inputs: exactly one of `url`/`ydk`/`list`/`deck` (structured entries exactly one of id/name, `copies ≥ 1`). Checks: 52 MCP tests passed; `pnpm check` exit 0, 53 files / 671 tests. Parent gate re-run: `pnpm check` exit 0, 53 files / 671 tests, 5 biome warnings all in the untracked `docs/index.html`. `pnpm mcp:smoke` skipped (needs a synced home; not wired for the new tool). TDD disclosure: only the tool-list test was observed red; the behavior tests were added after the handler.
+- **Phase 1 total:** 16 commits on `feat/deck-analysis` over `6671501`; authored changes ≈ 4,100 lines excluding the two raw fixtures (7,212 lines). Delivery strategy `ask-on-risk`: the chain strategy question is open for the user, as for the previous two features.
+- **Pending for the user:** `sync --force` on `~/.yugi-cli` so alternate-art ids resolve there (not run).
+
 ## Next step
 
-T7.
+Phase 2: `serve` (local web portal) — tasks to be appended after the user confirms.

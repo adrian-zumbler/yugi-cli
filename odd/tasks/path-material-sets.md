@@ -2,7 +2,7 @@
 
 Locator: `odd/tasks/path-material-sets.md` (Engram mirror topic: `odd/path-material-sets/tasks`)
 
-Status: **in progress, T1–T2 done, T3 next** (started 2026-10-24 on branch `feat/path-material-sets`, stacked on `feat/combo-path-search` head `95c59ef`; T1 commit `5cf2cba`, T2 commit `83a5bf1`).
+Status: **implemented, T1–T3 done** (feature complete, delivery pending the user's PR decision) (started 2026-10-24 on branch `feat/path-material-sets`, stacked on `feat/combo-path-search` head `95c59ef`; T1 commit `5cf2cba`, T2 commit `83a5bf1`, T3 commit `f0da01d`).
 
 ## Objective
 
@@ -78,7 +78,7 @@ Route per task is recorded with its trigger evidence.
 
 - [x] **T1** `feat(graph): check Extra Deck materials against the path board` — `material-requirements.ts`, `requirement-specs.ts` refactor, `find-paths.ts` board/seeds/materials, MCP schema, CLI print, raw fixture, tests, README/AGENTS. Route: delegated (writer trigger: 7+ non-trivial files; preparation reading belongs to the writer).
 - [x] **T2** `perf(graph): prune expansions that cannot complete the target's materials` — `missingMaterials` lower bound, goal-directed drop of partials that cannot complete within budget, last-level final check on arrival (never beam-ranked), `incoming` index for stored edges into the target, `non-Tuner` counted as structured. Route: delegated (writer trigger: domain + use case + tests + docs).
-- [ ] **T3** `feat(interactions): parse Extra Deck summon verbs and mentions with zones` — `outgoing-effects.ts` grammar, `EDGE_EXTRACTOR_VERSION` bump, rebuild, Branded motivating line evidence, docs. Also: a `search`/`summon` spec whose zones are `hand`/`Deck`/`GY` must never match an Extra Deck monster (T1 runtime evidence: `Familiar-Possessed - Dharc`'s `add 1 Level 3 or 4 LIGHT Spellcaster from your Deck` produces a stored `searches` edge into `Ecclesia and the Dark Dragon`, a Synchro, and tops the unaided ranking at 0.49). Route: delegated.
+- [x] **T3** `feat(interactions): parse Extra Deck summon verbs and tighten zone precision` — `outgoing-effects.ts` grammar, `EDGE_EXTRACTOR_VERSION` bump, rebuild, Branded motivating line evidence, docs. Also: a `search`/`summon` spec whose zones are `hand`/`Deck`/`GY` must never match an Extra Deck monster (T1 runtime evidence: `Familiar-Possessed - Dharc`'s `add 1 Level 3 or 4 LIGHT Spellcaster from your Deck` produces a stored `searches` edge into `Ecclesia and the Dark Dragon`, a Synchro, and tops the unaided ranking at 0.49). Route: delegated.
 
 ## Verification gate (RDD off)
 
@@ -90,7 +90,7 @@ After each writer returns: `gentle-ai review assess --cwd <repo> --json` over th
 |---|---|---|---|---|
 | T1 | done | `5cf2cba` | `pnpm check` green: biome clean, tsc clean, 45 files / 537 tests (baseline 518); `gentle-ai review assess` → `medium` (reason: `.gitignore` executable_change, a pre-existing untracked user edit, not part of the commit); RDD off → writer self-verification + parent spot check `pnpm check` | Authored ≈ 1,080 lines (fixture excluded), over the heuristic because the task spans domain, use case, CLI, MCP, fixture, docs and ~20 tests. Acceptance tests (a)–(e) green in `find-paths.test.ts` (50 tests) and `material-requirements.test.ts` (10). Runtime evidence below. |
 | T2 | done | `83a5bf1` | `pnpm check` green: 45 files / 544 tests (537 after T1); parent spot check `pnpm check` + rebuilt CLI and read the unaided top 12 on the real catalog | Authored ≈ 320 lines. Writer disclosed the hub fan-out use-case test reached its final form after the implementation (RED then proven against the stashed base: `expected undefined to deeply equal [ 'Magician's Rod', … ]`); `missingMaterials` unit tests and the no-expansion test were RED first. |
-| T3 | open | — | — | — |
+| T3 | done | `f0da01d` | `pnpm check` green: 45 files / 553 tests (544 after T2); parent spot check `pnpm check` | Authored ≈ 400 lines (fixture excluded). RED first for the Branded Fusion summon verb, the Mirrorjade `mentions`, and both zone-precision edges; the Albion/Cartesia verb tests, the `effectAllowsCard` zone matrix and the Albion control test were characterisation tests written after the code. |
 
 ## Notes from T1
 
@@ -111,9 +111,24 @@ After each writer returns: `gentle-ai review assess --cwd <repo> --json` over th
 - `path "Dark Magical Curtain" "Dark Magician the Dragon Knight"`: 50,000 / truncated → 769 / exhaustive; two direct 0.63 lines plus a 0.24 line with `[materials: Dark Magician + Albion]`. `path "Diabellstar the Black Witch" "Cyberse Contract Witch" --max-steps 5`: unchanged (still hits `MAX_EXPLORED`; the Link target's `2 monsters with the same Type` gives a weak bound).
 - Deviation accepted: pruning looks only at materials, so a stored non-material edge into the target from a pruned partial can no longer close a path (documented in AGENTS.md); this is what removed the old 0.49 Dharc line.
 
+## Notes from T3
+
+- Runtime in a temp `YUGI_CLI_HOME` (catalog synced as 147.58, 14,642 cards): `graph` built 248,131 edges in 9.5 s with extractor v2 (searches 38,281, summons 76,915, sets 740, material_for 110,859, enables 17,935, mentions 3,401). The real `~/.yugi-cli` graph is still v1 until the user runs `graph` again (the skip check sees the version mismatch and rebuilds).
+- `interactions "Branded Fusion"`: `it_summons` 12 (was 0) — Alba System Dogmatikalamity, Alba-Lenatus, Albion the Branded Dragon, Albion the Sanctifire Dragon, Brigrand, Despian Quaeritis … `path "Branded Fusion" "Albion the Branded Dragon"`: 1 step at 0.9. `path "Branded Fusion" "Dark Magician the Dragon Knight" --max-steps 4`: #1/#2 at 0.63 `Branded Fusion > Lubellion | Albion the Branded Dragon > Dragon Knight` (Albion's own `Fusion Summon 1 Level 8 or lower Fusion Monster` is a stored edge, under the broad threshold), which is the user's Branded → Dark Magician bridge.
+- `interactions "Mirrorjade the Iceblade Dragon"`: `it_requires` 12 untruncated (was 500 truncated), spec `{ kind: 'monster', frames: ['Fusion'], mentions: 'Fallen of Albaz' }`.
+- `path "Dark Magician of Destruction" "Ecclesia and the Dark Dragon" --max-steps 4 --limit 50`: explored 1,847, exhaustive, no Dharc → Ecclesia and no El Shaddoll Apkallone anywhere; the top 10 are all real 0.397 Tuner + non-Tuner board lines; the user's Rod > Curtain > Svartalf line ranks 21 (its Magician Navigation twin 20).
+- `path "Dark Magician of Destruction" "Albion the Sanctifire Dragon"` still 0 found at 3–4 steps: the Mahad bridge needs Mahad (searched, Level 7) on the board, which the board model's one Normal Summon (Level ≤ 4) does not grant; `--assume` or a Tribute Summon rule would (follow-up).
+- Found, not fixed (outside T3): `splitCompoundSpecText` splits `Level 3 or 4 LIGHT Spellcaster-Type monster` on `or <digit>` into `Level 3` and `LIGHT Spellcaster-Type monster`, losing the Level window; this is why Dharc still searches Rucia/Silvy-style LIGHT Spellcasters of any Level. Follow-up: do not split when `or N` continues a Level window.
+
+## Closing summary
+
+- Baseline `95c59ef`: 518 tests → head `f0da01d`: 553 tests, `pnpm check` green at every commit.
+- Acceptance: the user's line `Dark Magician of Destruction > Magician's Rod > Dark Magical Curtain > Svartalf of the Nordic Alfar > Ecclesia and the Dark Dragon [materials: Magician's Rod + Svartalf of the Nordic Alfar]` is found without waypoints (explored 50,000 truncated → 1,847 exhaustive), a Spell can no longer stand in as a non-Tuner, Deck searches/summons no longer yield Extra Deck monsters, and Branded Fusion has outgoing edges.
+- Delivery: four work-unit commits (`5cf2cba`, `83a5bf1`, `f0da01d` + docs) on `feat/path-material-sets`, stacked on `feat/combo-path-search`; ≈ 1,800 authored lines, so the chain strategy (`stacked-to-main` vs `feature-branch-chain`) is the user's call at PR time.
+
 ## Next step
 
-T3 (see Tasks). Then close: README/AGENTS already describe the board model; final runtime table in the closing note.
+User decisions: run `yugi-cli graph` on the real home to rebuild with extractor v2; choose the PR chain strategy. Candidate follow-ups: `--assume <card>` (unlocks the Mahad → Albion the Sanctifire Dragon bridge), the `Level 3 or 4` split bug, Witch's `same Type`, Link rating arithmetic, tie-breaking among equal-score lines.
 
 ## Superseded planning note (T1 → T2)
 
@@ -121,6 +136,7 @@ T2: decide the pruning shape from the T1 evidence. The unaided search must surfa
 
 ## Open follow-ups (not blocking)
 
+- `splitCompoundSpecText` loses a `Level 3 or 4` window (see Notes from T3).
 - `--assume <card>` (seed the board/hand with cards the player already holds) — would restore single-card lines like `Fallen of Albaz → Dark Magician the Dragon Knight` under an explicit assumption.
 - Link rating arithmetic and Tribute Summons in the board model.
 - Scoring coverage term, only if T1 evidence shows coherent lines still ranked under noise.

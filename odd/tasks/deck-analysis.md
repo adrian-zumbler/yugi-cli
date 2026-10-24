@@ -1,0 +1,86 @@
+# Feature: deck-analysis
+
+Locator: `odd/tasks/deck-analysis.md` (Engram mirror topic: `odd/deck-analysis/tasks`)
+
+Status: **in progress, phase 1 (CLI core)** (started 2026-10-24 on branch `feat/deck-analysis`, stacked on `feat/path-material-sets` head `6671501`).
+
+## Objective
+
+Analyze a whole deck the way a player does: import it (a `.ydk` file, a plain card list, or a `https://ygoprodeck.com/deck/<slug>-<id>` page), resolve every card against the local catalog, and report (1) deck statistics (sections, monster/spell/trap split, Levels, Attributes, Races, archetypes, banlist legality), (2) card roles (starter, extender, hand trap, non-engine) with opening-hand probabilities, and (3) the intra-deck interaction graph: which deck card searches/summons/sets/enables which, and which sets of deck monsters satisfy each Extra Deck card's material line. Phase 1 exposes it as CLI `deck` and MCP `deck_analyze`; phase 2 serves it as a local web portal (`serve`); phase 3 adds a 3D force-graph viewer with card images.
+
+## Problem and why
+
+- `PRODUCT.md` names deck-file analysis as the stated next feature; today every use case is single-card (`card`, `interactions`, `path`).
+- The user's example: `Elfnote Lucina` ("add 1 'Elfnote' monster from your Deck to your hand, except 'Elfnote Lucina'") must list the deck's other Elfnote monsters as its search targets, not catalog-wide hits.
+- Deck-scoped extraction gives *better* recall than the stored catalog graph: `extractEdges` skips specs matching more than `BROAD_SPEC_THRESHOLD` (500) cards catalog-wide, but inside a ~55-card deck such a spec matches a handful of cards and materializes normally.
+
+## Verified facts
+
+- ygoprodeck deck pages are server-rendered: `<div class="deck-output" id="main_deck|extra_deck|side_deck">` each holding one `<a class="ygodeckcard" href="/card/?search=<id>">` per copy (deck 739740: 42 + 15 + 15 = 72 links); deck name in `<h1 class="mt-5 text-break">`. Export links (YDK/YDKE/JSON) are JS placeholders; `api/decks/getDeck.php?id=` returns 404. Card ids match local `cards.id` (`13597785 Elfnote Lucina`, `12375297 Elfnote Power Patron` (Tuner), `5559570 Elfnote June Pride` (Synchro) all resolve on catalog 147.58).
+- `Card.imageUrl` is already stored (`card_images[0].image_url`).
+- `extractEdges(cards)` (`domain/card-edges.ts:272`) is pure and sync; candidates come only from the passed array, so edges are strictly intra-deck. Input is NOT deduped: pass unique cards (by id) or `cardCount`/spec counters double-count.
+- `parseMaterialRequirement(card)` / `matchMaterials(board: Card[], req)` / `missingMaterials` (`domain/material-requirements.ts:56/140/216`) are pure and reusable; `matchMaterials` is an exponential subset search, so pre-filter the board to fragment candidates before calling it. Board-advance logic in `find-paths.ts` is private (not reused here).
+- `CardRepository`: `findById`, `findByName` (exact, case-insensitive), `search({ ids, limit ≤ 200, offset })`, `listAll`.
+- `YgoprodeckCatalogSource` injects `fetch` via options; errors are `CatalogSourceError`. Deck page fetching needs its own port/adapter with the same seam.
+- CLI pattern: `registerXCommand(program, useCase)`, `--json`, `program.error(message, { exitCode: 1 })`, tests through `buildProgram(deps)` with `exitOverride` + `configureOutput`. MCP pattern: `registerTool` + `textResult`, zod raw shapes with `z.ZodType<Result>` drift checks. `BuildProgramDeps`, `BuildMcpServerDeps`, `Container`, `program.test.ts`'s `testDeps()`, and `server.test.ts`'s `baseDeps()` all grow one field per new use case.
+- Baseline at `6671501`: see T1 evidence once recorded. RDD: off (global), read 2026-10-24.
+
+## Decisions
+
+| Decision | Choice | Rationale |
+|---|---|---|
+| Deck model | Domain `DeckList { name: string \| null; main: DeckRef[]; extra: DeckRef[]; side: DeckRef[] }` with `DeckRef = { id: number } \| { name: string }` and `copies`. Resolution to `Card`s happens in the use case (`ResolvedDeck { main/extra/side: DeckCard[] }`, `DeckCard { card: Card; copies: number }`). | Keeps parsers pure and the repository behind the use case. |
+| Inputs | `.ydk` text (`#main`/`#extra`/`!side`, numeric ids, `#` comments); plain list (`3 Name`, `3x Name`, `Name x3`, bare `Name`, optional `#main`/`#extra`/`#side` headers; a card with an Extra Deck frame and no header goes to `extra`); ygoprodeck deck URL (HTML, by id). File reading and URL detection live in the CLI adapter; HTML parsing is an adapter behind a `DeckSource` port. | Each is a thin pure parser; the URL one is the only I/O. |
+| Side deck | Excluded from stats, roles, probabilities, and the graph by default; `--include-side` adds it as the pool for graph/materials only. Always listed. | Side cards are not in the opening hand or the starting field. |
+| Intra-deck graph | `extractEdges(uniqueMainAndExtraCards)` unchanged, reported per card as `outgoing`/`incoming` with evidence; no confidence floor (deck scale makes the 0.3 `mentions` edges useful). Plus `materialOptions` per Extra Deck card: for each fragment of `parseMaterialRequirement`, the deck monsters satisfying it (`matchesSpec` + `nonTuner`), and one example full set via `matchMaterials` over the fragment candidates (Synchro Level sum honoured). | Per-fragment candidates answer "with these two monsters you make this Xyz" without enumerating every combination. |
+| Roles | Heuristics over the deck graph and PSCT, in this precedence: `hand_trap` (text has `(Quick Effect)` or `during your opponent's` with `from your hand`/`discard this card`/`send this card from your hand`), `starter` (main-deck card with an outgoing `searches`/`summons` edge into the deck, not a hand trap), `extender` (main-deck monster with `Special Summon this card` or an outgoing `summons`-only edge, not a starter), `non_engine` (everything else). `--tag "<name>=<role>"` overrides one card. Reported with the evidence sentence. | Honest heuristic, visible evidence, manual escape hatch. |
+| Probabilities | Hypergeometric over the main deck: P(≥1 starter), P(≥1 hand trap), P(≥1 starter and no brick) for 5 (going first) and 6 (going second) cards; `brick` = user-tagged only. Pure `domain/deck-probabilities.ts`. | Standard deck-building numbers; exact, no simulation. |
+| Legality | Per format (`--format tcg\|ocg`, default `tcg`): copies above the banlist cap (Forbidden 0, Limited 1, Semi-Limited 2, else 3), cards not legal in the format (`Card.formats`), and section size bounds (main 40–60, extra ≤ 15, side ≤ 15) reported as `violations`, never thrown. | Legality is information, not an error. |
+| Web (phase 2) | New driving adapter `adapters/web`: `node:http` server, static files from `web/`, `GET /api/deck?...`/`POST /api/deck`; command `serve`. Vanilla ES modules; `three` + `3d-force-graph` vendored via npm and served from `node_modules`. No Vite/React. | No second toolchain; runs offline after install (card images still come from `images.ygoprodeck.com`). |
+| Branch | `feat/deck-analysis` stacked on `feat/path-material-sets` `6671501`. Delivery strategy `ask-on-risk`; forecast exceeds 400 lines, chain strategy question deferred to delivery, as with the previous two features. | History stays linear; delivery is the user's call. |
+
+## Scope
+
+In scope (phase 1): `domain/deck.ts` (model + `parseYdk` + `parseDeckText`), `application/ports/deck-source.ts`, `adapters/ygoprodeck/ygoprodeck-deck-source.ts` (+ raw HTML fixture), `application/use-cases/analyze-deck.ts`, `domain/deck-stats.ts`, `domain/deck-graph.ts`, `domain/deck-roles.ts`, `domain/deck-probabilities.ts`, CLI `deck`, MCP `deck_analyze` + schemas, container/run wiring, README/AGENTS docs. Phases 2–3 get tasks appended here after phase 1 closes.
+
+Out of scope (non-goals): combo simulation / full path search inside the deck (use `path`), prices, card sets, YDKE strings, Master Duel/other formats' legality beyond `Card.formats`, image caching.
+
+## Constraints
+
+- Strict TDD, behavior-first: one test → red → green → refactor. Domain modules pure; use case with in-memory fakes; CLI through `buildProgram(deps)`; MCP through a real `Client` over `InMemoryTransport`; the deck-page adapter with an injected fake `fetch` and the raw saved page as fixture.
+- Fixtures are raw, unmodified samples: the deck page HTML saved as fetched; card bodies for the Elfnote acceptance cards sampled from `cardinfo.php` into a new raw JSON fixture, never hand-written. `.ydk`/text inputs are trivial formats and may be written inline in tests.
+- Layer rules from `AGENTS.md`; `.js` relative imports; `import type`; `noUncheckedIndexedAccess`; biome recommended (no non-null assertions). Reuse `CardNotFoundError`, `CatalogEmptyError`; never build SQL/FTS in the use case.
+- Never run the CLI against the real home during verification (`YUGI_CLI_HOME=$(mktemp -d)`); read-only runs on `~/.yugi-cli` are allowed for acceptance evidence.
+- Artifacts in English; Conventional Commits; no AI attribution; ~400 authored changed lines per task is a heuristic only.
+
+## TDD configuration
+
+- Mode: **on** (strict). Source: user global `CLAUDE.md`. Runner: `pnpm test` (`vitest run`); focused `pnpm vitest run <path>`. Full gate: `pnpm check` (biome lint + `tsc --noEmit` + vitest).
+
+## Tasks (phase 1)
+
+- [x] **T1** `domain/deck.ts`: `DeckList`/`DeckRef`/`DeckSection` types, `parseYdk(text)`, `parseDeckText(text)`, `deckRefKey`. Route: delegated writer. Checks: `pnpm vitest run src/domain/deck.test.ts`, `pnpm check`.
+- [ ] **T2** `DeckSource` port + `YgoprodeckDeckSource` adapter (fake `fetch`, raw page fixture `src/adapters/ygoprodeck/fixtures/deck-page-739740.html`, `DeckSourceError`, URL validation). Route: delegated writer. Checks: adapter test, `pnpm check`.
+- [ ] **T3** `AnalyzeDeck` use case (resolve refs → `ResolvedDeck`, `CardNotFoundError`, `CatalogEmptyError`, auto-move Extra Deck frames from text lists) + `domain/deck-stats.ts` (counts, splits, legality violations). Route: delegated writer. Checks: use case + domain tests, `pnpm check`.
+- [ ] **T4** `domain/deck-graph.ts`: per-card `outgoing`/`incoming` from `extractEdges`, `materialOptions` per Extra Deck card; wired into `AnalyzeDeck`. Route: delegated writer. Checks: tests, `pnpm check`.
+- [ ] **T5** `domain/deck-roles.ts` + `domain/deck-probabilities.ts` (hypergeometric) + `tags` overrides; wired into `AnalyzeDeck`. Route: delegated writer. Checks: tests, `pnpm check`.
+- [ ] **T6** CLI `deck <file|url>` (`--json`, `--format`, `--include-side`, `--tag`), text formatter, container + `run` wiring, `program.test.ts`/`run.test.ts` updates. Route: delegated writer. Checks: command test, `run` test, `pnpm check`, acceptance run on the Elfnote deck against `~/.yugi-cli` (read-only).
+- [ ] **T7** MCP `deck_analyze` tool + zod shapes with drift check, `baseDeps` update, README/AGENTS docs. Route: delegated writer. Checks: server test, `pnpm check`.
+
+## Acceptance criteria
+
+- `yugi-cli deck https://ygoprodeck.com/deck/ars-magna-elfnote-739740 --json` resolves 24/15/11 unique cards (42/15/15 copies), lists `Elfnote Lucina` with `searches` edges to the deck's other Elfnote monsters and not to itself, lists `Elfnote June Pride`'s material options from deck monsters, reports roles with evidence and the 5/6-card probabilities, exit 0.
+- The same deck as a `.ydk` and as a name list produces the same analysis.
+- `pnpm check` green; no network in tests.
+
+## Progress and evidence
+
+(Per task: route, commit, checks observed.)
+
+- Baseline at `6671501`: `pnpm test` 45 files / 569 tests green (observed before T1 as 46/590 including T1's 21).
+- Fixtures commit `77fd8d5`: raw `deck-page-739740.html` (as fetched) and `deck-739740-cards.json` (`cardinfo.php?id=<50 ids>&misc=yes`, pretty-printed by biome, bytes otherwise unmodified); `biome.json` excludes `src/**/fixtures/*.html`.
+- **T1** route: delegated writer (sonnet). Commit `6247cbd` (`feat(deck): parse ydk and plain-text deck lists`), +293/-0. Checks: `pnpm vitest run src/domain/deck.test.ts` 21 passed; `pnpm check` exit 0 after the fixture exclusion (the writer saw lint fail only on the then-unexcluded fixtures). Writer disclosed a coarse red→green (whole test file first, then implementation); red was observed (module missing). Known ambiguity: `7 Colored Fish` parses as 7 copies of `Colored Fish` (inherent to the `N Name` syntax; a quoted-name escape can be added if it bites).
+
+## Next step
+
+T2.

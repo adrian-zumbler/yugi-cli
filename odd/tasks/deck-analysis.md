@@ -2,7 +2,7 @@
 
 Locator: `odd/tasks/deck-analysis.md` (Engram mirror topic: `odd/deck-analysis/tasks`)
 
-Status: **phase 1 implemented (T1–T7 + T6b done; head `0c1bcf0`)**, phases 2–3 pending; delivery pending the user's PR/chain decision (started 2026-10-24 on branch `feat/deck-analysis`, stacked on `feat/path-material-sets` head `6671501`).
+Status: **phase 1 implemented (T1–T7 + T6b, head `0c1bcf0`); phase 2 (`serve`) in progress**, phase 3 pending; delivery pending the user's PR/chain decision (started 2026-10-24 on branch `feat/deck-analysis`, stacked on `feat/path-material-sets` head `6671501`).
 
 ## Objective
 
@@ -68,6 +68,11 @@ Out of scope (non-goals): combo simulation / full path search inside the deck (u
 - [x] **T6b** Alternate-art ids: `Card.alternateIds` from `card_images[].id`, schema v6 table `card_alternate_ids`, `findById` fallback, `cardShape` mirror, docs. Route: delegated writer. Checks: parser/repository/use-case tests, `pnpm check`, acceptance run on the real URL after a forced re-sync into a temp home.
 - [x] **T7** MCP `deck_analyze` tool + zod shapes with drift check, `baseDeps` update, README/AGENTS docs. Route: delegated writer. Checks: server test, `pnpm check`.
 
+## Tasks (phase 2: local web portal)
+
+- [ ] **T8** Web adapter + `serve` command: `src/application/deck-input.ts` (`loadDeckList(input, deckSource)` shared by MCP and web; MCP refactored to use it), `src/adapters/web/server.ts` (`node:http`, `POST /api/deck`, `GET /api/status`, static `web/` + `dist/web/`, path-traversal safe, 127.0.0.1 default), CLI `serve [--port] [--host]` with an injected `createWebServer` (CLI never imports the web adapter), container wiring, tests over a real ephemeral-port server. Route: delegated writer. Checks: server + command + `run` tests, `pnpm check`, curl acceptance in a temp home.
+- [ ] **T9** Portal UI: `web/index.html`, `web/src/*.ts` (own `web/tsconfig.json`, lib dom, ES modules, no bundler, built by `pnpm build` into `dist/web`), pure render functions unit-tested, dark minimal look reusing `DESIGN.md` tokens, sections: input form, header stats, legality, roles with evidence, odds, interactions per card with evidence and card images, Extra Deck materials. README/AGENTS docs for `serve`. Route: delegated writer. Checks: render tests, `pnpm check`, `pnpm build`, manual acceptance in a browser (user).
+
 ## Acceptance criteria
 
 - `yugi-cli deck https://ygoprodeck.com/deck/ars-magna-elfnote-739740 --json` resolves 24/15/11 unique cards (42/15/15 copies), lists `Elfnote Lucina` with `searches` edges to the deck's other Elfnote monsters and not to itself, lists `Elfnote June Pride`'s material options from deck monsters, reports roles with evidence and the 5/6-card probabilities, exit 0.
@@ -102,4 +107,4 @@ Out of scope (non-goals): combo simulation / full path search inside the deck (u
 
 ## Next step
 
-Phase 2: `serve` (local web portal) — tasks to be appended after the user confirms.
+T8.

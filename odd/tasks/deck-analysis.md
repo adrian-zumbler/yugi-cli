@@ -2,7 +2,7 @@
 
 Locator: `odd/tasks/deck-analysis.md` (Engram mirror topic: `odd/deck-analysis/tasks`)
 
-Status: **phase 1 implemented (T1–T7 + T6b, head `0c1bcf0`); phase 2 (`serve`) in progress**, phase 3 pending; delivery pending the user's PR/chain decision (started 2026-10-24 on branch `feat/deck-analysis`, stacked on `feat/path-material-sets` head `6671501`).
+Status: **phases 1–2 implemented (T1–T9 + T6b, head `c4360b1`)**, phase 3 (3D viewer) pending; delivery pending the user's PR/chain decision; delivery pending the user's PR/chain decision (started 2026-10-24 on branch `feat/deck-analysis`, stacked on `feat/path-material-sets` head `6671501`).
 
 ## Objective
 
@@ -71,7 +71,7 @@ Out of scope (non-goals): combo simulation / full path search inside the deck (u
 ## Tasks (phase 2: local web portal)
 
 - [x] **T8** Web adapter + `serve` command: `src/application/deck-input.ts` (`loadDeckList(input, deckSource)` shared by MCP and web; MCP refactored to use it), `src/adapters/web/server.ts` (`node:http`, `POST /api/deck`, `GET /api/status`, static `web/` + `dist/web/`, path-traversal safe, 127.0.0.1 default), CLI `serve [--port] [--host]` with an injected `createWebServer` (CLI never imports the web adapter), container wiring, tests over a real ephemeral-port server. Route: delegated writer. Checks: server + command + `run` tests, `pnpm check`, curl acceptance in a temp home.
-- [ ] **T9** Portal UI: `web/index.html`, `web/src/*.ts` (own `web/tsconfig.json`, lib dom, ES modules, no bundler, built by `pnpm build` into `dist/web`), pure render functions unit-tested, dark minimal look reusing `DESIGN.md` tokens, sections: input form, header stats, legality, roles with evidence, odds, interactions per card with evidence and card images, Extra Deck materials. README/AGENTS docs for `serve`. Route: delegated writer. Checks: render tests, `pnpm check`, `pnpm build`, manual acceptance in a browser (user).
+- [x] **T9** Portal UI: `web/index.html`, `web/src/*.ts` (own `web/tsconfig.json`, lib dom, ES modules, no bundler, built by `pnpm build` into `dist/web`), pure render functions unit-tested, dark minimal look reusing `DESIGN.md` tokens, sections: input form, header stats, legality, roles with evidence, odds, interactions per card with evidence and card images, Extra Deck materials. README/AGENTS docs for `serve`. Route: delegated writer. Checks: render tests, `pnpm check`, `pnpm build`, manual acceptance in a browser (user).
 
 ## Acceptance criteria
 
@@ -107,6 +107,8 @@ Out of scope (non-goals): combo simulation / full path search inside the deck (u
 
 - **T8** route: delegated writer (sonnet). Commit `850c336` (`feat(web): serve a local deck-analysis API with the serve command`), 22 files, +911/-53 (`application/deck-input.ts` 82 + test 100, `adapters/web/server.ts` 217 + test 225, `cli/commands/serve.ts` 76 + test 130; MCP handler now calls `loadDeckList` (−61); `program.ts` +9, `container.ts` +24 with static roots `[../../web, ../web]` relative to the module so `<repo>/web` and `<repo>/dist/web` both resolve; 12 CLI tests got a placeholder). Checks: 4 files / 89 tests passed; `pnpm check` exit 0, 56 files / 708 tests. Parent spot check re-ran the web + serve tests: passed. TDD: red observed for all three new modules (module missing / 7 failed). Acceptance in a temp home: `serve --port 4399` printed `yugi-cli portal: http://127.0.0.1:4399`; `GET /api/status` returned the catalog status; `POST /api/deck {url}` returned the Elfnote analysis; `GET /` 404 until T9. Decisions: MCP validation wording now comes from `InvalidDeckInputError` (tests updated exactly); traversal (`/../x`, `/%2e%2e/x`) → 404 tested with raw `http.request`; 1 MiB body cap → 413; `DeckSourceError` matched by name → 502; `EADDRINUSE` → `program.error`.
 
+- **T9** route: delegated writer (sonnet). Commit `c4360b1` (`feat(web): add the deck-analysis portal`), 13 files, +1267/-3 (`web/index.html`, `web/styles.css`, `web/tsconfig.json` (`moduleResolution: Bundler`, `outDir ../dist/web`), `web/src/{api,render,input,app}.ts`, render test 14 + input test 6; `package.json` build/typecheck include the web project; `vitest.config.ts` includes `web/src/**/*.test.ts`; README "Local portal (serve)", AGENTS "Web adapter (portal)"). Checks: 20 tests passed; `pnpm check` exit 0, 728 tests; `pnpm build` emits `dist/web/*.js`; `/`, `/app.js`, `/styles.css` 200 with the right content types in a temp home. TDD: render and input tests observed red (module missing); `app.ts`/HTML/CSS not TDD'd (DOM/presentation, disclosed). Parent browser check (terminal-browser, temp home synced to 147.58, `serve --port 4397`): header shows `catalog 147.58 · 14642 cards`; analyzing the Elfnote URL renders all seven sections (Deck, Legality with the 6 violations, Statistics, Roles starter 17, Opening hand odds table, Interactions with Lucina's five `searches` edges and evidence, Extra Deck materials); 36 card images loaded, 0 broken; no horizontal scroll at a 338 px wide pane. Known refinements (not done): an outgoing edge group repeats the same evidence sentence once per target (could be grouped by sentence); `/api/status` depends on the remote version check so the header shows an error offline; no bundled fonts (system fallbacks).
+
 ## Next step
 
-T9.
+Phase 3: 3D force-graph viewer (`three` + `3d-force-graph` vendored, served from `node_modules` under `/vendor/`), card images as node sprites, path highlighting. Tasks to append after the user confirms.

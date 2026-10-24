@@ -1,0 +1,4980 @@
+{
+  "data": [
+    {
+      "id": 30983281,
+      "name": "Accel Synchro Stardust Dragon",
+      "typeline": ["Dragon", "Synchro", "Effect"],
+      "type": "Synchro Monster",
+      "humanReadableCardType": "Synchro Effect Monster",
+      "frameType": "synchro",
+      "desc": "1 Tuner + 1+ non-Tuner monsters\r\nIf this card is Synchro Summoned: You can Special Summon 1 Level 2 or lower Tuner from your GY. During the Main Phase (Quick Effect): You can Tribute this card; Special Summon 1 \"Stardust Dragon\" from your Extra Deck (this is treated as a Synchro Summon), then, immediately after this effect resolves, Synchro Summon 1 Synchro Monster using monsters you control as material. This turn, the monsters Synchro Summoned by this effect are unaffected by your opponent's activated effects. You can only use each effect of \"Accel Synchro Stardust Dragon\" once per turn.",
+      "race": "Dragon",
+      "atk": 2500,
+      "def": 2000,
+      "level": 8,
+      "attribute": "WIND",
+      "archetype": "Stardust",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/accel-synchro-stardust-dragon-13085",
+      "card_sets": [
+        {
+          "set_name": "25th Anniversary Tin: Dueling Mirrors",
+          "set_code": "MP24-EN030",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary 5D&apos;s Decks",
+          "set_code": "L5DD-ENY37",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Maze of Memories",
+          "set_code": "MAZE-EN019",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Maze of Memories",
+          "set_code": "MAZE-EN019",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 30983281,
+          "image_url": "https://images.ygoprodeck.com/images/cards/30983281.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/30983281.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/30983281.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.37",
+          "tcgplayer_price": "0.26",
+          "ebay_price": "32.99",
+          "amazon_price": "54.99",
+          "coolstuffinc_price": "29.99"
+        }
+      ],
+      "misc_info": [
+        {
+          "views": 689732,
+          "viewsweek": 6011,
+          "upvotes": 7,
+          "downvotes": 0,
+          "formats": [
+            "Common Charity",
+            "Duel Links",
+            "TCG",
+            "OCG",
+            "Master Duel"
+          ],
+          "beta_id": 100287022,
+          "tcg_date": "2023-03-09",
+          "ocg_date": "2022-02-19",
+          "konami_id": 17253,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 37279096,
+      "name": "Ars Magna \"Citrinitas\"",
+      "type": "Spell Card",
+      "humanReadableCardType": "Continuous Spell",
+      "frameType": "spell",
+      "desc": "(This card is always treated as an \"Artmage\", \"DoomZ\", and \"Elfnote\" card.)\r\nWhile you control a \"Power Patron\" Link Monster, you can activate the effects of monsters you control with \"Ars Magna\" in their original names, as Quick Effects. Once, while this card is face-up on the field, during your Main Phase: You can add 1 \"Medius\" or \"Ars Magna\" monster from your Deck to your hand. You can only use this effect of \"Ars Magna \"Citrinitas\"\" once per turn.",
+      "race": "Continuous",
+      "archetype": "Ars Magna",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/ars-magna-citrinitas-15831",
+      "card_sets": [
+        {
+          "set_name": "Beyond the Brave",
+          "set_code": "BETB-EN061",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 37279096,
+          "image_url": "https://images.ygoprodeck.com/images/cards/37279096.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/37279096.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/37279096.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.30",
+          "tcgplayer_price": "0.31",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Ars Magna - \"Citrinitas\"",
+          "views": 58962,
+          "viewsweek": 15896,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG"],
+          "beta_id": 101402061,
+          "tcg_date": "2026-10-08",
+          "ocg_date": "2026-07-18",
+          "konami_id": 23383,
+          "has_effect": 1
+        }
+      ]
+    },
+    {
+      "id": 90728287,
+      "name": "Ars Magna \"Philosophorum\"",
+      "type": "Trap Card",
+      "humanReadableCardType": "Normal Trap",
+      "frameType": "trap",
+      "desc": "Target up to 3 \"Ars Magna\" monsters in your field or GY; banish them, then until the end of this turn, you can negate the effects of up to that many other face-up cards on the field. You can banish this card from your GY; return 1 \"Power Patron\" Link Monster from your GY to the Extra Deck, then you can Special Summon it. You can only use 1 \"Ars Magna \"Philosophorum\"\" effect per turn, and only once that turn.",
+      "race": "Normal",
+      "archetype": "Ars Magna",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/ars-magna-philosophorum-15832",
+      "card_sets": [
+        {
+          "set_name": "Beyond the Brave",
+          "set_code": "BETB-EN077",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 90728287,
+          "image_url": "https://images.ygoprodeck.com/images/cards/90728287.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/90728287.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/90728287.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.14",
+          "tcgplayer_price": "0.13",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Ars Magna - \"Philosophirum\"",
+          "views": 18476,
+          "viewsweek": 3486,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["Common Charity", "TCG", "OCG"],
+          "beta_id": 101402077,
+          "tcg_date": "2026-10-08",
+          "ocg_date": "2026-07-18",
+          "konami_id": 23399,
+          "has_effect": 1
+        }
+      ]
+    },
+    {
+      "id": 62368221,
+      "name": "Ars Magna the Corruption and the Purification",
+      "typeline": ["Dragon", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "You can banish this card from your hand; add 1 \"Ars Magna\" Spell/Trap from your Deck to your hand, also until the end of the next turn, the first three times each \"Power Patron\" Link Monster you control would be destroyed by battle, it is not destroyed. If an Xyz or Link Monster(s) is Special Summoned, while this card is banished (except during the Damage Step): You can Special Summon this card. You can target Spells/Traps on the field, up to the number of \"Power Patron\" Link Monsters you control; banish them. You can only use each effect of \"Ars Magna the Corruption and the Purification\" once per turn.",
+      "race": "Dragon",
+      "atk": 1000,
+      "def": 2100,
+      "level": 8,
+      "attribute": "WIND",
+      "archetype": "Ars Magna",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/ars-magna-the-corruption-and-the-purification-15837",
+      "card_sets": [
+        {
+          "set_name": "Beyond the Brave",
+          "set_code": "BETB-EN019",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 62368221,
+          "image_url": "https://images.ygoprodeck.com/images/cards/62368221.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/62368221.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/62368221.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.13",
+          "tcgplayer_price": "0.14",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Ars Magna of Purification and Corruption",
+          "views": 72094,
+          "viewsweek": 17299,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["Common Charity", "TCG", "OCG"],
+          "beta_id": 101402019,
+          "tcg_date": "2026-10-08",
+          "ocg_date": "2026-07-18",
+          "konami_id": 23341,
+          "has_effect": 1
+        }
+      ]
+    },
+    {
+      "id": 99753860,
+      "name": "Ars Magna the Division and the Union",
+      "typeline": ["Spellcaster", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "You can banish this card from your hand; Special Summon 1 non-Spellcaster \"Ars Magna\" monster from your GY or banishment, also your \"Power Patron\" Link Monsters can make up to 3 attacks on monsters during each Battle Phase this turn. If a Synchro or Link Monster(s) is Special Summoned, while this card is banished (except during the Damage Step): You can Special Summon this card. You can banish 1 \"Ars Magna\" card from your GY; draw 1 card. You can only use each effect of \"Ars Magna the Division and the Union\" once per turn.",
+      "race": "Spellcaster",
+      "atk": 1000,
+      "def": 1800,
+      "level": 8,
+      "attribute": "FIRE",
+      "archetype": "Ars Magna",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/ars-magna-the-division-and-the-union-15833",
+      "card_sets": [
+        {
+          "set_name": "Beyond the Brave",
+          "set_code": "BETB-EN020",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 99753860,
+          "image_url": "https://images.ygoprodeck.com/images/cards/99753860.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/99753860.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/99753860.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.14",
+          "tcgplayer_price": "0.14",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Ars Magna of Unification and Separation",
+          "views": 61422,
+          "viewsweek": 16462,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["Common Charity", "TCG", "OCG"],
+          "beta_id": 101402020,
+          "tcg_date": "2026-10-08",
+          "ocg_date": "2026-07-18",
+          "konami_id": 23342,
+          "has_effect": 1
+        }
+      ]
+    },
+    {
+      "id": 36270527,
+      "name": "Ars Magna the Finite and the Infinite",
+      "typeline": ["Warrior", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "You can banish this card from your hand; add 1 non-Warrior \"Ars Magna\" monster from your Deck to your hand, also for the rest of this turn, the original ATK of all \"Power Patron\" Link Monsters you control become tripled. If a Fusion or Link Monster(s) is Special Summoned, while this card is banished (except during the Damage Step): You can Special Summon this card. If you control a \"Power Patron\" Link Monster: You can target 1 monster on the field; banish it. You can only use each effect of \"Ars Magna the Finite and the Infinite\" once per turn.",
+      "race": "Warrior",
+      "atk": 1000,
+      "def": 2400,
+      "level": 8,
+      "attribute": "EARTH",
+      "archetype": "Ars Magna",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/ars-magna-the-finite-and-the-infinite-15836",
+      "card_sets": [
+        {
+          "set_name": "Beyond the Brave",
+          "set_code": "BETB-EN018",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Beyond the Brave",
+          "set_code": "BETB-EN018",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 36270527,
+          "image_url": "https://images.ygoprodeck.com/images/cards/36270527.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/36270527.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/36270527.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "16.73",
+          "tcgplayer_price": "12.53",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Ars Magna of Infinity and Finity",
+          "views": 96429,
+          "viewsweek": 24225,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG"],
+          "beta_id": 101402018,
+          "tcg_date": "2026-10-08",
+          "ocg_date": "2026-07-18",
+          "konami_id": 23340,
+          "has_effect": 1
+        }
+      ]
+    },
+    {
+      "id": 27184601,
+      "name": "Artmage Diactorus",
+      "typeline": ["Fairy", "Fusion", "Effect"],
+      "type": "Fusion Monster",
+      "humanReadableCardType": "Fusion Effect Monster",
+      "frameType": "fusion",
+      "desc": "\"Medius the Pure\" + 1 \"Artmage\" monster\r\nYou can target 1 monster on the field; change its battle position. When your opponent activates a card or effect on the field, if you have 3 or more different Monster Types on your field (Quick Effect): You can negate the activation, and if you do, destroy that card. If this Fusion Summoned card is destroyed: You can Special Summon 1 \"Medius the Pure\" from your hand, Deck, or banishment. You can only use each effect of \"Artmage Diactorus\" once per turn.",
+      "race": "Fairy",
+      "atk": 2800,
+      "def": 2500,
+      "level": 8,
+      "attribute": "LIGHT",
+      "archetype": "Artmage",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/artmage-diactorus-15052",
+      "card_sets": [
+        {
+          "set_name": "Duelist's Advance",
+          "set_code": "DUAD-EN032",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Duelist's Advance",
+          "set_code": "DUAD-EN032",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 27184601,
+          "image_url": "https://images.ygoprodeck.com/images/cards/27184601.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/27184601.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/27184601.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "17.12",
+          "tcgplayer_price": "23.41",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Artmegia Diaktoros",
+          "views": 203100,
+          "viewsweek": 13837,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "tcg_date": "2025-07-03",
+          "ocg_date": "2025-04-26",
+          "konami_id": 21443,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 14558128,
+      "name": "Ash Blossom & Joyous Spring",
+      "typeline": ["Zombie", "Tuner", "Effect"],
+      "type": "Tuner Monster",
+      "humanReadableCardType": "Tuner Effect Monster",
+      "frameType": "effect",
+      "desc": "When a card or effect is activated that includes any of these effects (Quick Effect): You can discard this card; negate that effect.\r\n\u25cf Add a card from the Deck to the hand.\r\n\u25cf Special Summon from the Deck.\r\n\u25cf Send a card from the Deck to the GY.\r\nYou can only use this effect of \"Ash Blossom & Joyous Spring\" once per turn.",
+      "race": "Zombie",
+      "atk": 0,
+      "def": 1800,
+      "level": 3,
+      "attribute": "FIRE",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/ash-blossom-joyous-spring-8554",
+      "card_sets": [
+        {
+          "set_name": "Duel Devastator",
+          "set_code": "DUDE-EN003",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "31.5"
+        },
+        {
+          "set_name": "Duel Power",
+          "set_code": "DUPO-EN077",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "29.3"
+        },
+        {
+          "set_name": "Legendary Collection Kaiba Mega Pack",
+          "set_code": "LCKC-EN080",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "30.48"
+        },
+        {
+          "set_name": "Maximum Crisis",
+          "set_code": "MACR-EN036",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "98.04"
+        },
+        {
+          "set_name": "Maximum Gold",
+          "set_code": "MAGO-EN011",
+          "set_rarity": "Premium Gold Rare",
+          "set_rarity_code": "(PG)",
+          "set_price": "29.25"
+        },
+        {
+          "set_name": "Shadows in Valhalla",
+          "set_code": "SHVA-EN047",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "29.53"
+        },
+        {
+          "set_name": "Structure Deck: Soulburner",
+          "set_code": "SDSB-EN019",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "27.26"
+        }
+      ],
+      "banlist_info": { "ban_ocg": "Semi-Limited" },
+      "card_images": [
+        {
+          "id": 14558128,
+          "image_url": "https://images.ygoprodeck.com/images/cards/14558128.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/14558128.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/14558128.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.49",
+          "tcgplayer_price": "0.45",
+          "ebay_price": "11.95",
+          "amazon_price": "28.99",
+          "coolstuffinc_price": "4.99"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Ash Blossom",
+          "staple": "Yes",
+          "views": 24949295,
+          "viewsweek": 128864,
+          "upvotes": 89,
+          "downvotes": 32,
+          "formats": ["Common Charity", "TCG", "OCG", "Master Duel"],
+          "treated_as": "Ash Blossom & Joyous Spring",
+          "tcg_date": "2017-05-04",
+          "ocg_date": "2017-01-14",
+          "konami_id": 12950,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 31114334,
+      "name": "Assault Blackwing - Kusanagi the Gathering Storm",
+      "typeline": ["Winged Beast", "Synchro", "Effect"],
+      "type": "Synchro Monster",
+      "humanReadableCardType": "Synchro Effect Monster",
+      "frameType": "synchro",
+      "desc": "1 Tuner + 1+ non-Tuners\r\nIf this card is Synchro Summoned using a \"Blackwing\" monster as material, it is treated as a Tuner while face-up on the field. After this card is Synchro Summoned, it gains ATK equal to the total original ATK of the Synchro Monsters used as material, until the end of this turn. Can attack all your opponent's monsters, once each. If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent.",
+      "race": "Winged Beast",
+      "atk": 3000,
+      "def": 1000,
+      "level": 9,
+      "attribute": "DARK",
+      "archetype": "Assault Blackwing",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/assault-blackwing-kusanagi-the-gathering-storm-15572",
+      "card_sets": [
+        {
+          "set_name": "Magnificent Monsters",
+          "set_code": "MAMO-EN026",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Magnificent Monsters",
+          "set_code": "MAMO-EN026",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Magnificent Monsters",
+          "set_code": "MAMO-EN026",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 31114334,
+          "image_url": "https://images.ygoprodeck.com/images/cards/31114334.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/31114334.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/31114334.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.20",
+          "tcgplayer_price": "0.22",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "views": 75336,
+          "viewsweek": 29436,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG"],
+          "tcg_date": "2026-09-03",
+          "ocg_date": "2026-02-28",
+          "konami_id": 22713,
+          "has_effect": 1
+        }
+      ]
+    },
+    {
+      "id": 73580471,
+      "name": "Black Rose Dragon",
+      "typeline": ["Dragon", "Synchro", "Effect"],
+      "type": "Synchro Monster",
+      "humanReadableCardType": "Synchro Effect Monster",
+      "frameType": "synchro",
+      "desc": "1 Tuner + 1+ non-Tuner monsters\r\nWhen this card is Synchro Summoned: You can destroy all cards on the field. Once per turn: You can banish 1 Plant monster from your GY, then target 1 Defense Position monster your opponent controls; change that target to face-up Attack Position, and if you do, its ATK becomes 0 until the end of this turn.",
+      "race": "Dragon",
+      "atk": 2400,
+      "def": 1800,
+      "level": 7,
+      "attribute": "FIRE",
+      "archetype": "Rose Dragon",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/black-rose-dragon-6177",
+      "card_sets": [
+        {
+          "set_name": "25th Anniversary Tin: Dueling Heroes",
+          "set_code": "TN23-EN014",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Collectible Tins 2008 Wave 2",
+          "set_code": "CT05-EN003",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "18.35"
+        },
+        {
+          "set_name": "Crossroads of Chaos",
+          "set_code": "CSOC-EN039",
+          "set_rarity": "Ghost Rare",
+          "set_rarity_code": "(GR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Crossroads of Chaos",
+          "set_code": "CSOC-EN039",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Crossroads of Chaos",
+          "set_code": "CSOC-EN039",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Duel Devastator",
+          "set_code": "DUDE-EN010",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "2.22"
+        },
+        {
+          "set_name": "Duelist Saga",
+          "set_code": "DUSA-EN077",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "2.65"
+        },
+        {
+          "set_name": "Legendary 5D&apos;s Decks",
+          "set_code": "L5DD-ENA26",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary 5D&apos;s Decks",
+          "set_code": "L5DD-ENS02",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Collection 5D's",
+          "set_code": "LC05-EN004",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "3.63"
+        },
+        {
+          "set_name": "Legendary Collection 5D's Mega Pack",
+          "set_code": "LC5D-EN099",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "3.19"
+        },
+        {
+          "set_name": "Legendary Duelists: Season 2",
+          "set_code": "LDS2-EN110",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Duelists: Sisters of the Rose",
+          "set_code": "LED4-EN028",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Modern Decks 2026",
+          "set_code": "L26D-ENX31",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Lightning Overdrive",
+          "set_code": "LIOV-EN100",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "589.55"
+        },
+        {
+          "set_name": "Maximum Gold: El Dorado",
+          "set_code": "MGED-EN026",
+          "set_rarity": "Premium Gold Rare",
+          "set_rarity_code": "(PG)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Premium Gold: Infinite Gold",
+          "set_code": "PGL3-EN059",
+          "set_rarity": "Gold Rare",
+          "set_rarity_code": "(GUR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN057",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN057",
+          "set_rarity": "Platinum Secret Rare",
+          "set_rarity_code": "(PS)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN057",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN057",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN057",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN057",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN057",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 73580471,
+          "image_url": "https://images.ygoprodeck.com/images/cards/73580471.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/73580471.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/73580471.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.17",
+          "tcgplayer_price": "0.15",
+          "ebay_price": "999.99",
+          "amazon_price": "0.39",
+          "coolstuffinc_price": "0.25"
+        }
+      ],
+      "misc_info": [
+        {
+          "views": 1693834,
+          "viewsweek": 10160,
+          "upvotes": 56,
+          "downvotes": 9,
+          "formats": [
+            "Duel Links",
+            "Common Charity",
+            "Edison",
+            "TCG",
+            "OCG",
+            "Master Duel"
+          ],
+          "treated_as": "Black Rose Dragon",
+          "tcg_date": "2008-11-01",
+          "ocg_date": "2008-07-19",
+          "konami_id": 7898,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 24224830,
+      "name": "Called by the Grave",
+      "type": "Spell Card",
+      "humanReadableCardType": "Quick-Play Spell",
+      "frameType": "spell",
+      "desc": "Target 1 monster in your opponent's GY; banish it, and if you do, until the end of the next turn, its effects are negated, as well as the activated effects and effects on the field of monsters with the same original name.",
+      "race": "Quick-Play",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/called-by-the-grave-9244",
+      "card_sets": [
+        {
+          "set_name": "2019 Gold Sarcophagus Tin Mega Pack",
+          "set_code": "MP19-EN043",
+          "set_rarity": "Prismatic Secret Rare",
+          "set_rarity_code": "(PScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN057",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN057",
+          "set_rarity": "Platinum Secret Rare",
+          "set_rarity_code": "(PS)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN057",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN057",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN057",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN057",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN057",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Duel Devastator",
+          "set_code": "DUDE-EN044",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "3.68"
+        },
+        {
+          "set_name": "Extreme Force Special Edition",
+          "set_code": "EXFO-ENSE2",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "4.74"
+        },
+        {
+          "set_name": "Flames of Destruction",
+          "set_code": "FLOD-EN065",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary 5D&apos;s Decks",
+          "set_code": "L5DD-ENC21",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary 5D&apos;s Decks",
+          "set_code": "L5DD-ENY27",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Arc-V Decks",
+          "set_code": "LAVD-ENL19",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Arc-V Decks",
+          "set_code": "LAVD-ENO20",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Arc-V Decks",
+          "set_code": "LAVD-ENS17",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Modern Decks 2026",
+          "set_code": "L26D-ENS09",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Modern Decks 2026",
+          "set_code": "L26D-ENX20",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Maximum Gold",
+          "set_code": "MAGO-EN156",
+          "set_rarity": "Rare",
+          "set_rarity_code": "(R)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN092",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN117",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN117",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Structure Deck: Albaz Strike",
+          "set_code": "SDAZ-EN029",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "1.95"
+        },
+        {
+          "set_name": "Structure Deck: Blue-Eyes White Destiny",
+          "set_code": "SDWD-EN026",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Winner's Pack 2026-2027",
+          "set_code": "WI26-EN026",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "banlist_info": { "ban_tcg": "Forbidden", "ban_ocg": "Forbidden" },
+      "card_images": [
+        {
+          "id": 24224830,
+          "image_url": "https://images.ygoprodeck.com/images/cards/24224830.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/24224830.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/24224830.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.10",
+          "tcgplayer_price": "0.14",
+          "ebay_price": "2.99",
+          "amazon_price": "0.57",
+          "coolstuffinc_price": "1.99"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Designator From the Grave",
+          "staple": "Yes",
+          "views": 12443546,
+          "viewsweek": 36041,
+          "upvotes": 60,
+          "downvotes": 14,
+          "formats": ["Common Charity", "TCG", "OCG", "Master Duel"],
+          "tcg_date": "2018-03-22",
+          "ocg_date": "2018-01-13",
+          "konami_id": 13619,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 50954680,
+      "name": "Crystal Wing Synchro Dragon",
+      "typeline": ["Dragon", "Synchro", "Effect"],
+      "type": "Synchro Monster",
+      "humanReadableCardType": "Synchro Effect Monster",
+      "frameType": "synchro",
+      "desc": "1 Tuner + 1+ non-Tuner Synchro Monsters\r\nOnce per turn, when another monster's effect is activated (Quick Effect): You can negate the activation, and if you do, destroy that monster, and if you do that, this card gains ATK equal to the destroyed monster's original ATK until the end of this turn. If this card battles an opponent's Level 5 or higher monster, during damage calculation: This card gains ATK equal to the current ATK of the opponent's monster it is battling during that damage calculation only.",
+      "race": "Dragon",
+      "atk": 3000,
+      "def": 2500,
+      "level": 8,
+      "attribute": "WIND",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/crystal-wing-synchro-dragon-4340",
+      "card_sets": [
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN029",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN029",
+          "set_rarity": "Platinum Secret Rare",
+          "set_rarity_code": "(PS)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN029",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN029",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN029",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN029",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN029",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Battles of Legend: Light's Revenge",
+          "set_code": "BLLR-EN062",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Duel Power",
+          "set_code": "DUPO-EN068",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "7.28"
+        },
+        {
+          "set_name": "Ghosts From the Past",
+          "set_code": "GFTP-EN130",
+          "set_rarity": "Ghost Rare",
+          "set_rarity_code": "(GR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "OTS Tournament Pack 13",
+          "set_code": "OP13-EN008",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "OTS Tournament Pack 13 (POR)",
+          "set_code": "OP13-PT008",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0.00"
+        },
+        {
+          "set_name": "Phantom Revenge",
+          "set_code": "PHRE-EN059",
+          "set_rarity": "Rare",
+          "set_rarity_code": "(R)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Shining Victories",
+          "set_code": "SHVI-EN049",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        }
+      ],
+      "banlist_info": { "ban_tcg": "Forbidden" },
+      "card_images": [
+        {
+          "id": 50954680,
+          "image_url": "https://images.ygoprodeck.com/images/cards/50954680.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/50954680.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/50954680.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.12",
+          "tcgplayer_price": "0.18",
+          "ebay_price": "14.49",
+          "amazon_price": "6.47",
+          "coolstuffinc_price": "3.99"
+        }
+      ],
+      "misc_info": [
+        {
+          "views": 2555549,
+          "viewsweek": 16755,
+          "upvotes": 62,
+          "downvotes": 7,
+          "formats": ["Duel Links", "TCG", "OCG", "Master Duel"],
+          "tcg_date": "2016-05-05",
+          "ocg_date": "2016-01-09",
+          "konami_id": 12321,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 94145021,
+      "name": "Droll & Lock Bird",
+      "typeline": ["Spellcaster", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "If a card(s) is added from the Main Deck to your opponent's hand, except during the Draw Phase (Quick Effect): You can send this card from your hand to the GY; for the rest of this turn, cards cannot be added from either player's Main Deck to the hand.",
+      "race": "Spellcaster",
+      "atk": 0,
+      "def": 0,
+      "level": 1,
+      "attribute": "WIND",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/droll-lock-bird-7832",
+      "card_sets": [
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN006",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN006",
+          "set_rarity": "Platinum Secret Rare",
+          "set_rarity_code": "(PS)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN006",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN006",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN006",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN006",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN006",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary 5D&apos;s Decks",
+          "set_code": "L5DD-ENC04",
+          "set_rarity": "2",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Arc-V Decks",
+          "set_code": "LAVD-ENO01",
+          "set_rarity": "2",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Arc-V Decks",
+          "set_code": "LAVD-ENS02",
+          "set_rarity": "2",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Collection Kaiba Mega Pack",
+          "set_code": "LCKC-EN077",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "21.72"
+        },
+        {
+          "set_name": "Maximum Gold",
+          "set_code": "MAGO-EN006",
+          "set_rarity": "Premium Gold Rare",
+          "set_rarity_code": "(PG)",
+          "set_price": "15.93"
+        },
+        {
+          "set_name": "OTS Tournament Pack 1",
+          "set_code": "OP01-EN004",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "22.03"
+        },
+        {
+          "set_name": "OTS Tournament Pack 8",
+          "set_code": "OP08-EN001",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "205.17"
+        },
+        {
+          "set_name": "OTS Tournament Pack 8 (POR)",
+          "set_code": "OP08-PT001",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0.00"
+        },
+        {
+          "set_name": "Starstrike Blast",
+          "set_code": "STBL-EN082",
+          "set_rarity": "Rare",
+          "set_rarity_code": "(R)",
+          "set_price": "17.79"
+        },
+        {
+          "set_name": "Structure Deck: Order of the Spellcasters",
+          "set_code": "SR08-EN021",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "14.92"
+        }
+      ],
+      "banlist_info": { "ban_tcg": "Limited", "ban_ocg": "Limited" },
+      "card_images": [
+        {
+          "id": 94145021,
+          "image_url": "https://images.ygoprodeck.com/images/cards/94145021.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/94145021.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/94145021.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.33",
+          "tcgplayer_price": "0.33",
+          "ebay_price": "4.00",
+          "amazon_price": "18.48",
+          "coolstuffinc_price": "2.99"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Droll",
+          "staple": "Yes",
+          "views": 8169025,
+          "viewsweek": 73243,
+          "upvotes": 23,
+          "downvotes": 3,
+          "formats": [
+            "Common Charity",
+            "Duel Links",
+            "TCG",
+            "OCG",
+            "Master Duel"
+          ],
+          "treated_as": "Droll & Lock Bird",
+          "tcg_date": "2010-11-06",
+          "ocg_date": "2011-09-17",
+          "konami_id": 9279,
+          "has_effect": 1,
+          "md_rarity": "Super Rare"
+        }
+      ]
+    },
+    {
+      "id": 85976588,
+      "name": "Elfnote Fortuna",
+      "typeline": ["Spellcaster", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "You can Special Summon this card (from your hand) to your center Main Monster Zone. You can only Special Summon \"Elfnote Fortuna\" once per turn this way. You can only use each of the following effects of \"Elfnote Fortuna\" once per turn. During your Main Phase: You can place 1 \"Elfnote\" Continuous Trap from your hand or Deck, face-up on your field. During your opponent's turn (Quick Effect): You can switch the locations of this card in your Main Monster Zone and the monster in your center Main Monster Zone, then you can return 1 face-up Spell/Trap on the field to the hand.",
+      "race": "Spellcaster",
+      "atk": 2200,
+      "def": 1800,
+      "level": 6,
+      "attribute": "LIGHT",
+      "archetype": "Elfnote",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/elfnote-fortuna-15346",
+      "card_sets": [
+        {
+          "set_name": "Burst Protocol",
+          "set_code": "BPRO-EN012",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 85976588,
+          "image_url": "https://images.ygoprodeck.com/images/cards/85976588.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/85976588.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/85976588.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.23",
+          "tcgplayer_price": "0.26",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Elvennotes Fortona",
+          "views": 194131,
+          "viewsweek": 8091,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 101303012,
+          "tcg_date": "2026-02-05",
+          "ocg_date": "2025-10-25",
+          "konami_id": 22118,
+          "has_effect": 1,
+          "md_rarity": "Super Rare"
+        }
+      ]
+    },
+    {
+      "id": 5559570,
+      "name": "Elfnote June Pride",
+      "typeline": ["Spellcaster", "Synchro", "Effect"],
+      "type": "Synchro Monster",
+      "humanReadableCardType": "Synchro Effect Monster",
+      "frameType": "synchro",
+      "desc": "1 Tuner + 1 non-Tuner Spellcaster monster\r\nWhile this card is in the center Main Monster Zone, neither player can declare attacks, except with monsters in their center Main Monster Zones. During the Main Phase, if this card is in the center Main Monster Zone (Quick Effect): You can return this card to the Extra Deck, and if you do, Special Summon up to 1 \"Elfnote\" monster each from your hand, Deck, and GY. You can only use this effect of \"Elfnote June Pride\" once per turn.",
+      "race": "Spellcaster",
+      "atk": 3100,
+      "def": 1800,
+      "level": 10,
+      "attribute": "LIGHT",
+      "archetype": "Elfnote",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/elfnote-june-pride-15674",
+      "card_sets": [
+        {
+          "set_name": "Chaos Origins",
+          "set_code": "CORI-EN035",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Chaos Origins",
+          "set_code": "CORI-EN035",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 5559570,
+          "image_url": "https://images.ygoprodeck.com/images/cards/5559570.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/5559570.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/5559570.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.41",
+          "tcgplayer_price": "0.36",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "June Pride - Elfnotes",
+          "views": 90059,
+          "viewsweek": 6322,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 101305035,
+          "tcg_date": "2026-07-02",
+          "ocg_date": "2026-04-25",
+          "konami_id": 22984,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 13597785,
+      "name": "Elfnote Lucina",
+      "typeline": ["Spellcaster", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "You can Special Summon this card (from your hand) to your center Main Monster Zone. You can only Special Summon \"Elfnote Lucina\" once per turn this way. You can only use each of the following effects of \"Elfnote Lucina\" once per turn. During your Main Phase: You can add 1 \"Elfnote\" monster from your Deck to your hand, except \"Elfnote Lucina\". During your opponent's turn (Quick Effect): You can switch the locations of this card in your Main Monster Zone and the monster in your center Main Monster Zone, then you can return 1 Level 6 or lower monster your opponent controls to the hand.",
+      "race": "Spellcaster",
+      "atk": 2500,
+      "def": 1800,
+      "level": 6,
+      "attribute": "FIRE",
+      "archetype": "Elfnote",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/elfnote-lucina-15345",
+      "card_sets": [
+        {
+          "set_name": "Burst Protocol",
+          "set_code": "BPRO-EN010",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Burst Protocol",
+          "set_code": "BPRO-EN010",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        }
+      ],
+      "banlist_info": { "ban_ocg": "Limited" },
+      "card_images": [
+        {
+          "id": 13597785,
+          "image_url": "https://images.ygoprodeck.com/images/cards/13597785.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/13597785.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/13597785.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "21.22",
+          "tcgplayer_price": "27.13",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Elvennotes Lucina",
+          "views": 380061,
+          "viewsweek": 15108,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 101303010,
+          "tcg_date": "2026-02-05",
+          "ocg_date": "2025-10-25",
+          "konami_id": 22116,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 12375297,
+      "name": "Elfnote Power Patron",
+      "typeline": ["Fiend", "Tuner", "Effect"],
+      "type": "Tuner Monster",
+      "humanReadableCardType": "Tuner Effect Monster",
+      "frameType": "effect",
+      "desc": "You cannot Special Summon from the Extra Deck, except Synchro Monsters. You can only use each of the following effects of \"Elfnote Power Patron\" once per turn. During the Main Phase (Quick Effect): You can target 1 monster in your center Main Monster Zone; increase its Level by 3 (until the end of this turn), then immediately after this effect resolves, you can Synchro Summon 1 \"Elfnote\" Synchro Monster or 1 \"Junora the Power Patron of Tuning\". If this card is sent to the GY as Synchro Material: You can add 1 \"Elfnote\" card from your Deck to your hand.",
+      "race": "Fiend",
+      "atk": 300,
+      "def": 200,
+      "level": 1,
+      "attribute": "FIRE",
+      "archetype": "Elfnote",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/elfnote-power-patron-15342",
+      "card_sets": [
+        {
+          "set_name": "Burst Protocol",
+          "set_code": "BPRO-EN013",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 12375297,
+          "image_url": "https://images.ygoprodeck.com/images/cards/12375297.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/12375297.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/12375297.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.28",
+          "tcgplayer_price": "0.41",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Elvennotes Power Patron",
+          "views": 279161,
+          "viewsweek": 12467,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 101303013,
+          "tcg_date": "2026-02-05",
+          "ocg_date": "2025-10-25",
+          "konami_id": 22119,
+          "has_effect": 1,
+          "md_rarity": "Super Rare"
+        }
+      ]
+    },
+    {
+      "id": 56651978,
+      "name": "Elfnote Regina",
+      "typeline": ["Spellcaster", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "If this card is in your hand (Quick Effect): You can send 1 other \"Elfnote\" card from your hand or face-up field to the GY; Special Summon this card. If this card is Normal or Special Summoned to the center Main Monster Zone: You can Special Summon 1 \"Elfnote\" monster from your Deck, except \"Elfnote Regina\". If this card is sent to the GY as Synchro Material: You can add this card to your hand. You can only use each effect of \"Elfnote Regina\" once per turn.",
+      "race": "Spellcaster",
+      "atk": 2000,
+      "def": 1800,
+      "level": 6,
+      "attribute": "WIND",
+      "archetype": "Elfnote",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/elfnote-regina-15540",
+      "card_sets": [
+        {
+          "set_name": "Blazing Dominion",
+          "set_code": "BLZD-EN014",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Blazing Dominion",
+          "set_code": "BLZD-EN014",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 56651978,
+          "image_url": "https://images.ygoprodeck.com/images/cards/56651978.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/56651978.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/56651978.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "11.39",
+          "tcgplayer_price": "16.88",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "views": 281765,
+          "viewsweek": 17081,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "tcg_date": "2026-05-07",
+          "ocg_date": "2026-01-24",
+          "konami_id": 22523,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 42302563,
+      "name": "Elfnote Seraphim Strelitzia",
+      "typeline": ["Plant", "Synchro", "Effect"],
+      "type": "Synchro Monster",
+      "humanReadableCardType": "Synchro Effect Monster",
+      "frameType": "synchro",
+      "desc": "1 Tuner + 1+ non-Tuners\r\nThis card's original ATK becomes 3000, while in the center Main Monster Zone. During the Main Phase (Quick Effect): You can Special Summon 1 Level 6 or lower \"Elfnote\" monster from your hand or GY, then you can reduce the Levels of all Level 4 or higher monsters on the field by 3 until the end of this turn, also you cannot Special Summon from the Extra Deck for the rest of this turn, except Synchro Monsters. You can only use this effect of \"Elfnote Seraphim Strelitzia\" once per turn.",
+      "race": "Plant",
+      "atk": -1,
+      "def": 3000,
+      "level": 7,
+      "attribute": "FIRE",
+      "archetype": "Elfnote",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/elfnote-seraphim-strelitzia-15343",
+      "card_sets": [
+        {
+          "set_name": "Burst Protocol",
+          "set_code": "BPRO-EN040",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Burst Protocol",
+          "set_code": "BPRO-EN040",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 42302563,
+          "image_url": "https://images.ygoprodeck.com/images/cards/42302563.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/42302563.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/42302563.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.60",
+          "tcgplayer_price": "0.70",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Elvennotes Seraphim Stlitzia",
+          "views": 215523,
+          "viewsweek": 6970,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 101303040,
+          "tcg_date": "2026-02-05",
+          "ocg_date": "2025-10-25",
+          "konami_id": 22143,
+          "has_effect": 1,
+          "question_atk": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 59581480,
+      "name": "Elfnote Tinia",
+      "typeline": ["Spellcaster", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "You can Special Summon this card (from your hand) to your center Main Monster Zone. You can only Special Summon \"Elfnote Tinia\" once per turn this way. You can only use each of the following effects of \"Elfnote Tinia\" once per turn. During your Main Phase: You can place 1 \"Elfnote\" Continuous Spell from your Deck face-up on your field. During your opponent's turn (Quick Effect): You can switch the locations of this card in your Main Monster Zone and the monster in your center Main Monster Zone, then you can banish (face-up) 1 random card from your opponent's hand, until the End Phase.",
+      "race": "Spellcaster",
+      "atk": 2400,
+      "def": 1800,
+      "level": 6,
+      "attribute": "WATER",
+      "archetype": "Elfnote",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/elfnote-tinia-15347",
+      "card_sets": [
+        {
+          "set_name": "Burst Protocol",
+          "set_code": "BPRO-EN011",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Burst Protocol",
+          "set_code": "BPRO-EN011",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "banlist_info": { "ban_tcg": "Forbidden", "ban_ocg": "Limited" },
+      "card_images": [
+        {
+          "id": 59581480,
+          "image_url": "https://images.ygoprodeck.com/images/cards/59581480.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/59581480.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/59581480.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "1.94",
+          "tcgplayer_price": "1.12",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Elvennotes Dyina",
+          "views": 356775,
+          "viewsweek": 12231,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 101303011,
+          "tcg_date": "2026-02-05",
+          "ocg_date": "2025-10-25",
+          "konami_id": 22117,
+          "has_effect": 1,
+          "md_rarity": "Super Rare"
+        }
+      ]
+    },
+    {
+      "id": 24092792,
+      "name": "Elfnotes: Rhapsodia of Madness",
+      "type": "Trap Card",
+      "humanReadableCardType": "Continuous Trap",
+      "frameType": "trap",
+      "desc": "While you control a monster in your center Main Monster Zone, your opponent's monsters cannot attack, except to attack that monster. You can send 1 monster from your hand or field to the GY, then target 1 \"Elfnote\" monster in your GY with a different original Attribute; Special Summon it, then if you control a Synchro Monster, you can negate the effects of 1 face-up card your opponent controls until the end of this turn. You can only use this effect of \"Elfnotes: Rhapsodia of Madness\" once per turn.",
+      "race": "Continuous",
+      "archetype": "Elfnote",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/elfnotes-rhapsodia-of-madness-15338",
+      "card_sets": [
+        {
+          "set_name": "Burst Protocol",
+          "set_code": "BPRO-EN072",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 24092792,
+          "image_url": "https://images.ygoprodeck.com/images/cards/24092792.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/24092792.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/24092792.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.11",
+          "tcgplayer_price": "0.20",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Elvennotes ~Maddening Rhapsodia~",
+          "views": 142924,
+          "viewsweek": 6111,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["Common Charity", "TCG", "OCG", "Master Duel"],
+          "beta_id": 101303072,
+          "tcg_date": "2026-02-05",
+          "ocg_date": "2025-10-25",
+          "konami_id": 22173,
+          "has_effect": 1,
+          "md_rarity": "Common"
+        }
+      ]
+    },
+    {
+      "id": 64491754,
+      "name": "Elfnotes: Welcome Home",
+      "type": "Spell Card",
+      "humanReadableCardType": "Continuous Spell",
+      "frameType": "spell",
+      "desc": "The monster in your center Main Monster Zone cannot be destroyed by card effects. You can send 1 monster from your hand or field to the GY; Special Summon 1 \"Elfnote\" monster with a different original Attribute from your Deck in Defense Position, also you cannot Special Summon from the Extra Deck for the rest of this turn, except Synchro Monsters. You can only use this effect of \"Elfnotes: Welcome Home\" once per turn.",
+      "race": "Continuous",
+      "archetype": "Elfnote",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/elfnotes-welcome-home-15337",
+      "card_sets": [
+        {
+          "set_name": "Burst Protocol",
+          "set_code": "BPRO-EN056",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 64491754,
+          "image_url": "https://images.ygoprodeck.com/images/cards/64491754.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/64491754.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/64491754.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.20",
+          "tcgplayer_price": "0.34",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Elvennotes ~Homecoming Parallelism~",
+          "views": 181808,
+          "viewsweek": 7207,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 101303056,
+          "tcg_date": "2026-02-05",
+          "ocg_date": "2025-10-25",
+          "konami_id": 22159,
+          "has_effect": 1,
+          "md_rarity": "Super Rare"
+        }
+      ]
+    },
+    {
+      "id": 33158448,
+      "name": "F.A. Dawn Dragster",
+      "typeline": ["Machine", "Synchro", "Effect"],
+      "type": "Synchro Monster",
+      "humanReadableCardType": "Synchro Effect Monster",
+      "frameType": "synchro",
+      "desc": "1 Tuner + 1+ non-Tuner monsters\r\nGains ATK equal to its Level x 300. If this card attacks a Defense Position monster, inflict piercing battle damage. Each time a \"F.A.\" Spell/Trap Card or effect is activated: You can increase this card's Level by 1. Once per turn, when your opponent activates a Spell/Trap Card or effect (Quick Effect): You can reduce this card's Level by 2, and if you do, negate the activation, and if you do that, destroy that card.",
+      "race": "Machine",
+      "atk": 0,
+      "def": 2000,
+      "level": 7,
+      "attribute": "LIGHT",
+      "archetype": "F.A.",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/f-a-dawn-dragster-9428",
+      "card_sets": [
+        {
+          "set_name": "2019 Gold Sarcophagus Tin Mega Pack",
+          "set_code": "MP19-EN061",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "2025 Mega-Pack Tin",
+          "set_code": "MP25-EN284",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Flames of Destruction",
+          "set_code": "FLOD-EN088",
+          "set_rarity": "Rare",
+          "set_rarity_code": "(R)",
+          "set_price": "0"
+        }
+      ],
+      "banlist_info": { "ban_tcg": "Forbidden" },
+      "card_images": [
+        {
+          "id": 33158448,
+          "image_url": "https://images.ygoprodeck.com/images/cards/33158448.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/33158448.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/33158448.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.45",
+          "tcgplayer_price": "0.55",
+          "ebay_price": "1.95",
+          "amazon_price": "2.00",
+          "coolstuffinc_price": "0.99"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "F.A Dawn Dragster",
+          "views": 1139511,
+          "viewsweek": 8466,
+          "upvotes": 12,
+          "downvotes": 9,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "tcg_date": "2018-05-03",
+          "ocg_date": "2018-09-08",
+          "konami_id": 13710,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 59438930,
+      "name": "Ghost Ogre & Snow Rabbit",
+      "typeline": ["Psychic", "Tuner", "Effect"],
+      "type": "Tuner Monster",
+      "humanReadableCardType": "Tuner Effect Monster",
+      "frameType": "effect",
+      "desc": "When a monster on the field activates its effect, or when a Spell/Trap that is already face-up on the field activates its effect (Quick Effect): You can send this card from your hand or field to the GY; destroy that card on the field. You can only use this effect of \"Ghost Ogre & Snow Rabbit\" once per turn.",
+      "race": "Psychic",
+      "atk": 0,
+      "def": 1800,
+      "level": 3,
+      "attribute": "LIGHT",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/ghost-ogre-snow-rabbit-5052",
+      "card_sets": [
+        {
+          "set_name": "2016 Mega-Tins",
+          "set_code": "CT13-EN012",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "5.61"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN009",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN009",
+          "set_rarity": "Platinum Secret Rare",
+          "set_rarity_code": "(PS)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN009",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN009",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN009",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN009",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN009",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Crossed Souls",
+          "set_code": "CROS-EN033",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "94.21"
+        },
+        {
+          "set_name": "Duel Devastator",
+          "set_code": "DUDE-EN001",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "4.04"
+        },
+        {
+          "set_name": "Duel Power",
+          "set_code": "DUPO-EN075",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "3.86"
+        },
+        {
+          "set_name": "Legendary 5D&apos;s Decks",
+          "set_code": "L5DD-ENA06",
+          "set_rarity": "2",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Collection Kaiba Mega Pack",
+          "set_code": "LCKC-EN078",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "4.54"
+        },
+        {
+          "set_name": "Maximum Gold",
+          "set_code": "MAGO-EN009",
+          "set_rarity": "Premium Gold Rare",
+          "set_rarity_code": "(PG)",
+          "set_price": "4.19"
+        },
+        {
+          "set_name": "OTS Tournament Pack 5",
+          "set_code": "OP05-EN001",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "262.04"
+        },
+        {
+          "set_name": "Premium Gold: Infinite Gold",
+          "set_code": "PGL3-EN052",
+          "set_rarity": "Gold Rare",
+          "set_rarity_code": "(GUR)",
+          "set_price": "5.96"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN015",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN015",
+          "set_rarity": "Platinum Secret Rare",
+          "set_rarity_code": "(PS)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN015",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN015",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN015",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN015",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN015",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN131",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN131",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Structure Deck: Albaz Strike",
+          "set_code": "SDAZ-EN017",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "2.33"
+        },
+        {
+          "set_name": "Winner's Pack 2026-2027",
+          "set_code": "WI26-EN001",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 59438930,
+          "image_url": "https://images.ygoprodeck.com/images/cards/59438930.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/59438930.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/59438930.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.15",
+          "tcgplayer_price": "0.42",
+          "ebay_price": "2.30",
+          "amazon_price": "1.71",
+          "coolstuffinc_price": "0.79"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Ghost Ogre",
+          "staple": "Yes",
+          "views": 5351049,
+          "viewsweek": 70726,
+          "upvotes": 46,
+          "downvotes": 18,
+          "formats": ["Common Charity", "TCG", "OCG", "Master Duel"],
+          "treated_as": "Ghost Ogre & Snow Rabbit",
+          "tcg_date": "2015-05-14",
+          "ocg_date": "2015-02-14",
+          "konami_id": 11708,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 66122213,
+      "name": "Infernal Strike Fighter",
+      "typeline": ["Machine", "Synchro", "Effect"],
+      "type": "Synchro Monster",
+      "humanReadableCardType": "Synchro Effect Monster",
+      "frameType": "synchro",
+      "desc": "1 Tuner + 1+ non-Tuners\r\nDuring Main Phase 2 (Quick Effect): You can destroy as many face-up monsters on the field as possible, and if you do, inflict damage to your opponent equal to the total original Levels of those destroyed monsters x 200. If this card is destroyed by battle or card effect: You can target 1 Level 5 or lower Machine monster in your GY; Special Summon it in Defense Position. You can only use each effect of \"Infernal Strike Fighter\" once per turn.",
+      "race": "Machine",
+      "atk": 2600,
+      "def": 1800,
+      "level": 7,
+      "attribute": "DARK",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/infernal-strike-fighter-15407",
+      "card_sets": [
+        {
+          "set_name": "Magnificent Monsters",
+          "set_code": "MAMO-EN123",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Magnificent Monsters",
+          "set_code": "MAMO-EN123",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 66122213,
+          "image_url": "https://images.ygoprodeck.com/images/cards/66122213.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/66122213.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/66122213.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.31",
+          "tcgplayer_price": "0.35",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "views": 70887,
+          "viewsweek": 4708,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG"],
+          "tcg_date": "2026-09-03",
+          "ocg_date": "2025-12-20",
+          "konami_id": 22213,
+          "has_effect": 1
+        }
+      ]
+    },
+    {
+      "id": 10266279,
+      "name": "Junoldo the Shadespirit Power Patron",
+      "typeline": ["Fiend", "Pendulum", "Effect"],
+      "type": "Pendulum Effect Monster",
+      "humanReadableCardType": "Pendulum Effect Monster",
+      "frameType": "effect_pendulum",
+      "desc": "[ Pendulum Effect ] \nIf a \"Power Patron\" or \"Elfnote\" monster(s) is Special Summoned to your field, while this card is in your Pendulum Zone (except during the Damage Step): You can destroy this card, and if you do, draw 2 cards, then discard 1 card. You can only use this effect of \"Junoldo the Shadespirit Power Patron\" once per turn.\n\n[ Monster Effect ] \n(This card is always treated as an \"Elfnote\" card.)\r\nYou can banish the top 3 cards of your Deck, face-down; destroy this card, and if you do, Special Summon 1 \"Junora the Power Patron of Tuning\" from your Extra Deck (this is treated as a Synchro Summon). If this card is added to your Extra Deck face-up: You can add 1 \"Power Patron\" or \"Elfnote\" card from your face-up Extra Deck or GY to your hand, except \"Junoldo the Shadespirit Power Patron\". You can only use each effect of \"Junoldo the Shadespirit Power Patron\" once per turn.",
+      "race": "Fiend",
+      "pend_desc": "If a \"Power Patron\" or \"Elfnote\" monster(s) is Special Summoned to your field, while this card is in your Pendulum Zone (except during the Damage Step): You can destroy this card, and if you do, draw 2 cards, then discard 1 card. You can only use this effect of \"Junoldo the Shadespirit Power Patron\" once per turn.",
+      "monster_desc": "(This card is always treated as an \"Elfnote\" card.)\r\nYou can banish the top 3 cards of your Deck, face-down; destroy this card, and if you do, Special Summon 1 \"Junora the Power Patron of Tuning\" from your Extra Deck (this is treated as a Synchro Summon). If this card is added to your Extra Deck face-up: You can add 1 \"Power Patron\" or \"Elfnote\" card from your face-up Extra Deck or GY to your hand, except \"Junoldo the Shadespirit Power Patron\". You can only use each effect of \"Junoldo the Shadespirit Power Patron\" once per turn.",
+      "atk": 300,
+      "def": 200,
+      "level": 10,
+      "attribute": "DARK",
+      "archetype": "Elfnote",
+      "scale": 1,
+      "ygoprodeck_url": "https://ygoprodeck.com/card/junoldo-the-shadespirit-power-patron-15473",
+      "card_sets": [
+        {
+          "set_name": "Blazing Dominion",
+          "set_code": "BLZD-EN013",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Blazing Dominion",
+          "set_code": "BLZD-EN013",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 10266279,
+          "image_url": "https://images.ygoprodeck.com/images/cards/10266279.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/10266279.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/10266279.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "5.97",
+          "tcgplayer_price": "5.00",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Power Patron Shadow Spirit Junordo",
+          "views": 307351,
+          "viewsweek": 13604,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 101304013,
+          "tcg_date": "2026-05-07",
+          "ocg_date": "2026-01-24",
+          "konami_id": 22522,
+          "has_effect": 1,
+          "md_rarity": "Super Rare"
+        }
+      ]
+    },
+    {
+      "id": 5914858,
+      "name": "Junora the Power Patron of Tuning",
+      "typeline": ["Fiend", "Synchro", "Effect"],
+      "type": "Synchro Monster",
+      "humanReadableCardType": "Synchro Effect Monster",
+      "frameType": "synchro",
+      "desc": "1 Tuner + 2 non-Tuners\r\nFor this card's Synchro Summon, you can treat 1 monster in your center Main Monster Zone as a Tuner. If this card is Synchro Summoned: You can negate the effects of all face-up cards your opponent controls. (Quick Effect): You can activate this effect; monsters your opponent controls in the same column as the \"Elfnote\" monster(s) you control cannot be used as material for a Fusion, Synchro, Xyz, or Link Summon, until the end of this turn. You can only use this effect of \"Junora the Power Patron of Tuning\" once per turn.",
+      "race": "Fiend",
+      "atk": 3100,
+      "def": 3800,
+      "level": 10,
+      "attribute": "FIRE",
+      "archetype": "Power Patron",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/junora-the-power-patron-of-tuning-15344",
+      "card_sets": [
+        {
+          "set_name": "Burst Protocol",
+          "set_code": "BPRO-EN039",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 5914858,
+          "image_url": "https://images.ygoprodeck.com/images/cards/5914858.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/5914858.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/5914858.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.30",
+          "tcgplayer_price": "0.47",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "views": 223902,
+          "viewsweek": 9329,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 101303039,
+          "tcg_date": "2026-02-05",
+          "ocg_date": "2025-10-25",
+          "konami_id": 22142,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 4063756,
+      "name": "Mediclius the Extraordinary Power Patron",
+      "typeline": ["Fairy", "Link", "Effect"],
+      "type": "Link Monster",
+      "humanReadableCardType": "Link Effect Monster",
+      "frameType": "link",
+      "desc": "2+ monsters, including a Fusion, Synchro, Xyz, or Link Monster\r\nGains these effects based on the number of monsters it points to.\r\n\u25cf 1+: Once per turn, during your Main Phase: You can negate the effects of all face-up monsters your opponent currently controls, also until the end of this turn, their ATK become halved.\r\n\u25cf 2+: Unaffected by your opponent's activated effects.\r\n\u25cf 3: Once per opponent's turn (Quick Effect): You can banish this card, also all cards your opponent controls.",
+      "race": "Fairy",
+      "atk": 3000,
+      "def": null,
+      "level": null,
+      "attribute": "WATER",
+      "archetype": "Power Patron",
+      "linkval": 3,
+      "linkmarkers": ["Bottom-Left", "Bottom", "Bottom-Right"],
+      "ygoprodeck_url": "https://ygoprodeck.com/card/mediclius-the-extraordinary-power-patron-15835",
+      "card_sets": [
+        {
+          "set_name": "Beyond the Brave",
+          "set_code": "BETB-EN048",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Beyond the Brave",
+          "set_code": "BETB-EN048",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 4063756,
+          "image_url": "https://images.ygoprodeck.com/images/cards/4063756.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/4063756.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/4063756.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "4.67",
+          "tcgplayer_price": "5.29",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Medicurius the Power Patron of Illusions",
+          "views": 68104,
+          "viewsweek": 18294,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG"],
+          "beta_id": 101402048,
+          "tcg_date": "2026-10-08",
+          "ocg_date": "2026-07-18",
+          "konami_id": 23370,
+          "has_effect": 1
+        }
+      ]
+    },
+    {
+      "id": 97556336,
+      "name": "Medius the Pure",
+      "typeline": ["Fairy", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "If this card is Normal or Special Summoned: You can add to your hand, or Special Summon, 1 \"Power Patron\" monster from your Deck. If this card is in your GY: You can shuffle 1 monster from your hand or face-up field into the Deck, and if you do, Special Summon this card, but banish it when it leaves the field. You can only use each effect of \"Medius the Pure\" once per turn.",
+      "race": "Fairy",
+      "atk": 1800,
+      "def": 1800,
+      "level": 4,
+      "attribute": "DARK",
+      "archetype": "Medius",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/medius-the-pure-15059",
+      "card_sets": [
+        {
+          "set_name": "Duelist's Advance",
+          "set_code": "DUAD-EN008",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Duelist's Advance",
+          "set_code": "DUAD-EN008",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Magnificent Monsters",
+          "set_code": "MAMO-EN063",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Ultimate Tournament Pack 1",
+          "set_code": "UP01-EN004",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Winner's Pack 2026-2027",
+          "set_code": "WI26-EN012",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 97556336,
+          "image_url": "https://images.ygoprodeck.com/images/cards/97556336.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/97556336.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/97556336.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.49",
+          "tcgplayer_price": "0.64",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Medius the Innocent",
+          "views": 705861,
+          "viewsweek": 22012,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "tcg_date": "2025-06-27",
+          "ocg_date": "2025-04-26",
+          "konami_id": 21419,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 42141493,
+      "name": "Mulcharmy Fuwalos",
+      "typeline": ["Winged Beast", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "If you control no cards (Quick Effect): You can discard this card; apply these effects this turn.\r\n\u25cf Each time your opponent Special Summons a monster(s) from the Deck and/or Extra Deck, immediately draw 1 card.\r\n\u25cf Once, during this End Phase, if the number of cards in your hand is more than the number of cards your opponent controls +6, you must randomly shuffle cards from your hand into the Deck so the number in your hand equals the number your opponent controls +6.\r\nYou can only activate 1 other \"Mulcharmy\" monster effect, the turn you activate this effect.",
+      "race": "Winged Beast",
+      "atk": 100,
+      "def": 600,
+      "level": 4,
+      "attribute": "WIND",
+      "archetype": "Mulcharmy",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/mulcharmy-fuwalos-14591",
+      "card_sets": [
+        {
+          "set_name": "2025 Mega-Pack Tin",
+          "set_code": "MP25-EN102",
+          "set_rarity": "Prismatic Secret Rare",
+          "set_rarity_code": "(PScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary 5D&apos;s Decks",
+          "set_code": "L5DD-ENC16",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Arc-V Decks",
+          "set_code": "LAVD-ENS13",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Modern Decks 2026",
+          "set_code": "L26D-ENX12",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN050",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN050",
+          "set_rarity": "Platinum Secret Rare",
+          "set_rarity_code": "(PS)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN050",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN050",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN050",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN050",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rage of the Abyss",
+          "set_code": "ROTA-EN024",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rage of the Abyss",
+          "set_code": "ROTA-EN024",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Winner's Pack 2026-2027",
+          "set_code": "WI26-EN010",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 42141493,
+          "image_url": "https://images.ygoprodeck.com/images/cards/42141493.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/42141493.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/42141493.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "5.17",
+          "tcgplayer_price": "8.82",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Mulcharmy Fuwaross",
+          "views": 8561257,
+          "viewsweek": 129847,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["Common Charity", "TCG", "OCG", "Master Duel"],
+          "beta_id": 101206024,
+          "tcg_date": "2024-07-27",
+          "ocg_date": "2024-10-10",
+          "konami_id": 20500,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 87126721,
+      "name": "Mulcharmy Meowls",
+      "typeline": ["Beast", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "If you control no cards (Quick Effect): You can discard this card; apply these effects this turn.\r\n\u25cf Each time your opponent Special Summons a monster(s) from any GY(s) or banishment, immediately draw 1 card.\r\n\u25cf Once, during this End Phase, if the number of cards in your hand is more than the number of cards your opponent controls +6, you must randomly shuffle cards from your hand into the Deck so the number in your hand equals the number your opponent controls +6.\r\nYou can only activate 1 other \"Mulcharmy\" monster effect, the turn you activate this effect.",
+      "race": "Beast",
+      "atk": 100,
+      "def": 600,
+      "level": 4,
+      "attribute": "EARTH",
+      "archetype": "Mulcharmy",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/mulcharmy-meowls-14797",
+      "card_sets": [
+        {
+          "set_name": "Legendary 5D&apos;s Decks",
+          "set_code": "L5DD-ENA14",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Arc-V Decks",
+          "set_code": "LAVD-ENL10",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Modern Decks 2026",
+          "set_code": "L26D-ENX13",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Supreme Darkness",
+          "set_code": "SUDA-EN025",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Supreme Darkness",
+          "set_code": "SUDA-EN025",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Winner's Pack 2026-2027",
+          "set_code": "WI26-EN011",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 87126721,
+          "image_url": "https://images.ygoprodeck.com/images/cards/87126721.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/87126721.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/87126721.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.59",
+          "tcgplayer_price": "0.45",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Mulcharmy Nyalus",
+          "views": 640625,
+          "viewsweek": 4914,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["Common Charity", "TCG", "OCG", "Master Duel"],
+          "beta_id": 101207025,
+          "tcg_date": "2025-01-23",
+          "ocg_date": "2024-10-26",
+          "konami_id": 20764,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 84192580,
+      "name": "Mulcharmy Purulia",
+      "typeline": ["Aqua", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "If you control no cards (Quick Effect): You can discard this card; apply these effects this turn.\r\n\u25cf Each time your opponent Normal or Special Summons a monster(s) from the hand, immediately draw 1 card.\r\n\u25cf Once, during this End Phase, if the number of cards in your hand is more than the number of cards your opponent controls +6, you must randomly shuffle cards from your hand into the Deck so the number in your hand equals the number your opponent controls +6.\r\nYou can only activate 1 other \"Mulcharmy\" monster effect, the turn you activate this effect.",
+      "race": "Aqua",
+      "atk": 100,
+      "def": 600,
+      "level": 4,
+      "attribute": "WATER",
+      "archetype": "Mulcharmy",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/mulcharmy-purulia-14437",
+      "card_sets": [
+        {
+          "set_name": "2025 Mega-Pack Tin",
+          "set_code": "MP25-EN085",
+          "set_rarity": "Prismatic Secret Rare",
+          "set_rarity_code": "(PScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary 5D&apos;s Decks",
+          "set_code": "L5DD-ENY18",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Arc-V Decks",
+          "set_code": "LAVD-ENO18",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Modern Decks 2026",
+          "set_code": "L26D-ENX11",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Maze of the Master",
+          "set_code": "MZTM-EN083",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Maze of the Master",
+          "set_code": "MZTM-EN083",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "The Infinite Forbidden",
+          "set_code": "INFO-EN027",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "The Infinite Forbidden",
+          "set_code": "INFO-EN027",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Winner's Pack 2026-2027",
+          "set_code": "WI26-EN009",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 84192580,
+          "image_url": "https://images.ygoprodeck.com/images/cards/84192580.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/84192580.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/84192580.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "2.95",
+          "tcgplayer_price": "4.88",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Multchummy Purulia",
+          "views": 3473365,
+          "viewsweek": 51052,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": [
+            "Common Charity",
+            "Duel Links",
+            "TCG",
+            "OCG",
+            "Master Duel"
+          ],
+          "beta_id": 101205027,
+          "tcg_date": "2024-07-18",
+          "ocg_date": "2024-04-27",
+          "konami_id": 20206,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 27204311,
+      "name": "Nibiru, the Primal Being",
+      "typeline": ["Rock", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "During the Main Phase, if your opponent Normal or Special Summoned 5 or more monsters this turn (Quick Effect): You can Tribute as many face-up monsters on the field as possible, and if you do, Special Summon this card from your hand, then Special Summon 1 \"Primal Being Token\" (Rock/LIGHT/Level 11/ATK ?/DEF ?) to your opponent's field. (This Token's ATK/DEF become the combined original ATK/DEF of the Tributed monsters.) You can only use this effect of \"Nibiru, the Primal Being\" once per turn.",
+      "race": "Rock",
+      "atk": 3000,
+      "def": 600,
+      "level": 11,
+      "attribute": "LIGHT",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/nibiru-the-primal-being-10564",
+      "card_sets": [
+        {
+          "set_name": "2019 Gold Sarcophagus Tin",
+          "set_code": "TN19-EN013",
+          "set_rarity": "Prismatic Secret Rare",
+          "set_rarity_code": "(PScR)",
+          "set_price": "14.41"
+        },
+        {
+          "set_name": "2022 Tin of the Pharaoh's Gods",
+          "set_code": "MP22-EN261",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN015",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN015",
+          "set_rarity": "Platinum Secret Rare",
+          "set_rarity_code": "(PS)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN015",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN015",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN015",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN015",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN015",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Brothers of Legend",
+          "set_code": "BROL-EN080",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Arc-V Decks",
+          "set_code": "LAVD-ENS10",
+          "set_rarity": "2",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Modern Decks 2026",
+          "set_code": "L26D-ENS02",
+          "set_rarity": "2",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Maximum Gold",
+          "set_code": "MAGO-EN019",
+          "set_rarity": "Premium Gold Rare",
+          "set_rarity_code": "(PG)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "OTS Tournament Pack 14",
+          "set_code": "OP14-EN003",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "OTS Tournament Pack 14 (POR)",
+          "set_code": "OP14-PT003",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0.00"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN030",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN094",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN094",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Structure Deck: Blue-Eyes White Destiny",
+          "set_code": "SDWD-EN016",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "THE CHRONICLES DECK: The Fallen & The Virtuous (All-Foil Edition)",
+          "set_code": "CH01-EN017",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 27204311,
+          "image_url": "https://images.ygoprodeck.com/images/cards/27204311.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/27204311.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/27204311.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.21",
+          "tcgplayer_price": "0.22",
+          "ebay_price": "2.75",
+          "amazon_price": "14.25",
+          "coolstuffinc_price": "2.99"
+        }
+      ],
+      "misc_info": [
+        {
+          "staple": "Yes",
+          "views": 8431752,
+          "viewsweek": 50644,
+          "upvotes": 51,
+          "downvotes": 18,
+          "formats": [
+            "Common Charity",
+            "Duel Links",
+            "TCG",
+            "OCG",
+            "Master Duel"
+          ],
+          "beta_id": 100256013,
+          "tcg_date": "2019-08-29",
+          "ocg_date": "2019-09-14",
+          "konami_id": 14741,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 8165596,
+      "name": "Number 90: Galaxy-Eyes Photon Lord",
+      "typeline": ["Warrior", "Xyz", "Effect"],
+      "type": "XYZ Monster",
+      "humanReadableCardType": "Xyz Effect Monster",
+      "frameType": "xyz",
+      "desc": "2 Level 8 monsters\nIf this card has a \"Photon\" card as material, it cannot be destroyed by card effects. You can only use each of the following effects of \"Number 90: Galaxy-Eyes Photon Lord\" once per turn.\n\u25cf When an opponent's monster activates its effect (Quick Effect): You can detach 1 material from this card; negate that monster's effect, and if the detached material was a \"Galaxy\" card, destroy that card.\n\u25cf During your opponent's turn (Quick Effect): You can take 1 \"Photon\" or \"Galaxy\" card from your Deck, and either add it to your hand or attach it to this card as material.",
+      "race": "Warrior",
+      "atk": 2500,
+      "def": 3000,
+      "level": 8,
+      "attribute": "LIGHT",
+      "archetype": "Galaxy-Eyes",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/number-90-galaxy-eyes-photon-lord-9357",
+      "card_sets": [
+        {
+          "set_name": "2025 Mega-Pack Tin",
+          "set_code": "MP25-EN033",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Battles of Legend: Chapter 1",
+          "set_code": "BLC1-EN018",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Battles of Legend: Relentless Revenge",
+          "set_code": "BLRR-EN033",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "41.15"
+        },
+        {
+          "set_name": "Legendary Modern Decks 2026",
+          "set_code": "L26D-ENM25",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 8165596,
+          "image_url": "https://images.ygoprodeck.com/images/cards/8165596.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/8165596.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/8165596.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.24",
+          "tcgplayer_price": "0.33",
+          "ebay_price": "54.99",
+          "amazon_price": "47.99",
+          "coolstuffinc_price": "49.99"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Number 90",
+          "views": 1200408,
+          "viewsweek": 10467,
+          "upvotes": 21,
+          "downvotes": 4,
+          "formats": [
+            "Duel Links",
+            "Common Charity",
+            "TCG",
+            "OCG",
+            "Master Duel"
+          ],
+          "tcg_date": "2018-06-28",
+          "ocg_date": "2018-05-12",
+          "konami_id": 13826,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 25661743,
+      "name": "Prohibited Power Patron Portal - Terminus",
+      "type": "Spell Card",
+      "humanReadableCardType": "Normal Spell",
+      "frameType": "spell",
+      "desc": "Send 1 \"Power Patron\" monster from your Deck/Extra Deck to the GY, then you can add 1 DARK Fairy monster from your Deck to your hand, also you cannot declare attacks for the rest of this turn, except with \"Power Patron\" monsters. At the start of the Damage Step, if your \"Power Patron\" monster battles an opponent's monster: You can banish this card from your GY; banish (face-down) that opponent's monster. You can only use each effect of \"Prohibited Power Patron Portal - Terminus\" once per turn.",
+      "race": "Normal",
+      "archetype": "Power Patron",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/prohibited-power-patron-portal-terminus-15475",
+      "card_sets": [
+        {
+          "set_name": "Blazing Dominion",
+          "set_code": "BLZD-EN056",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        }
+      ],
+      "banlist_info": { "ban_tcg": "Limited", "ban_ocg": "Limited" },
+      "card_images": [
+        {
+          "id": 25661743,
+          "image_url": "https://images.ygoprodeck.com/images/cards/25661743.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/25661743.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/25661743.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "1.31",
+          "tcgplayer_price": "1.34",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Prohibited Power Patrol Portal - Terminus",
+          "views": 461987,
+          "viewsweek": 12834,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 101304056,
+          "tcg_date": "2026-05-07",
+          "ocg_date": "2026-01-24",
+          "konami_id": 22565,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 49036338,
+      "name": "PSY-Frame Driver",
+      "typeline": ["Psychic", "Normal"],
+      "type": "Normal Monster",
+      "humanReadableCardType": "Normal Monster",
+      "frameType": "normal",
+      "desc": "A Psychic soldier that rides into battle against the Security Forces on currents of lightning, using an autonomic amplifier called \"PSY-Frame\".",
+      "race": "Psychic",
+      "atk": 2500,
+      "def": 0,
+      "level": 6,
+      "attribute": "LIGHT",
+      "archetype": "PSY-Frame",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/psy-frame-driver-4187",
+      "card_sets": [
+        {
+          "set_name": "Battles of Legend: Chapter 1",
+          "set_code": "BLC1-EN119",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Battles of Legend: Relentless Revenge",
+          "set_code": "BLRR-EN068",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "High-Speed Riders",
+          "set_code": "HSRD-EN028",
+          "set_rarity": "Rare",
+          "set_rarity_code": "(R)",
+          "set_price": "1.91"
+        },
+        {
+          "set_name": "Maximum Gold: El Dorado",
+          "set_code": "MGED-EN074",
+          "set_rarity": "Rare",
+          "set_rarity_code": "(R)",
+          "set_price": "0.96"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN002",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN002",
+          "set_rarity": "PLatinum Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN002",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN002",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN002",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN002",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN002",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Toon Chaos",
+          "set_code": "TOCH-EN025",
+          "set_rarity": "Rare",
+          "set_rarity_code": "(R)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 49036338,
+          "image_url": "https://images.ygoprodeck.com/images/cards/49036338.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/49036338.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/49036338.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.13",
+          "tcgplayer_price": "0.16",
+          "ebay_price": "0.99",
+          "amazon_price": "2.32",
+          "coolstuffinc_price": "0.39"
+        }
+      ],
+      "misc_info": [
+        {
+          "views": 1404394,
+          "viewsweek": 2503,
+          "upvotes": 8,
+          "downvotes": 5,
+          "formats": [
+            "Duel Links",
+            "Common Charity",
+            "TCG",
+            "OCG",
+            "Master Duel"
+          ],
+          "tcg_date": "2015-10-01",
+          "ocg_date": "2015-08-22",
+          "konami_id": 12067,
+          "has_effect": 0,
+          "md_rarity": "Common"
+        }
+      ]
+    },
+    {
+      "id": 74203495,
+      "name": "PSY-Framegear Delta",
+      "typeline": ["Psychic", "Tuner", "Effect"],
+      "type": "Tuner Monster",
+      "humanReadableCardType": "Tuner Effect Monster",
+      "frameType": "effect",
+      "desc": "Cannot be Normal Summoned/Set. Must be Special Summoned by a card effect, and cannot be Special Summoned by other ways. During either player's turn, when your opponent activates a Spell Card while you control no monsters: You can Special Summon both this card from your hand and 1 \"PSY-Frame Driver\" from your hand, Deck, or Graveyard, and if you do, negate that activation, and if you do that, destroy that Spell Card. During the End Phase, banish the face-up monsters Special Summoned by this effect.",
+      "race": "Psychic",
+      "atk": 1200,
+      "def": 0,
+      "level": 2,
+      "attribute": "LIGHT",
+      "archetype": "PSY-Frame",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/psy-framegear-delta-6241",
+      "card_sets": [
+        {
+          "set_name": "High-Speed Riders",
+          "set_code": "HSRD-EN032",
+          "set_rarity": "Rare",
+          "set_rarity_code": "(R)",
+          "set_price": "5.93"
+        },
+        {
+          "set_name": "OTS Tournament Pack 25",
+          "set_code": "OP25-EN005",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN007",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN007",
+          "set_rarity": "PLatinum Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN007",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN007",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN007",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN007",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN007",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 74203495,
+          "image_url": "https://images.ygoprodeck.com/images/cards/74203495.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/74203495.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/74203495.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.02",
+          "tcgplayer_price": "0.28",
+          "ebay_price": "5.90",
+          "amazon_price": "3.84",
+          "coolstuffinc_price": "2.99"
+        }
+      ],
+      "misc_info": [
+        {
+          "views": 461055,
+          "viewsweek": 2943,
+          "upvotes": 1,
+          "downvotes": 1,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "tcg_date": "2015-10-01",
+          "ocg_date": "2015-08-22",
+          "konami_id": 12071,
+          "has_effect": 1,
+          "md_rarity": "Rare"
+        }
+      ]
+    },
+    {
+      "id": 38814750,
+      "name": "PSY-Framegear Gamma",
+      "typeline": ["Psychic", "Tuner", "Effect"],
+      "type": "Tuner Monster",
+      "humanReadableCardType": "Tuner Effect Monster",
+      "frameType": "effect",
+      "desc": "Cannot be Normal Summoned/Set. Must be Special Summoned by a card effect. When your opponent activates a monster effect while you control no monsters (Quick Effect): You can Special Summon both this card from your hand and 1 \"PSY-Frame Driver\" from your hand, Deck, or GY, and if you do, negate that activation, and if you do that, destroy that monster. During the End Phase, banish the face-up monsters Special Summoned by this effect.",
+      "race": "Psychic",
+      "atk": 1000,
+      "def": 0,
+      "level": 2,
+      "attribute": "LIGHT",
+      "archetype": "PSY-Frame",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/psy-framegear-gamma-3289",
+      "card_sets": [
+        {
+          "set_name": "Extreme Force Special Edition",
+          "set_code": "EXFO-ENSE3",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "13.28"
+        },
+        {
+          "set_name": "High-Speed Riders",
+          "set_code": "HSRD-EN031",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "32.33"
+        },
+        {
+          "set_name": "Maximum Gold: El Dorado",
+          "set_code": "MGED-EN012",
+          "set_rarity": "Premium Gold Rare",
+          "set_rarity_code": "(PG)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN006",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN006",
+          "set_rarity": "PLatinum Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN006",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN006",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN006",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN006",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN006",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Toon Chaos",
+          "set_code": "TOCH-EN036",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Toon Chaos",
+          "set_code": "TOCH-EN036",
+          "set_rarity": "Rare",
+          "set_rarity_code": "(R)",
+          "set_price": "0"
+        }
+      ],
+      "banlist_info": { "ban_tcg": "Limited", "ban_ocg": "Limited" },
+      "card_images": [
+        {
+          "id": 38814750,
+          "image_url": "https://images.ygoprodeck.com/images/cards/38814750.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/38814750.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/38814750.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.19",
+          "tcgplayer_price": "0.17",
+          "ebay_price": "29.99",
+          "amazon_price": "6.08",
+          "coolstuffinc_price": "3.99"
+        }
+      ],
+      "misc_info": [
+        {
+          "staple": "Yes",
+          "views": 2821528,
+          "viewsweek": 3703,
+          "upvotes": 20,
+          "downvotes": 1,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "tcg_date": "2015-10-01",
+          "ocg_date": "2015-08-22",
+          "konami_id": 12070,
+          "has_effect": 1,
+          "md_rarity": "Super Rare"
+        }
+      ]
+    },
+    {
+      "id": 31822037,
+      "name": "Purification Power Patron",
+      "typeline": ["Fairy", "Link", "Effect"],
+      "type": "Link Monster",
+      "humanReadableCardType": "Link Effect Monster",
+      "frameType": "link",
+      "desc": "2 non-Link Monsters\r\nIf this card is Link Summoned, and you have a \"Power Patron\" monster in your GY: You can add 1 \"Theorealize\" card from your Deck to your hand. During the Main Phase, if you control another DARK Fairy monster, you can (Quick Effect): Immediately after this effect resolves, Link Summon 1 Link Monster using materials you control, including this card. You can only use each effect of \"Purification Power Patron\" once per turn.",
+      "race": "Fairy",
+      "atk": 300,
+      "def": null,
+      "level": null,
+      "attribute": "DARK",
+      "archetype": "Power Patron",
+      "linkval": 2,
+      "linkmarkers": ["Top", "Bottom"],
+      "ygoprodeck_url": "https://ygoprodeck.com/card/purification-power-patron-15675",
+      "card_sets": [
+        {
+          "set_name": "Chaos Origins",
+          "set_code": "CORI-EN039",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 31822037,
+          "image_url": "https://images.ygoprodeck.com/images/cards/31822037.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/31822037.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/31822037.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.25",
+          "tcgplayer_price": "0.25",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Power Patron Envoy of Pure Prayers",
+          "views": 90478,
+          "viewsweek": 12222,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 101305039,
+          "tcg_date": "2026-07-02",
+          "ocg_date": "2026-04-25",
+          "konami_id": 22988,
+          "has_effect": 1,
+          "md_rarity": "Super Rare"
+        }
+      ]
+    },
+    {
+      "id": 29301450,
+      "name": "S:P Little Knight",
+      "typeline": ["Warrior", "Link", "Effect"],
+      "type": "Link Monster",
+      "humanReadableCardType": "Link Effect Monster",
+      "frameType": "link",
+      "desc": "2 Effect Monsters\r\nIf this card is Link Summoned using a Fusion, Synchro, Xyz, or Link Monster as material: You can target 1 card on the field or in either GY; banish it, also your monsters cannot attack directly this turn. When your opponent activates a card or effect (Quick Effect): You can target 2 face-up monsters on the field, including a monster you control; banish both until the End Phase. You can only use each effect of \"S:P Little Knight\" once per turn.",
+      "race": "Warrior",
+      "atk": 1600,
+      "def": null,
+      "level": null,
+      "attribute": "DARK",
+      "linkval": 2,
+      "linkmarkers": ["Left", "Right"],
+      "ygoprodeck_url": "https://ygoprodeck.com/card/s-p-little-knight-14075",
+      "card_sets": [
+        {
+          "set_name": "2025 Mega-Pack Tin",
+          "set_code": "MP25-EN047",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Tin: Dueling Mirrors",
+          "set_code": "MP24-EN121",
+          "set_rarity": "Prismatic Secret Rare",
+          "set_rarity_code": "(PScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Age of Overlord",
+          "set_code": "AGOV-EN046",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Age of Overlord",
+          "set_code": "AGOV-EN046",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Arc-V Decks",
+          "set_code": "LAVD-ENL41",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Arc-V Decks",
+          "set_code": "LAVD-ENO37",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Modern Decks 2026",
+          "set_code": "L26D-ENM32",
+          "set_rarity": "2",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Magnificent Monsters",
+          "set_code": "MAMO-EN030",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Magnificent Monsters",
+          "set_code": "MAMO-EN030",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Magnificent Monsters",
+          "set_code": "MAMO-EN030",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Bonanza",
+          "set_code": "RA03-EN049",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Bonanza",
+          "set_code": "RA03-EN049",
+          "set_rarity": "Platinum Secret Rare",
+          "set_rarity_code": "(PS)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Bonanza",
+          "set_code": "RA03-EN049",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Bonanza",
+          "set_code": "RA03-EN049",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Bonanza",
+          "set_code": "RA03-EN049",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Bonanza",
+          "set_code": "RA03-EN049",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "banlist_info": { "ban_ocg": "Limited" },
+      "card_images": [
+        {
+          "id": 29301450,
+          "image_url": "https://images.ygoprodeck.com/images/cards/29301450.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/29301450.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/29301450.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.29",
+          "tcgplayer_price": "0.27",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "89.99"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "S:P Little Night",
+          "views": 5226680,
+          "viewsweek": 40596,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["Common Charity", "TCG", "OCG", "Master Duel"],
+          "beta_id": 101202046,
+          "tcg_date": "2023-10-19",
+          "ocg_date": "2023-07-22",
+          "konami_id": 19188,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 78114463,
+      "name": "Solemn Accusation",
+      "type": "Trap Card",
+      "humanReadableCardType": "Counter Trap",
+      "frameType": "trap",
+      "desc": "You can activate this card the turn it was Set, by revealing 1 other face-down Trap you control. When a Spell/Trap Card is activated: You can activate 1 of these effects;\r\n\u25cf Pay 1500 LP; negate the activation, and if you do, destroy it, and if you do that, neither player can activate cards, or the effects of cards, with the same original name as that destroyed card for the rest of this turn.\r\n\u25cf Pay 3000 LP; negate the activation, and if you do, banish it, then your opponent banishes all cards from their hand and Deck with the same original name as that banished card.",
+      "race": "Counter",
+      "archetype": "Solemn",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/solemn-accusation-15446",
+      "card_sets": [
+        {
+          "set_name": "Blazing Dominion",
+          "set_code": "BLZD-EN079",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Blazing Dominion",
+          "set_code": "BLZD-EN079",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Winner's Pack 2026-2027",
+          "set_code": "WI26-EN040",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 78114463,
+          "image_url": "https://images.ygoprodeck.com/images/cards/78114463.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/78114463.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/78114463.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "32.95",
+          "tcgplayer_price": "56.95",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Solemn Report",
+          "views": 385496,
+          "viewsweek": 11222,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 101304079,
+          "tcg_date": "2026-05-07",
+          "ocg_date": "2026-01-24",
+          "konami_id": 22588,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 41420027,
+      "name": "Solemn Judgment",
+      "type": "Trap Card",
+      "humanReadableCardType": "Counter Trap",
+      "frameType": "trap",
+      "desc": "When a monster(s) would be Summoned, OR a Spell/Trap Card is activated: Pay half your LP; negate the Summon or activation, and if you do, destroy that card.",
+      "race": "Counter",
+      "archetype": "Solemn",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/solemn-judgment-3537",
+      "card_sets": [
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN075",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN075",
+          "set_rarity": "Platinum Secret Rare",
+          "set_rarity_code": "(PS)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN075",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN075",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN075",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN075",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN075",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Battle Pack: Epic Dawn",
+          "set_code": "BP01-EN047",
+          "set_rarity": "Rare",
+          "set_rarity_code": "(R)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Battle Pack: Epic Dawn",
+          "set_code": "BP01-EN047",
+          "set_rarity": "Starfoil Rare",
+          "set_rarity_code": "(SFR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Battles of Legend: Relentless Revenge",
+          "set_code": "BLRR-EN100",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Champion Pack: Game One",
+          "set_code": "CP01-EN008",
+          "set_rarity": "Rare",
+          "set_rarity_code": "(R)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Dark Beginning 2",
+          "set_code": "DB2-EN073",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Dark Legends",
+          "set_code": "DLG1-EN046",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "21.25"
+        },
+        {
+          "set_name": "Gold Series 2009",
+          "set_code": "GLD2-EN044",
+          "set_rarity": "Gold Rare",
+          "set_rarity_code": "(GUR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Gold Series: Haunted Mine",
+          "set_code": "GLD5-EN045",
+          "set_rarity": "Ghost/Gold Rare",
+          "set_rarity_code": "(GGR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Collection 3: Yugi's World Mega Pack",
+          "set_code": "LCYW-EN152",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Collection 4: Joey's World Mega Pack",
+          "set_code": "LCJW-EN182",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Lost Sanctuary Structure Deck",
+          "set_code": "SDLS-EN038",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "7.43"
+        },
+        {
+          "set_name": "Maximum Gold",
+          "set_code": "MAGO-EN051",
+          "set_rarity": "Premium Gold Rare",
+          "set_rarity_code": "(PG)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Maze of Memories",
+          "set_code": "MAZE-EN063",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Maze of Memories",
+          "set_code": "MAZE-EN063",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Metal Raiders",
+          "set_code": "MRD-127",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "32.45"
+        },
+        {
+          "set_name": "Metal Raiders",
+          "set_code": "MRD-E127",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "41.99"
+        },
+        {
+          "set_name": "Metal Raiders",
+          "set_code": "MRD-EN127",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "OTS Tournament Pack 12",
+          "set_code": "OP12-EN003",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "OTS Tournament Pack 12 (POR)",
+          "set_code": "OP12-PT003",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0.00"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN124",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN124",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Retro Pack",
+          "set_code": "RP01-EN045",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "146.79"
+        },
+        {
+          "set_name": "Secret Slayers",
+          "set_code": "SESL-EN045",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "6.6"
+        },
+        {
+          "set_name": "Structure Deck: Fire Kings",
+          "set_code": "SR14-EN038",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "The Lost Art Promotion (series)",
+          "set_code": "LART-EN014",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "The Lost Art Promotion N",
+          "set_code": "LART-EN014",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "banlist_info": { "ban_tcg": "Limited", "ban_ocg": "Limited" },
+      "card_images": [
+        {
+          "id": 41420027,
+          "image_url": "https://images.ygoprodeck.com/images/cards/41420027.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/41420027.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/41420027.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.84",
+          "tcgplayer_price": "1.15",
+          "ebay_price": "3.99",
+          "amazon_price": "7.39",
+          "coolstuffinc_price": "3.99"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Solemn Judgement",
+          "staple": "Yes",
+          "views": 4273618,
+          "viewsweek": 15872,
+          "upvotes": 146,
+          "downvotes": 22,
+          "formats": [
+            "GOAT",
+            "OCG GOAT",
+            "Common Charity",
+            "Edison",
+            "TCG",
+            "OCG",
+            "Master Duel"
+          ],
+          "tcg_date": "2002-06-26",
+          "ocg_date": "1999-11-18",
+          "konami_id": 4861,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 84749824,
+      "name": "Solemn Warning",
+      "type": "Trap Card",
+      "humanReadableCardType": "Counter Trap",
+      "frameType": "trap",
+      "desc": "When a monster(s) would be Summoned, OR when a Spell/Trap Card, or monster effect, is activated that includes an effect that Special Summons a monster(s): Pay 2000 LP; negate the Summon or activation, and if you do, destroy it.",
+      "race": "Counter",
+      "archetype": "Solemn",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/solemn-warning-7107",
+      "card_sets": [
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN078",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN078",
+          "set_rarity": "Platinum Secret Rare",
+          "set_rarity_code": "(PS)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN078",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN078",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN078",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN078",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection II",
+          "set_code": "RA02-EN078",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Collectible Tins 2011 Wave 2",
+          "set_code": "CT08-EN015",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "3.57"
+        },
+        {
+          "set_name": "Duelist League 18 participation cards",
+          "set_code": "DL18-EN019",
+          "set_rarity": "Rare",
+          "set_rarity_code": "(R)",
+          "set_price": "18.4"
+        },
+        {
+          "set_name": "Duelist Revolution",
+          "set_code": "DREV-EN077",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Duelist Revolution",
+          "set_code": "DREV-EN077",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Duelist Saga",
+          "set_code": "DUSA-EN085",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "5.07"
+        },
+        {
+          "set_name": "Legendary Collection 3: Yugi's World Mega Pack",
+          "set_code": "LCYW-EN301",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "2.03"
+        },
+        {
+          "set_name": "Noble Knights of the Round Table Box Set",
+          "set_code": "NKRT-EN035",
+          "set_rarity": "Platinum Rare",
+          "set_rarity_code": "(PIR)",
+          "set_price": "4.13"
+        },
+        {
+          "set_name": "Premium Gold: Return of the Bling",
+          "set_code": "PGL2-EN068",
+          "set_rarity": "Gold Rare",
+          "set_rarity_code": "(GUR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN126",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN126",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Structure Deck: Spirit Charmers",
+          "set_code": "SDCH-EN036",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "1.84"
+        },
+        {
+          "set_name": "Structure Deck: Wave of Light",
+          "set_code": "SR05-EN037",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Synchron Extreme Structure Deck",
+          "set_code": "SDSE-EN039",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "2.56"
+        }
+      ],
+      "banlist_info": { "ban_ocg": "Semi-Limited" },
+      "card_images": [
+        {
+          "id": 84749824,
+          "image_url": "https://images.ygoprodeck.com/images/cards/84749824.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/84749824.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/84749824.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.21",
+          "tcgplayer_price": "0.34",
+          "ebay_price": "20.50",
+          "amazon_price": "0.79",
+          "coolstuffinc_price": "0.99"
+        }
+      ],
+      "misc_info": [
+        {
+          "staple": "Yes",
+          "views": 1395164,
+          "viewsweek": 4622,
+          "upvotes": 31,
+          "downvotes": 12,
+          "formats": ["Common Charity", "TCG", "OCG", "Master Duel"],
+          "tcg_date": "2010-08-07",
+          "ocg_date": "2010-04-17",
+          "konami_id": 9008,
+          "has_effect": 1,
+          "md_rarity": "Super Rare"
+        }
+      ]
+    },
+    {
+      "id": 37706769,
+      "name": "The Executor of the Underworld - Pluto",
+      "typeline": ["Fairy", "Synchro", "Tuner", "Effect"],
+      "type": "Synchro Tuner Monster",
+      "humanReadableCardType": "Synchro Tuner Effect Monster",
+      "frameType": "synchro",
+      "desc": "1 Tuner + 1+ non-Tuner monsters\r\n(This card is always treated as a \"The Agent\" card.)\r\nOnce per turn: You can banish 1 monster from your GY, then target 1 Effect Monster on the field; change it to face-down Defense Position. This is a Quick Effect if \"The Sanctuary in the Sky\" is on the field or in either GY. You can banish this card from your GY; add 1 \"The Sanctuary in the Sky\" from your Deck or GY to your hand. You can only use this effect of \"The Executor of the Underworld - Pluto\" once per turn.",
+      "race": "Fairy",
+      "atk": 2300,
+      "def": 0,
+      "level": 5,
+      "attribute": "DARK",
+      "archetype": "The Agent",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/the-executor-of-the-underworld-pluto-12488",
+      "card_sets": [
+        {
+          "set_name": "Ghosts From the Past: The 2nd Haunting",
+          "set_code": "GFP2-EN009",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "1.17"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 37706769,
+          "image_url": "https://images.ygoprodeck.com/images/cards/37706769.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/37706769.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/37706769.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.27",
+          "tcgplayer_price": "0.35",
+          "ebay_price": "0.99",
+          "amazon_price": "0.25",
+          "coolstuffinc_price": "1.49"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "The Executor of Hades - Pluto",
+          "views": 73689,
+          "viewsweek": 5990,
+          "upvotes": 3,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 100312040,
+          "tcg_date": "2022-05-05",
+          "ocg_date": "2021-08-07",
+          "konami_id": 16649,
+          "has_effect": 1,
+          "md_rarity": "Super Rare"
+        }
+      ]
+    },
+    {
+      "id": 24203749,
+      "name": "The Great Gallant Bandit",
+      "typeline": ["Warrior", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "You can Tribute Summon this card face-up by Tributing monsters in your hand and/or your opponent's field, while you control no monsters. You can only use each of the following effects of \"The Great Gallant Bandit\" once per turn. When your opponent activates a card effect in the hand, GY, or banishment, and you control this Normal Summoned/Set card (Quick Effect): You can negate that effect, and if you do, destroy that card. During the Battle Phase (Quick Effect): You can reveal your entire hand; change all monsters your opponent controls to Defense Position.",
+      "race": "Warrior",
+      "atk": 2500,
+      "def": 2000,
+      "level": 10,
+      "attribute": "WIND",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/the-great-gallant-bandit-15820",
+      "card_sets": [
+        {
+          "set_name": "Beyond the Brave",
+          "set_code": "BETB-EN027",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Beyond the Brave",
+          "set_code": "BETB-EN027",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Beyond the Brave",
+          "set_code": "BETB-EN027",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 24203749,
+          "image_url": "https://images.ygoprodeck.com/images/cards/24203749.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/24203749.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/24203749.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "53.96",
+          "tcgplayer_price": "62.47",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "The World's Greatest Gallant Thief",
+          "views": 107840,
+          "viewsweek": 23747,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG"],
+          "beta_id": 101402027,
+          "tcg_date": "2026-10-08",
+          "ocg_date": "2026-07-18",
+          "konami_id": 23349,
+          "has_effect": 1
+        }
+      ]
+    },
+    {
+      "id": 36709484,
+      "name": "Theorealize Past Lull",
+      "type": "Spell Card",
+      "humanReadableCardType": "Normal Spell",
+      "frameType": "spell",
+      "desc": "If you control an \"Artmage\", \"DoomZ\", or \"Elfnote\" card: You can Special Summon 1 \"Medius the Pure\" from your hand or Deck. Your opponent cannot activate cards or effects when that monster is Special Summoned. You can banish this card from your GY, then target 1 Fusion, Synchro, or Xyz Monster in your GY; Special Summon it to your zone a Link Monster points to. You can only use 1 \"Theorealize Past Lull\" effect per turn, and only once that turn.",
+      "race": "Normal",
+      "archetype": "Theorealize",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/theorealize-past-lull-15671",
+      "card_sets": [
+        {
+          "set_name": "Chaos Origins",
+          "set_code": "CORI-EN056",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 36709484,
+          "image_url": "https://images.ygoprodeck.com/images/cards/36709484.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/36709484.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/36709484.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.94",
+          "tcgplayer_price": "2.11",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Pasto-Ral Theorealize",
+          "views": 85381,
+          "viewsweek": 9811,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 101305056,
+          "tcg_date": "2026-07-02",
+          "ocg_date": "2026-04-25",
+          "konami_id": 23005,
+          "has_effect": 1,
+          "md_rarity": "Super Rare"
+        }
+      ]
+    },
+    {
+      "id": 90875418,
+      "name": "Theorealized Medius",
+      "typeline": ["Fairy", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "(This card is always treated as a \"Power Patron\" card.)\r\nIf a \"Power Patron\" card is on the field: You can Special Summon this card from your hand, then you can add 1 \"Theorealize\" Spell/Trap from your Deck to your hand. If a monster is banished face-up (except during the Damage Step): You can activate 1 of these effects;\r\n\u25cf Add 1 \"Ars Magna\" card from your Deck to your hand.\r\n\u25cf Banish this card, and if you do, Special Summon 1 \"Diactorus\" monster from your Extra Deck.\r\nYou can only use each effect of \"Theorealized Medius\" once per turn.",
+      "race": "Fairy",
+      "atk": 1800,
+      "def": 1800,
+      "level": 4,
+      "attribute": "DARK",
+      "archetype": "Medius",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/theorealized-medius-15838",
+      "card_sets": [
+        {
+          "set_name": "Beyond the Brave",
+          "set_code": "BETB-EN017",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Beyond the Brave",
+          "set_code": "BETB-EN017",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 90875418,
+          "image_url": "https://images.ygoprodeck.com/images/cards/90875418.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/90875418.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/90875418.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "6.55",
+          "tcgplayer_price": "7.62",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Theorealize Medius",
+          "views": 73190,
+          "viewsweek": 17769,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG"],
+          "beta_id": 101402017,
+          "tcg_date": "2026-10-08",
+          "ocg_date": "2026-07-18",
+          "konami_id": 23339,
+          "has_effect": 1
+        }
+      ]
+    },
+    {
+      "id": 25311006,
+      "name": "Triple Tactics Talent",
+      "type": "Spell Card",
+      "humanReadableCardType": "Normal Spell",
+      "frameType": "spell",
+      "desc": "If your opponent has activated a monster effect during your Main Phase this turn: Activate 1 of these effects;\r\n\u25cf Draw 2 cards.\r\n\u25cf Take control of 1 monster your opponent controls until the End Phase.\r\n\u25cf Look at your opponent's hand, and choose 1 card from it to shuffle into the Deck.\r\nYou can only activate 1 \"Triple Tactics Talent\" per turn.",
+      "race": "Normal",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/triple-tactics-talent-11112",
+      "card_sets": [
+        {
+          "set_name": "2021 Tin of Ancient Battles",
+          "set_code": "MP21-EN143",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN063",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN063",
+          "set_rarity": "Platinum Secret Rare",
+          "set_rarity_code": "(PS)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN063",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN063",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN063",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN063",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN063",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Battles of Legend: Monster Mayhem",
+          "set_code": "BLMM-EN170",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Arc-V Decks",
+          "set_code": "LAVD-ENL22",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Arc-V Decks",
+          "set_code": "LAVD-ENS18",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Modern Decks 2026",
+          "set_code": "L26D-ENS21",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Modern Decks 2026",
+          "set_code": "L26D-ENX21",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Magnificent Mavens",
+          "set_code": "MAMA-EN090",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Magnificent Mavens",
+          "set_code": "MAMA-EN090",
+          "set_rarity": "Ultra Rare (Pharaoh's Rare)",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rise of the Duelist",
+          "set_code": "ROTD-EN062",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rise of the Duelist",
+          "set_code": "ROTD-EN062",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Winner's Pack 2026-2027",
+          "set_code": "WI26-EN029",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "banlist_info": { "ban_tcg": "Forbidden" },
+      "card_images": [
+        {
+          "id": 25311006,
+          "image_url": "https://images.ygoprodeck.com/images/cards/25311006.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/25311006.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/25311006.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.28",
+          "tcgplayer_price": "0.27",
+          "ebay_price": "9.99",
+          "amazon_price": "59.88",
+          "coolstuffinc_price": "13.99"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Three Tactical Talents",
+          "staple": "Yes",
+          "views": 6184380,
+          "viewsweek": 23822,
+          "upvotes": 28,
+          "downvotes": 5,
+          "formats": ["Common Charity", "TCG", "OCG", "Master Duel"],
+          "beta_id": 101101062,
+          "tcg_date": "2020-08-06",
+          "ocg_date": "2020-04-18",
+          "konami_id": 15296,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    },
+    {
+      "id": 14883228,
+      "name": "Typhoon",
+      "type": "Trap Card",
+      "humanReadableCardType": "Normal Trap",
+      "frameType": "trap",
+      "desc": "Target 1 face-up Spell/Trap on the field; destroy it. If your opponent controls 2 or more Spells/Traps and you control no Spells/Traps, you can activate this card from your hand.",
+      "race": "Normal",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/typhoon-1277",
+      "card_sets": [
+        {
+          "set_name": "Battle Pack 3: Monster League",
+          "set_code": "BP03-EN235",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Battle Pack 3: Monster League",
+          "set_code": "BP03-EN235",
+          "set_rarity": "Shatterfoil Rare",
+          "set_rarity_code": "(SHR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Duel Devastator",
+          "set_code": "DUDE-EN046",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "2.1"
+        },
+        {
+          "set_name": "OTS Tournament Pack 1",
+          "set_code": "OP01-EN013",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "THANK YOU PACK",
+          "set_code": "TYP1-EN029",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "THANK YOU PACK",
+          "set_code": "TYP1-EN029",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 14883228,
+          "image_url": "https://images.ygoprodeck.com/images/cards/14883228.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/14883228.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/14883228.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.50",
+          "tcgplayer_price": "3.50",
+          "ebay_price": "1.63",
+          "amazon_price": "1.59",
+          "coolstuffinc_price": "0.49"
+        }
+      ],
+      "misc_info": [
+        {
+          "views": 218878,
+          "viewsweek": 27702,
+          "upvotes": 7,
+          "downvotes": 0,
+          "formats": [
+            "Duel Links",
+            "Common Charity",
+            "TCG",
+            "OCG",
+            "Master Duel"
+          ],
+          "tcg_date": "2014-07-31",
+          "ocg_date": "2015-09-19",
+          "konami_id": 11430,
+          "has_effect": 1,
+          "md_rarity": "Common"
+        }
+      ]
+    },
+    {
+      "id": 70488851,
+      "name": "Vidolium the Unstable Power Patron of Unity",
+      "typeline": ["Fairy", "Pendulum", "Effect"],
+      "type": "Pendulum Effect Monster",
+      "humanReadableCardType": "Pendulum Effect Monster",
+      "frameType": "effect_pendulum",
+      "desc": "[ Pendulum Effect ] \nYou can activate 1 of these effects;\r\n\u25cf Destroy this card, and if you do, Special Summon 1 \"Power Patron\" monster from your hand or GY.\r\n\u25cf Destroy this card, also for the rest of this turn, \"Power Patron\" monsters you control whose original Level is 12 gain 5000 ATK.\r\nYou can only use this effect of \"Vidolium the Unstable Power Patron of Unity\" once per turn.\n\n[ Monster Effect ] \nCannot be Normal Summoned/Set. Must be Special Summoned (from your Extra Deck or GY) by returning 3 monsters (1 Fusion, 1 Synchro, and 1 Xyz) from your face-up field and/or GY to the Extra Deck. Unaffected by monster effects, except \"Power Patron\" monsters. If this card is added to your Extra Deck face-up: You can add 1 \"Power Patron\" card from your Deck to your hand. You can only use this effect of \"Vidolium the Unstable Power Patron of Unity\" once per turn. If this card is Special Summoned: Banish (face-down) all cards in the GYs.",
+      "race": "Fairy",
+      "pend_desc": "You can activate 1 of these effects;\r\n\u25cf Destroy this card, and if you do, Special Summon 1 \"Power Patron\" monster from your hand or GY.\r\n\u25cf Destroy this card, also for the rest of this turn, \"Power Patron\" monsters you control whose original Level is 12 gain 5000 ATK.\r\nYou can only use this effect of \"Vidolium the Unstable Power Patron of Unity\" once per turn.",
+      "monster_desc": "Cannot be Normal Summoned/Set. Must be Special Summoned (from your Extra Deck or GY) by returning 3 monsters (1 Fusion, 1 Synchro, and 1 Xyz) from your face-up field and/or GY to the Extra Deck. Unaffected by monster effects, except \"Power Patron\" monsters. If this card is added to your Extra Deck face-up: You can add 1 \"Power Patron\" card from your Deck to your hand. You can only use this effect of \"Vidolium the Unstable Power Patron of Unity\" once per turn. If this card is Special Summoned: Banish (face-down) all cards in the GYs.",
+      "atk": 5000,
+      "def": 0,
+      "level": 12,
+      "attribute": "DARK",
+      "archetype": "Power Patron",
+      "scale": 11,
+      "ygoprodeck_url": "https://ygoprodeck.com/card/vidolium-the-unstable-power-patron-of-unity-15476",
+      "card_sets": [
+        {
+          "set_name": "Blazing Dominion",
+          "set_code": "BLZD-EN010",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 70488851,
+          "image_url": "https://images.ygoprodeck.com/images/cards/70488851.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/70488851.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/70488851.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "2.90",
+          "tcgplayer_price": "2.74",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ],
+      "misc_info": [
+        {
+          "beta_name": "Vidrium the Power Patron of Chaos Extermination",
+          "views": 506383,
+          "viewsweek": 21005,
+          "upvotes": 0,
+          "downvotes": 0,
+          "formats": ["TCG", "OCG", "Master Duel"],
+          "beta_id": 101304010,
+          "tcg_date": "2026-05-07",
+          "ocg_date": "2026-01-24",
+          "konami_id": 22519,
+          "has_effect": 1,
+          "md_rarity": "Ultra Rare"
+        }
+      ]
+    }
+  ]
+}

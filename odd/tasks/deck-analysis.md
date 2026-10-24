@@ -60,7 +60,7 @@ Out of scope (non-goals): combo simulation / full path search inside the deck (u
 ## Tasks (phase 1)
 
 - [x] **T1** `domain/deck.ts`: `DeckList`/`DeckRef`/`DeckSection` types, `parseYdk(text)`, `parseDeckText(text)`, `deckRefKey`. Route: delegated writer. Checks: `pnpm vitest run src/domain/deck.test.ts`, `pnpm check`.
-- [ ] **T2** `DeckSource` port + `YgoprodeckDeckSource` adapter (fake `fetch`, raw page fixture `src/adapters/ygoprodeck/fixtures/deck-page-739740.html`, `DeckSourceError`, URL validation). Route: delegated writer. Checks: adapter test, `pnpm check`.
+- [x] **T2** `DeckSource` port + `YgoprodeckDeckSource` adapter (fake `fetch`, raw page fixture `src/adapters/ygoprodeck/fixtures/deck-page-739740.html`, `DeckSourceError`, URL validation). Route: delegated writer. Checks: adapter test, `pnpm check`.
 - [ ] **T3** `AnalyzeDeck` use case (resolve refs → `ResolvedDeck`, `CardNotFoundError`, `CatalogEmptyError`, auto-move Extra Deck frames from text lists) + `domain/deck-stats.ts` (counts, splits, legality violations). Route: delegated writer. Checks: use case + domain tests, `pnpm check`.
 - [ ] **T4** `domain/deck-graph.ts`: per-card `outgoing`/`incoming` from `extractEdges`, `materialOptions` per Extra Deck card; wired into `AnalyzeDeck`. Route: delegated writer. Checks: tests, `pnpm check`.
 - [ ] **T5** `domain/deck-roles.ts` + `domain/deck-probabilities.ts` (hypergeometric) + `tags` overrides; wired into `AnalyzeDeck`. Route: delegated writer. Checks: tests, `pnpm check`.
@@ -81,6 +81,8 @@ Out of scope (non-goals): combo simulation / full path search inside the deck (u
 - Fixtures commit `77fd8d5`: raw `deck-page-739740.html` (as fetched) and `deck-739740-cards.json` (`cardinfo.php?id=<50 ids>&misc=yes`, pretty-printed by biome, bytes otherwise unmodified); `biome.json` excludes `src/**/fixtures/*.html`.
 - **T1** route: delegated writer (sonnet). Commit `6247cbd` (`feat(deck): parse ydk and plain-text deck lists`), +293/-0. Checks: `pnpm vitest run src/domain/deck.test.ts` 21 passed; `pnpm check` exit 0 after the fixture exclusion (the writer saw lint fail only on the then-unexcluded fixtures). Writer disclosed a coarse red→green (whole test file first, then implementation); red was observed (module missing). Known ambiguity: `7 Colored Fish` parses as 7 copies of `Colored Fish` (inherent to the `N Name` syntax; a quoted-name escape can be added if it bites).
 
+- **T2** route: delegated writer (sonnet). Commit `766ed6f` (`feat(deck): import deck lists from ygoprodeck deck pages`), +317/-0 across the port, `DeckSourceError`, the adapter (exported pure `parseDeckPage(html, location)`), and its test. Checks: adapter test 19 passed (red observed: module missing); `pnpm check` exit 0, 47 files / 609 tests. Parent spot check re-ran the adapter test: 19 passed. URL guard `^https?://(www\.)?ygoprodeck.com/deck/\S+$` runs before any fetch; lookalike hosts rejected.
+
 ## Next step
 
-T2.
+T3.

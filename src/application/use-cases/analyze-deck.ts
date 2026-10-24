@@ -1,6 +1,7 @@
 import type { Card } from '../../domain/card.js';
 import type { DeckEntry, DeckList } from '../../domain/deck.js';
 import { deckRefKey } from '../../domain/deck.js';
+import { buildDeckGraph, type DeckGraph } from '../../domain/deck-graph.js';
 import {
   computeDeckStats,
   DECK_FORMATS,
@@ -27,6 +28,7 @@ export interface AnalyzeDeckResult {
   format: DeckFormat;
   includeSide: boolean;
   stats: DeckStats;
+  graph: DeckGraph;
 }
 
 export interface AnalyzeDeckDeps {
@@ -86,11 +88,13 @@ export class AnalyzeDeck {
     }
 
     const deck: ResolvedDeck = { name: input.deck.name, main, extra, side };
+    const includeSide = input.includeSide ?? false;
     return {
       deck,
       format,
-      includeSide: input.includeSide ?? false,
+      includeSide,
       stats: computeDeckStats(deck, format),
+      graph: buildDeckGraph(deck, { includeSide }),
     };
   }
 }

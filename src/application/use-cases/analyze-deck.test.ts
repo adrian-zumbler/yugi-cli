@@ -150,6 +150,21 @@ describe('AnalyzeDeck', () => {
     expect(result.deck.main).toEqual([{ card: dragon, copies: 3 }]);
   });
 
+  it('adds side cards to the graph only with includeSide', async () => {
+    const deck = list({
+      main: [entry({ id: 1 })],
+      side: [entry({ id: 2 })],
+    });
+    const useCase = new AnalyzeDeck({ repository: repo });
+    const without = await useCase.execute({ deck });
+    expect(without.graph.cards.map((c) => c.id)).toEqual([1]);
+    const withSide = await useCase.execute({ deck, includeSide: true });
+    expect(withSide.graph.cards.map((c) => [c.id, c.section])).toEqual([
+      [1, 'main'],
+      [2, 'side'],
+    ]);
+  });
+
   it('analyzes the real Elfnote deck fixture', async () => {
     const path = fileURLToPath(
       new URL(

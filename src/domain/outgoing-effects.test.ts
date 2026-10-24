@@ -936,3 +936,22 @@ describe('effectAllowsCard', () => {
     expect(effectAllowsCard(effectFrom([]), synchro)).toBe(true);
   });
 });
+
+describe('parseTargetSpec quoted archetype after a Level window', () => {
+  it('parses `Level 5 "Madolche" monsters` into level, archetype, and kind', () => {
+    expect(parseTargetSpec('Level 5 "Madolche" monsters')).toEqual({
+      raw: 'Level 5 "Madolche" monsters',
+      level: { min: 5, max: 5 },
+      archetype: 'Madolche',
+      kind: 'monster',
+    });
+  });
+
+  it('parses `Level 5 "Noble Knight" monsters` the same way', () => {
+    expect(parseTargetSpec('Level 5 "Noble Knight" monsters')).toMatchObject({
+      level: { min: 5, max: 5 },
+      archetype: 'Noble Knight',
+      kind: 'monster',
+    });
+  });
+});

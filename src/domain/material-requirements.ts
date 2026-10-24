@@ -41,7 +41,7 @@ function parseCount(count: string | null): { min: number; max: number } {
   if (count === null) {
     return { min: 1, max: 1 };
   }
-  if (count.endsWith('+')) {
+  if (count.endsWith('+') || count.endsWith(' or more')) {
     return { min: Number.parseInt(count, 10), max: Number.POSITIVE_INFINITY };
   }
   const n = Number.parseInt(count.replace('up to ', ''), 10);
@@ -73,6 +73,27 @@ export function parseMaterialRequirement(
       nonTuner: /\bnon-Tuner/.test(part.text),
     })),
   };
+}
+
+/**
+ * True when the material line constrains nothing but counts, Level/Rank
+ * windows, and the Synchro Tuner/non-Tuner split: no name, archetype,
+ * mention, attribute, race, or frame other than `Tuner`, and a monster
+ * (or unspecified) kind in every fragment.
+ */
+export function isGenericMaterial(requirement: MaterialRequirement): boolean {
+  return requirement.fragments.every(({ spec }) => {
+    const frames = spec.frames ?? [];
+    return (
+      spec.name === undefined &&
+      spec.archetype === undefined &&
+      spec.mentions === undefined &&
+      spec.attribute === undefined &&
+      (spec.race === undefined || spec.race.length === 0) &&
+      frames.every((frame) => frame === 'Tuner') &&
+      (spec.kind === undefined || spec.kind === 'monster')
+    );
+  });
 }
 
 /** Confidence when every fragment the materials cover is resolved (a structured field or a non-Tuner constraint). */

@@ -415,6 +415,14 @@ export function parseTargetSpec(fragment: string): TargetSpec {
           ? { max: n }
           : { min: n, max: n };
     rest = rest.slice(levelMatch[0].length);
+
+    // A quoted archetype may follow the Level window (`Level 5 "Madolche"
+    // monsters`), before any Attribute/Race/frame words.
+    const archetypeMatch = rest.match(/^"([^"]+)"\s*/);
+    if (archetypeMatch) {
+      spec.archetype = archetypeMatch[1];
+      rest = rest.slice(archetypeMatch[0].length);
+    }
   }
 
   const attributeMatch = matchWordAlternation(rest, CARD_ATTRIBUTES, false);

@@ -151,6 +151,12 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   - `--ban-tcg`, `--ban-ocg <status>` — exact banlist status (`Forbidden`,
     `Limited`, `Semi-Limited`).
   - `--effect` / `--no-effect` — only cards with, or without, an effect.
+  - `--generic-material` / `--no-generic-material` — only Extra Deck monsters
+    whose material line constrains nothing but counts, Level/Rank windows, and
+    the Synchro Tuner/non-Tuner split (no name, archetype, Attribute, Type, or
+    other frame); `--no-generic-material` excludes them. A qualifier the parser
+    does not model (e.g. `with the same Type`, `including a Fiend monster`)
+    still counts as generic.
   - `--limit <n>` (1..200, default 20), `--offset <n>` (default 0).
   - `--json` — structured output.
 
@@ -214,7 +220,8 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   misses entirely. Identifier resolution is the same as `card`. Accepts the
   same structured filter options as `search` (`--type`, `--frame`, `--race`,
   `--attribute`, `--archetype`, `--level`, `--atk`, `--def`, `--link`,
-  `--scale`, `--format`, `--ban-tcg`, `--ban-ocg`, `--effect`/`--no-effect`),
+  `--scale`, `--format`, `--ban-tcg`, `--ban-ocg`, `--effect`/`--no-effect`,
+  `--generic-material`/`--no-generic-material`),
   applied to every derived query. `--limit <n>` (1..200, default 20) caps hits
   per group.
 
@@ -497,7 +504,8 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   options as `search` (`--type`,
   `--frame`, `--race`, `--attribute`, `--archetype`, `--level`, `--atk`,
   `--def`, `--link`, `--scale`, `--format`, `--ban-tcg`, `--ban-ocg`,
-  `--effect`/`--no-effect`), applied to the fused candidates. `--limit <n>`
+  `--effect`/`--no-effect`, `--generic-material`/`--no-generic-material`),
+  applied to the fused candidates. `--limit <n>`
   (1..50, default 10) caps the returned cards.
 
   Text output is one numbered line per card:

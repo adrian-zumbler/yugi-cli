@@ -41,6 +41,8 @@ export interface SearchQuery {
   /** Exact OCG banlist status. */
   banOcg?: string;
   hasEffect?: boolean;
+  /** Extra Deck monsters whose material line constrains only counts, Level/Rank, and Tuner/non-Tuner. */
+  genericMaterial?: boolean;
   /** Page size, 1..200. */
   limit: number;
   /** Zero-based row offset. */

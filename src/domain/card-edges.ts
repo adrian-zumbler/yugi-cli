@@ -50,8 +50,12 @@ export interface CardEdge {
  * produce `summons` edges, a `mentions` qualifier survives a zone in a cost
  * clause, and a `search`/`summon`/`set` from only `hand`/`Deck` no longer
  * reaches Extra Deck monsters (`effectAllowsCard`).
+ *
+ * v3: material lines accept `N or more` counts and a quoted archetype after a
+ * Level window (`Level 5 "Madolche" monsters`), so those parts resolve instead
+ * of producing unconstrained `material_for` edges.
  */
-export const EDGE_EXTRACTOR_VERSION = 2;
+export const EDGE_EXTRACTOR_VERSION = 3;
 
 /**
  * A structured spec matching more than this many cards is not materialized

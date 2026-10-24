@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { parseCatalogCard } from '../adapters/ygoprodeck/parse-catalog-card.js';
 import type { Card } from './card.js';
 import {
+  isGenericMaterial,
   matchMaterials,
   missingMaterials,
   parseMaterialRequirement,
@@ -238,5 +239,42 @@ describe('missingMaterials', () => {
 
   it('never counts one card for two fragments (a lone Tuner leaves the non-Tuner slot open)', () => {
     expect(missingMaterials([svartalf], ecclesia)).toBe(1);
+  });
+});
+
+describe('isGenericMaterial', () => {
+  function extraDeck(
+    kind: 'Fusion' | 'Synchro' | 'Xyz' | 'Link',
+    line: string,
+  ): Card {
+    return {
+      ...fixtureCard('Ecclesia and the Dark Dragon'),
+      typeline: [kind, 'Effect'],
+      description: `${line}\nSome effect text.`,
+    };
+  }
+
+  function generic(card: Card): boolean {
+    const requirement = parseMaterialRequirement(card);
+    return requirement !== null && isGenericMaterial(requirement);
+  }
+
+  it.each([
+    ['Xyz', '2 Level 5 monsters'],
+    ['Link', '2+ Level 4 monsters'],
+    ['Synchro', '1 Tuner + 1+ non-Tuner monsters'],
+    ['Xyz', '2 monsters'],
+    ['Link', '2 monsters with the same Type'],
+  ] as const)('treats %s "%s" as generic', (kind, line) => {
+    expect(generic(extraDeck(kind, line))).toBe(true);
+  });
+
+  it.each([
+    ['Xyz', '2 Level 5 LIGHT monsters'],
+    ['Xyz', '2 Level 4 Dragon monsters'],
+    ['Fusion', '"Dark Magician" + 1 Dragon monster'],
+    ['Link', '2 Effect Monsters'],
+  ] as const)('treats %s "%s" as not generic', (kind, line) => {
+    expect(generic(extraDeck(kind, line))).toBe(false);
   });
 });

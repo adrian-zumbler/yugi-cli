@@ -304,3 +304,38 @@ describe('parseRequirements in-text cost clause with a zone before a mentions qu
     );
   });
 });
+
+describe('parseRequirements material line count "N or more"', () => {
+  function xyz(line: string): Card {
+    return {
+      ...fixtureCard('Cyberse Contract Witch'),
+      typeline: ['Xyz', 'Effect'],
+      description: `${line}\nSome effect text.`,
+    };
+  }
+
+  it('treats `3 or more` as a count, leaving the Level/Attribute spec resolved', () => {
+    const effects = parseRequirements(xyz('3 or more Level 5 LIGHT monsters'));
+
+    expect(effects.map((effect) => effect.spec)).toEqual([
+      {
+        raw: 'Level 5 LIGHT monsters',
+        level: { min: 5, max: 5 },
+        attribute: ['LIGHT'],
+        kind: 'monster',
+      },
+    ]);
+  });
+
+  it('resolves the `-Type` race after `2 or more`', () => {
+    const effects = parseRequirements(
+      xyz('2 or more Level 5 LIGHT Insect-Type monsters'),
+    );
+
+    expect(effects[0]?.spec).toMatchObject({
+      attribute: ['LIGHT'],
+      race: ['Insect'],
+      kind: 'monster',
+    });
+  });
+});

@@ -9,9 +9,9 @@ import {
 
 const EXTRA_DECK_FRAMES = ['Fusion', 'Synchro', 'Xyz', 'Link'] as const;
 
-// A material line's own leading quantity, e.g. `1`, `2`, `2+`, `3`, `up to 2`.
-const LEADING_COUNT_PATTERN = /^(?:\d+\+?|up to \d+)\b/;
-const LEADING_COUNT_STRIP_PATTERN = /^(?:\d+\+?|up to \d+)\s+/;
+// A material line's own leading quantity, e.g. `1`, `2`, `2+`, `3 or more`, `up to 2`.
+const LEADING_COUNT_PATTERN = /^(?:\d+(?: or more|\+)?|up to \d+)\b/;
+const LEADING_COUNT_STRIP_PATTERN = /^(?:\d+(?: or more|\+)?|up to \d+)\s+/;
 
 /**
  * The first line of `description`, when `card` is an Extra Deck monster

@@ -105,6 +105,11 @@ function buildFilterClauses(query: SearchQuery): {
     params.push(query.hasEffect ? 1 : 0);
   }
 
+  if (query.genericMaterial !== undefined) {
+    clauses.push('c.generic_material = ?');
+    params.push(query.genericMaterial ? 1 : 0);
+  }
+
   return { clauses, params };
 }
 

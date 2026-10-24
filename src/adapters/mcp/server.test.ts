@@ -409,6 +409,7 @@ describe('buildMcpServer', () => {
         'banTcg',
         'banOcg',
         'hasEffect',
+        'genericMaterial',
         'limit',
         'offset',
       ]),
@@ -960,6 +961,7 @@ describe('buildMcpServer', () => {
         'linkValue',
         'pendulumScale',
         'hasEffect',
+        'genericMaterial',
       ]),
     );
 

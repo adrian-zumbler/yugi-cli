@@ -41,7 +41,7 @@ describe('openDatabase', () => {
 
     expect(metaTable).toBeDefined();
     expect(cardsTable).toBeDefined();
-    expect(userVersion).toBe(4);
+    expect(userVersion).toBe(5);
     db.close();
   });
 

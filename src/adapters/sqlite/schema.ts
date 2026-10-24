@@ -1,4 +1,9 @@
 import type Database from 'better-sqlite3';
+import {
+  type CardRow,
+  cardRowToCard,
+  hasGenericMaterial,
+} from './sqlite-card-repository.js';
 
 export interface Migration {
   version: number;
@@ -93,6 +98,27 @@ export const migrations: Migration[] = [
         ) WITHOUT ROWID;
         CREATE INDEX card_edges_dst ON card_edges(dst_id);
       `);
+    },
+  },
+  {
+    // Derived index column behind `--generic-material`: 1 when the card's
+    // Extra Deck material line constrains nothing but counts, Level/Rank
+    // windows, and the Tuner/non-Tuner split. Backfilled here so an existing
+    // database needs no re-sync; `replaceAll` keeps it current afterwards.
+    version: 5,
+    up: (db) => {
+      db.exec(
+        'ALTER TABLE cards ADD COLUMN generic_material INTEGER NOT NULL DEFAULT 0',
+      );
+      const rows = db.prepare('select * from cards').all() as CardRow[];
+      const update = db.prepare(
+        'update cards set generic_material = 1 where id = ?',
+      );
+      for (const row of rows) {
+        if (hasGenericMaterial(cardRowToCard(row))) {
+          update.run(row.id);
+        }
+      }
     },
   },
 ];

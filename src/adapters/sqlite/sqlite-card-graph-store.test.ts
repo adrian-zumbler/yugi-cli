@@ -45,7 +45,7 @@ describe('SqliteCardGraphStore', () => {
     await store.getStatus();
     const db = handle.open();
 
-    expect(db.pragma('user_version', { simple: true })).toBe(4);
+    expect(db.pragma('user_version', { simple: true })).toBe(5);
     const table = db
       .prepare(
         "select name from sqlite_master where type = 'table' and name = 'card_edges'",
@@ -67,7 +67,7 @@ describe('SqliteCardGraphStore', () => {
     handle = createDatabaseHandle(dbPath);
     const db = handle.open();
 
-    expect(db.pragma('user_version', { simple: true })).toBe(4);
+    expect(db.pragma('user_version', { simple: true })).toBe(5);
     const table = db
       .prepare(
         "select name from sqlite_master where type = 'table' and name = 'card_edges'",

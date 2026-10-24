@@ -89,8 +89,9 @@ dependencies).
   Add a new migration with the next version number instead, even for a fix —
   existing databases must be able to migrate forward from any prior version
   without their history being rewritten.
-- Current head is v4 (`card_edges`, the fixed-shape card graph table — see
-  "Card graph" below). Unlike `card_vectors` (derived, model-dependent, not
+- Current head is v5 (`cards.generic_material`, see "Search primitives"
+  below); v4 added `card_edges`, the fixed-shape card graph table — see
+  "Card graph" below. Unlike `card_vectors` (derived, model-dependent, not
   a migration — see "Embeddings and the vector index" above), `card_edges`'s
   shape never changes across a rebuild, so it is a real migration.
 
@@ -115,6 +116,16 @@ dependencies).
   `src/adapters/sqlite/search-sql.ts`'s `buildSearchSql`, which composes a
   parameterized `WHERE` clause from a `SearchQuery`. Add a new filter kind
   there, not by hand-rolling SQL in the repository or use case.
+- `cards.generic_material` (migration v5, `INTEGER NOT NULL DEFAULT 0`) is a
+  derived index column behind `--generic-material`/`genericMaterial`: 1 when
+  the domain's `isGenericMaterial(parseMaterialRequirement(card))` holds (a
+  material line constraining only counts, Level/Rank windows, and the Synchro
+  Tuner/non-Tuner split). It is not a `Card` field and not in `cardShape`.
+  `replaceAll` writes it for every card; the v5 migration backfills existing
+  rows by parsing each stored card, so a database needs no re-sync. It is not
+  an FTS column, so the `cards_fts` rebuild is unaffected. Change the
+  definition in `isGenericMaterial`, then add a new migration that
+  recomputes the column (never edit v5).
 - `CardRepository.search`/`findById`/`findByName` are the only primitives
   that read cards outside `replaceAll`. Use cases (`SearchCards`, `GetCard`)
   own validation and defaults (limit/offset, `CatalogEmptyError` when the

@@ -465,6 +465,46 @@ describe('SqliteCardRepository', () => {
     expect(result.cards.map((card) => card.id)).toEqual([89631139]);
   });
 
+  it('search() filters by genericMaterial, keeping total exact', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    const extraDeck = (id: number, line: string): Card => ({
+      ...(fixtureCards[0] as Card),
+      id,
+      name: `Extra ${id}`,
+      typeline: ['Xyz', 'Effect'],
+      description: `${line}\nSome effect text.`,
+    });
+    await repository.replaceAll(
+      [
+        ...fixtureCards,
+        extraDeck(900001, '2 Level 5 monsters'),
+        extraDeck(900002, '2 Level 5 LIGHT monsters'),
+      ],
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const generic = await repository.search({
+      genericMaterial: true,
+      limit: 20,
+      offset: 0,
+    });
+    const notGeneric = await repository.search({
+      genericMaterial: false,
+      limit: 1,
+      offset: 0,
+    });
+
+    // 4731783 is a fixture Link whose line ("2+ monsters, including a Fiend
+    // monster") has an unparsed qualifier, so it counts as generic by the
+    // strict rule.
+    expect(generic.total).toBe(2);
+    expect(generic.cards.map((card) => card.id).sort((a, b) => a - b)).toEqual([
+      900001, 4731783,
+    ]);
+    expect(notGeneric.total).toBe(fixtureCards.length);
+  });
+
   it('search() orders by name when no text is given, and applies limit/offset', async () => {
     const { handle: dbHandle } = newHandle();
     const repository = new SqliteCardRepository(dbHandle);
@@ -589,7 +629,7 @@ describe('cards table migration', () => {
       )
       .get();
     expect(table).toBeDefined();
-    expect(db.pragma('user_version', { simple: true })).toBe(4);
+    expect(db.pragma('user_version', { simple: true })).toBe(5);
     handle.close();
   });
 
@@ -667,12 +707,56 @@ describe('cards table migration', () => {
       )
       .get();
     expect(table).toBeDefined();
-    expect(db.pragma('user_version', { simple: true })).toBe(4);
+    expect(db.pragma('user_version', { simple: true })).toBe(5);
 
     const matches = db
       .prepare('select rowid from cards_fts where cards_fts match ?')
       .all('ritual');
     expect(matches).toEqual([{ rowid: 51124303 }]);
+    handle.close();
+  });
+  it('applies migration v5 on top of a v4 database, backfilling generic_material for existing rows', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'yugi-cli-'));
+    const dbPath = join(dir, 'cards.db');
+
+    const Database = (await import('better-sqlite3')).default;
+    const seed = new Database(dbPath);
+    for (const migration of migrations.filter((m) => m.version <= 4)) {
+      migration.up(seed);
+    }
+    const insertCard = seed.prepare(`
+      insert into cards (
+        id, name, type, frame_type, human_readable_type, description, race,
+        link_markers, typeline, formats, has_effect, staple, ygoprodeck_url
+      ) values (
+        @id, @name, 'Effect Monster', 'xyz', 'Xyz Monster', @description,
+        'Warrior', '[]', '["Xyz","Effect"]', '[]', 1, 0, 'https://example.test'
+      )
+    `);
+    insertCard.run({
+      id: 1,
+      name: 'Generic Xyz',
+      description: '2 Level 5 monsters\nSome effect text.',
+    });
+    insertCard.run({
+      id: 2,
+      name: 'Specific Xyz',
+      description: '2 Level 5 LIGHT monsters\nSome effect text.',
+    });
+    seed.pragma('user_version = 4');
+    seed.close();
+
+    const handle = createDatabaseHandle(dbPath);
+    const repository = new SqliteCardRepository(handle);
+
+    const result = await repository.search({
+      genericMaterial: true,
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(handle.open().pragma('user_version', { simple: true })).toBe(5);
+    expect(result.cards.map((card) => card.id)).toEqual([1]);
     handle.close();
   });
 });

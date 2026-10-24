@@ -5,7 +5,7 @@ import { parseRange } from './parse-range.js';
 /**
  * The structured filter options shared by `search` and `question`: type,
  * frame, race, attribute, archetype, the numeric ranges, format, banlist,
- * and hasEffect. Text-matching options (`--name`, positional terms) and
+ * hasEffect, and genericMaterial. Text-matching options (`--name`, positional terms) and
  * pagination (`--limit`/`--offset`) are command-specific and stay out of
  * this shared surface.
  */
@@ -24,6 +24,7 @@ export interface FilterCommandOptions {
   banTcg?: string;
   banOcg?: string;
   effect?: boolean;
+  genericMaterial?: boolean;
 }
 
 function collect(value: string, previous: string[]): string[] {
@@ -67,7 +68,15 @@ export function addFilterOptions(command: Command): Command {
     .option('--ban-tcg <status>', 'filter by exact TCG banlist status')
     .option('--ban-ocg <status>', 'filter by exact OCG banlist status')
     .option('--effect', 'only cards that have an effect')
-    .option('--no-effect', 'only cards that do not have an effect');
+    .option('--no-effect', 'only cards that do not have an effect')
+    .option(
+      '--generic-material',
+      'only Extra Deck monsters whose materials constrain only counts, Level/Rank, and Tuner/non-Tuner',
+    )
+    .option(
+      '--no-generic-material',
+      'exclude Extra Deck monsters with generic materials',
+    );
 }
 
 /** Builds the structured-filter part of a {@link SearchQuery} from parsed options. */
@@ -117,6 +126,9 @@ export function buildFilterQuery(
   }
   if (options.effect !== undefined) {
     query.hasEffect = options.effect;
+  }
+  if (options.genericMaterial !== undefined) {
+    query.genericMaterial = options.genericMaterial;
   }
 
   return query;

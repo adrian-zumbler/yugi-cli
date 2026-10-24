@@ -1,6 +1,10 @@
 import type { CardRepository } from '../../application/ports/card-repository.js';
 import type { Card } from '../../domain/card.js';
 import { CatalogVersion } from '../../domain/catalog-version.js';
+import {
+  isGenericMaterial,
+  parseMaterialRequirement,
+} from '../../domain/material-requirements.js';
 import type { SearchQuery, SearchResult } from '../../domain/search-query.js';
 import type { DatabaseHandle } from './database.js';
 import { buildFtsMatch } from './fts-match.js';
@@ -14,7 +18,7 @@ interface CountRow {
   count: number;
 }
 
-interface CardRow {
+export interface CardRow {
   id: number;
   name: string;
   type: string;
@@ -84,14 +88,15 @@ export class SqliteCardRepository implements CardRepository {
         archetype, attribute, level, atk, def, link_value, link_markers,
         pendulum_scale, pendulum_description, monster_description, typeline,
         formats, ban_tcg, ban_ocg, ban_goat, konami_id, tcg_date, ocg_date,
-        has_effect, md_rarity, staple, image_url, ygoprodeck_url
+        has_effect, md_rarity, staple, image_url, ygoprodeck_url,
+        generic_material
       ) values (
         @id, @name, @type, @frame_type, @human_readable_type, @description,
         @race, @archetype, @attribute, @level, @atk, @def, @link_value,
         @link_markers, @pendulum_scale, @pendulum_description,
         @monster_description, @typeline, @formats, @ban_tcg, @ban_ocg,
         @ban_goat, @konami_id, @tcg_date, @ocg_date, @has_effect, @md_rarity,
-        @staple, @image_url, @ygoprodeck_url
+        @staple, @image_url, @ygoprodeck_url, @generic_material
       )
     `);
     const upsertMeta = db.prepare(
@@ -200,7 +205,14 @@ function toCardRowParams(card: Card): Record<string, unknown> {
     staple: card.staple ? 1 : 0,
     image_url: card.imageUrl,
     ygoprodeck_url: card.ygoprodeckUrl,
+    generic_material: hasGenericMaterial(card) ? 1 : 0,
   };
+}
+
+/** Derived index column: true when the card's material line is purely generic. */
+export function hasGenericMaterial(card: Card): boolean {
+  const requirement = parseMaterialRequirement(card);
+  return requirement !== null && isGenericMaterial(requirement);
 }
 
 export function cardRowToCard(row: CardRow): Card {

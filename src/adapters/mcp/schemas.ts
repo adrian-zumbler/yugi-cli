@@ -109,6 +109,7 @@ export const searchFiltersShape = {
   linkValue: z.object(numericRangeShape).optional(),
   pendulumScale: z.object(numericRangeShape).optional(),
   hasEffect: z.boolean().optional(),
+  genericMaterial: z.boolean().optional(),
 };
 
 export const catalogStatusOutputShape = {

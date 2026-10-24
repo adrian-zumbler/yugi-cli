@@ -326,6 +326,23 @@ describe('search command', () => {
     expect(calls[2]).toEqual({ limit: 20, offset: 0 });
   });
 
+  it('sets genericMaterial from --generic-material and --no-generic-material, omitting it when neither is given', async () => {
+    const { searchCards, calls } = fakeSearchCards({ total: 0, cards: [] });
+    const { program } = buildTestProgram(searchCards);
+
+    await program.parseAsync(['search', '--generic-material'], {
+      from: 'user',
+    });
+    await program.parseAsync(['search', '--no-generic-material'], {
+      from: 'user',
+    });
+    await program.parseAsync(['search'], { from: 'user' });
+
+    expect(calls[0]).toEqual({ genericMaterial: true, limit: 20, offset: 0 });
+    expect(calls[1]).toEqual({ genericMaterial: false, limit: 20, offset: 0 });
+    expect(calls[2]).toEqual({ limit: 20, offset: 0 });
+  });
+
   it('overrides limit/offset defaults and echoes them in --json output', async () => {
     const card = makeCard({ id: 42 });
     const { searchCards, calls } = fakeSearchCards({ total: 5, cards: [card] });

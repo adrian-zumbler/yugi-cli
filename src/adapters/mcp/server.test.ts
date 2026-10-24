@@ -1,6 +1,12 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it } from 'vitest';
+import type { DeckSource } from '../../application/ports/deck-source.js';
+import type {
+  AnalyzeDeck,
+  AnalyzeDeckInput,
+  AnalyzeDeckResult,
+} from '../../application/use-cases/analyze-deck.js';
 import type { AskQuestion } from '../../application/use-cases/ask-question.js';
 import {
   VectorIndexMissingError,
@@ -33,6 +39,7 @@ import { CatalogEmptyError } from '../../application/use-cases/search-cards.js';
 import type { SyncCatalog } from '../../application/use-cases/sync-catalog.js';
 import type { Card } from '../../domain/card.js';
 import { CatalogVersion } from '../../domain/catalog-version.js';
+import type { DeckList } from '../../domain/deck.js';
 import type { SearchQuery, SearchResult } from '../../domain/search-query.js';
 import { type BuildMcpServerDeps, buildMcpServer } from './server.js';
 
@@ -141,6 +148,151 @@ function unusedFindPaths(): FindPaths {
       throw new Error('not used in these tests');
     },
   } as unknown as FindPaths;
+}
+
+function unusedAnalyzeDeck(): AnalyzeDeck {
+  return {
+    execute: async () => {
+      throw new Error('not used in these tests');
+    },
+  } as unknown as AnalyzeDeck;
+}
+
+function unusedDeckSource(): DeckSource {
+  return {
+    fetchDeck: async () => {
+      throw new Error('not used in these tests');
+    },
+  };
+}
+
+function makeDeckResult(): AnalyzeDeckResult {
+  const rites = makeCard();
+  const witch = makeCard({
+    id: 99,
+    name: 'Cyberse Contract Witch',
+    type: 'Link Monster',
+    frameType: 'link',
+    typeline: ['Cyberse', 'Link', 'Effect'],
+    level: null,
+  });
+  const edge = {
+    from: { id: rites.id, name: rites.name },
+    to: { id: 99, name: witch.name },
+    kind: 'enables' as const,
+    evidence: 'You control a monster.',
+    confidence: 0.7,
+  };
+  return {
+    deck: {
+      name: 'Sample',
+      main: [{ card: rites, copies: 3 }],
+      extra: [{ card: witch, copies: 1 }],
+      side: [],
+    },
+    format: 'tcg',
+    includeSide: false,
+    stats: {
+      counts: {
+        main: { copies: 3, unique: 1 },
+        extra: { copies: 1, unique: 1 },
+        side: { copies: 0, unique: 0 },
+      },
+      main: {
+        monsters: 0,
+        spells: 3,
+        traps: 0,
+        byMonsterKind: {},
+        byLevel: {},
+        byAttribute: {},
+        byRace: {},
+        bySpellTrapRace: { Ritual: 3 },
+        byArchetype: {},
+      },
+      extra: {
+        byFrame: { fusion: 0, synchro: 0, xyz: 0, link: 1 },
+        byLevel: {},
+      },
+      violations: [
+        {
+          kind: 'section_size',
+          section: 'main',
+          cardId: null,
+          cardName: null,
+          message: 'main deck has 3 cards; minimum is 40',
+        },
+      ],
+    },
+    graph: {
+      cards: [
+        {
+          id: rites.id,
+          name: rites.name,
+          section: 'main',
+          copies: 3,
+          outgoing: [edge],
+          incoming: [],
+        },
+      ],
+      edges: [edge],
+      materialOptions: [
+        {
+          target: { id: 99, name: witch.name },
+          summonKind: 'link',
+          level: null,
+          line: '2 monsters',
+          fragments: [
+            {
+              text: '2 monsters',
+              min: 2,
+              max: null,
+              nonTuner: false,
+              candidates: [{ id: 1, name: 'Some Monster' }],
+            },
+          ],
+          example: null,
+        },
+      ],
+      report: {
+        structuredSpecs: 1,
+        broadSpecsSkipped: 0,
+        unresolvedSpecs: 0,
+      },
+    },
+    roles: {
+      assignments: [
+        {
+          card: { id: rites.id, name: rites.name },
+          copies: 3,
+          role: 'starter',
+          source: 'heuristic',
+          evidence: 'Add 1 Ritual Monster from your Deck to your hand.',
+        },
+      ],
+      counts: {
+        starter: 3,
+        extender: 0,
+        hand_trap: 0,
+        non_engine: 0,
+        brick: 0,
+      },
+    },
+    probabilities: {
+      deckSize: 3,
+      starters: 3,
+      handTraps: 0,
+      bricks: 0,
+      hands: [
+        {
+          handSize: 5,
+          atLeastOneStarter: 1,
+          atLeastOneHandTrap: 0,
+          atLeastOneBrick: 0,
+          starterAndNoBrick: 1,
+        },
+      ],
+    },
+  };
 }
 
 function makePathsResult(): FindPathsResult {
@@ -370,6 +522,8 @@ function baseDeps(
     findInteractions: unusedFindInteractions(),
     buildCardGraph: unusedBuildCardGraph(),
     findPaths: unusedFindPaths(),
+    analyzeDeck: unusedAnalyzeDeck(),
+    deckSource: unusedDeckSource(),
     ...overrides,
   };
 }
@@ -1513,7 +1667,217 @@ describe('buildMcpServer', () => {
     },
   );
 
-  it('lists card_paths and catalog_graph with documented schema properties, nine tools in total', async () => {
+  it('deck_analyze parses ydk text, forwards options and returns the use case result', async () => {
+    const result = makeDeckResult();
+    const received: AnalyzeDeckInput[] = [];
+    const { client, close } = await connectedClient(
+      baseDeps({
+        analyzeDeck: {
+          execute: async (input: AnalyzeDeckInput) => {
+            received.push(input);
+            return result;
+          },
+        } as unknown as AnalyzeDeck,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'deck_analyze',
+      arguments: {
+        ydk: '#main\n4731783\n4731783\n#extra\n!side\n',
+        format: 'ocg',
+        includeSide: true,
+        tags: { 'Preparation of Rites': 'extender' },
+      },
+    });
+
+    expect(received).toEqual([
+      {
+        deck: {
+          name: null,
+          main: [{ ref: { id: 4731783 }, copies: 2 }],
+          extra: [],
+          side: [],
+        },
+        format: 'ocg',
+        includeSide: true,
+        tags: { 'Preparation of Rites': 'extender' },
+      },
+    ]);
+    expect(response.isError).toBeFalsy();
+    expect(response.structuredContent).toEqual(result);
+    expect(response.content).toEqual([
+      { type: 'text', text: JSON.stringify(result) },
+    ]);
+
+    await close();
+  });
+
+  it('deck_analyze fetches a url through the deck source', async () => {
+    const fetched: string[] = [];
+    const deck: DeckList = {
+      name: 'Fetched',
+      main: [{ ref: { name: 'Ash Blossom & Joyous Spring' }, copies: 3 }],
+      extra: [],
+      side: [],
+    };
+    const received: AnalyzeDeckInput[] = [];
+    const { client, close } = await connectedClient(
+      baseDeps({
+        deckSource: {
+          fetchDeck: async (url: string) => {
+            fetched.push(url);
+            return deck;
+          },
+        },
+        analyzeDeck: {
+          execute: async (input: AnalyzeDeckInput) => {
+            received.push(input);
+            return makeDeckResult();
+          },
+        } as unknown as AnalyzeDeck,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'deck_analyze',
+      arguments: { url: 'https://ygoprodeck.com/deck/x-1' },
+    });
+
+    expect(response.isError).toBeFalsy();
+    expect(fetched).toEqual(['https://ygoprodeck.com/deck/x-1']);
+    expect(received).toEqual([{ deck }]);
+
+    await close();
+  });
+
+  it('deck_analyze parses plain list text and maps a structured deck', async () => {
+    const received: AnalyzeDeckInput[] = [];
+    const { client, close } = await connectedClient(
+      baseDeps({
+        analyzeDeck: {
+          execute: async (input: AnalyzeDeckInput) => {
+            received.push(input);
+            return makeDeckResult();
+          },
+        } as unknown as AnalyzeDeck,
+      }),
+    );
+
+    await client.callTool({
+      name: 'deck_analyze',
+      arguments: { list: '3 Preparation of Rites' },
+    });
+    await client.callTool({
+      name: 'deck_analyze',
+      arguments: {
+        deck: {
+          name: 'Mine',
+          main: [{ id: 4731783, copies: 3 }, { name: 'Ash Blossom' }],
+          side: [{ id: 1 }],
+        },
+      },
+    });
+
+    expect(received[0]?.deck.main).toEqual([
+      { ref: { name: 'Preparation of Rites' }, copies: 3 },
+    ]);
+    expect(received[1]?.deck).toEqual({
+      name: 'Mine',
+      main: [
+        { ref: { id: 4731783 }, copies: 3 },
+        { ref: { name: 'Ash Blossom' }, copies: 1 },
+      ],
+      extra: [],
+      side: [{ ref: { id: 1 }, copies: 1 }],
+    });
+
+    await close();
+  });
+
+  it.each([
+    [{}, 'deck_analyze requires exactly one of'],
+    [
+      { ydk: '#main\n1\n', list: '1 A' },
+      'deck_analyze requires exactly one of',
+    ],
+    [
+      { deck: { main: [{ id: 1, name: 'A' }] } },
+      'entries require exactly one of "id" or "name"',
+    ],
+  ])('deck_analyze rejects %j with an isError', async (args, message) => {
+    let called = false;
+    const { client, close } = await connectedClient(
+      baseDeps({
+        analyzeDeck: {
+          execute: async () => {
+            called = true;
+            return makeDeckResult();
+          },
+        } as unknown as AnalyzeDeck,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'deck_analyze',
+      arguments: args,
+    });
+
+    expect(response.isError).toBe(true);
+    expect((response.content as { text: string }[])[0]?.text ?? '').toContain(
+      message,
+    );
+    expect(called).toBe(false);
+
+    await close();
+  });
+
+  it('rejects an invalid tag role before the handler runs', async () => {
+    let called = false;
+    const { client, close } = await connectedClient(
+      baseDeps({
+        analyzeDeck: {
+          execute: async () => {
+            called = true;
+            return makeDeckResult();
+          },
+        } as unknown as AnalyzeDeck,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'deck_analyze',
+      arguments: { ydk: '#main\n1\n', tags: { 'Some Card': 'boss' } },
+    });
+
+    expect(response.isError).toBe(true);
+    expect(called).toBe(false);
+
+    await close();
+  });
+
+  it('surfaces a use case error from deck_analyze as isError with its message', async () => {
+    const { client, close } = await connectedClient(
+      baseDeps({
+        analyzeDeck: {
+          execute: async () => {
+            throw new CatalogEmptyError();
+          },
+        } as unknown as AnalyzeDeck,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'deck_analyze',
+      arguments: { list: '3 Preparation of Rites' },
+    });
+
+    expect(response.isError).toBe(true);
+
+    await close();
+  });
+
+  it('lists card_paths and catalog_graph with documented schema properties, ten tools in total', async () => {
     const { client, close } = await connectedClient(baseDeps());
 
     const { tools } = await client.listTools();
@@ -1528,6 +1892,7 @@ describe('buildMcpServer', () => {
         'catalog_index',
         'catalog_status',
         'catalog_sync',
+        'deck_analyze',
         'get_card',
         'search_cards',
       ].sort(),

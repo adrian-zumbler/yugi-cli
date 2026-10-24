@@ -490,6 +490,34 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   stderr line): unknown card, an empty catalog, no graph built yet (`Run
   "yugi-cli graph" first.`), or a graph built for a different catalog
   version than the local one (`Run "yugi-cli graph" to rebuild.`).
+- `yugi-cli deck <input> [--format tcg|ocg] [--include-side] [--tag <card>=<role>]... [--json]`
+  — analyzes a whole deck against the local catalog (run `yugi-cli sync`
+  first; a database synced before alternate-art ids were stored needs one
+  `sync --force`). `<input>` is a `https://ygoprodeck.com/deck/<slug>-<id>`
+  URL, a `.ydk` file path, or a plain card-list file (`3 Ash Blossom & Joyous
+  Spring`, with `Main`/`Extra`/`Side` headings). It reports section counts and
+  stats, legality violations (printed, never fatal: forbidden/limited copies,
+  section sizes, cards not legal in `--format`, default `tcg`), a role per
+  card (`starter`, `extender`, `hand_trap`, `non_engine`, `brick`; override
+  with repeatable `--tag "<name or id>=<role>"`), opening-hand odds for 5 and
+  6 cards, and the intra-deck interaction graph plus the Extra Deck cards'
+  material options. The Side Deck is excluded from the graph and roles unless
+  `--include-side`. `--json` prints the full result. Sample (abridged, real
+  run on `ars-magna-elfnote-739740`):
+  ```
+  Deck: Ars Magna Elfnote  format: tcg  main 42 (24 unique)  extra 15  side 15
+  Legality: 6 violations
+    forbidden            Called by the Grave is Forbidden in TCG
+    copies_over_limit    Droll & Lock Bird has 2 copies across main and side, limit is 1
+  Main deck: monsters 36, spells 5, traps 1
+  Extra deck: fusion 1, synchro 10, xyz 1, link 3
+  Roles: starter 17, extender 7, hand_trap 15, non_engine 3, brick 0
+    starter     x3 Elfnote Lucina: "During your Main Phase: You can add 1 "Elfnote" monster ..."
+  Opening hand (5 cards): starter 93.8%, hand trap 90.5%, brick 0.0%, starter & no brick 93.8%
+  Interactions: 149 edges
+    Elfnote Lucina
+      searches -> Elfnote Regina (0.9): "During your Main Phase: You can add 1 "Elfnote" monster ..."
+  ```
 - `yugi-cli question <text>` — answer a natural-language question about the
   local catalog with hybrid retrieval: the question is embedded and matched
   against the vector index (semantic, cross-language), while a second,
@@ -579,10 +607,10 @@ match; `--force` re-downloads regardless.
 ## Use with AI agents (MCP)
 
 `yugi-cli mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io/)
-server over stdio, exposing the same primitives as the CLI as nine typed
+server over stdio, exposing the same primitives as the CLI as ten typed
 tools with JSON input/output schemas: `catalog_status`, `catalog_sync`,
 `catalog_index`, `search_cards`, `get_card`, `ask_question`,
-`card_interactions`, `catalog_graph`, `card_paths`. No behavior lives in this adapter — every tool calls the
+`card_interactions`, `catalog_graph`, `card_paths`, `deck_analyze`. No behavior lives in this adapter — every tool calls the
 same use case the matching CLI command calls, and returns both a JSON text
 block and `structuredContent` (validated against the tool's `outputSchema`).
 Domain errors (an empty catalog, a missing card, a missing/stale vector
@@ -618,6 +646,16 @@ segment is searched separately and `maxSteps` stays the total budget (see
 candidates, not rulings. See the `path` and `graph` commands above for the
 full semantics.
 
+`deck_analyze` analyzes a whole deck: pass exactly one of `url` (a ygoprodeck
+deck page), `ydk` (raw `.ydk` text), `list` (plain card-list text) or `deck`
+(`{ name?, main, extra?, side? }`, each entry `{ id | name, copies? }`), plus
+optional `format` (`tcg`/`ocg`), `includeSide` and `tags` (`{ "<name or id>":
+"<role>" }`). It returns the resolved sections, `stats` (with legality
+`violations`), the intra-deck `graph` (edges, per-card incoming/outgoing,
+`materialOptions` with one validated `example` per Extra Deck card), `roles`
+and opening-hand `probabilities`. Roles and edges are heuristics from card
+text; verify with `get_card`. See the `deck` command above.
+
 **Bootstrap order on a fresh machine**, same as the CLI: `catalog_sync` first
 (downloads ~25 MB), then `catalog_index` before `ask_question` will work.
 `catalog_index` takes a few minutes on first run (downloading and loading the
@@ -647,6 +685,7 @@ for guaranteed precision.
 | `card_interactions` | exactly one of `id`/`name`, `limit? (1-200)`, structured filters | one `Card` plus seven `groups[]` (`queries`, `total`, `hits[]`, `effects`, `unresolved`, `truncated`) |
 | `catalog_graph` | `force?` | `built`, `status` (`edgeCount`, ...), `report?` (only when built), `elapsedMs` |
 | `card_paths` | exactly one of `fromId`/`fromName`, exactly one of `toId`/`toName`, `maxSteps? (1-6)`, `minConfidence? (0-1)`, `limit? (1-50)`, `format?`, `via? (up to 5 of {id}/{name}, ordered waypoints)` | `from`, `to` (full `Card`s), `paths[{score, steps[{from, to, kind, confidence, evidence, materials?}]}]`, `explored`, `truncated` |
+| `deck_analyze` | exactly one of `url`/`ydk`/`list`/`deck`, `format?`, `includeSide?`, `tags?` | `deck`, `format`, `includeSide`, `stats`, `graph`, `roles`, `probabilities` |
 
 ### Registering with Claude Code
 
@@ -738,4 +777,4 @@ before every commit.
 
 ## Roadmap
 
-- **Deck files** — analyze `.ydk`/deck-list files directly (next feature).
+- **Deck portal** — serve the deck analysis as a local web page, then a 3D graph viewer.

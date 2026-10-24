@@ -1,4 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { DeckSource } from '../../application/ports/deck-source.js';
+import type { AnalyzeDeck } from '../../application/use-cases/analyze-deck.js';
 import type { AskQuestion } from '../../application/use-cases/ask-question.js';
 import type {
   BuildCardGraph,
@@ -14,6 +16,7 @@ import type {
   SyncCatalog,
   SyncProgressStage,
 } from '../../application/use-cases/sync-catalog.js';
+import { type DeckList, parseDeckText, parseYdk } from '../../domain/deck.js';
 import type { SearchQuery } from '../../domain/search-query.js';
 import {
   askQuestionInputShape,
@@ -28,6 +31,8 @@ import {
   catalogStatusOutputShape,
   catalogSyncInputShape,
   catalogSyncOutputShape,
+  deckAnalyzeInputShape,
+  deckAnalyzeResultShape,
   findInteractionsResultShape,
   findPathsResultShape,
   getCardInputShape,
@@ -46,6 +51,8 @@ export interface BuildMcpServerDeps {
   findInteractions: FindInteractions;
   buildCardGraph: BuildCardGraph;
   findPaths: FindPaths;
+  analyzeDeck: AnalyzeDeck;
+  deckSource: DeckSource;
 }
 
 /** Maps each sync stage to a 1..3 progress step, in stage order. */
@@ -80,6 +87,45 @@ function textResult<T extends object>(
   return {
     content: [{ type: 'text', text: JSON.stringify(value) }],
     structuredContent: value as unknown as Record<string, unknown>,
+  };
+}
+
+interface StructuredEntry {
+  id?: number;
+  name?: string;
+  copies?: number;
+}
+
+interface StructuredDeck {
+  name?: string | null;
+  main: StructuredEntry[];
+  extra?: StructuredEntry[];
+  side?: StructuredEntry[];
+}
+
+function toDeckEntries(section: string, entries: StructuredEntry[]) {
+  return entries.map((entry) => {
+    if ((entry.id === undefined) === (entry.name === undefined)) {
+      throw new Error(
+        `deck_analyze ${section} entries require exactly one of "id" or "name"`,
+      );
+    }
+    return {
+      ref:
+        entry.id !== undefined
+          ? { id: entry.id }
+          : { name: entry.name as string },
+      copies: entry.copies ?? 1,
+    };
+  });
+}
+
+function toDeckList(deck: StructuredDeck): DeckList {
+  return {
+    name: deck.name ?? null,
+    main: toDeckEntries('main', deck.main),
+    extra: toDeckEntries('extra', deck.extra ?? []),
+    side: toDeckEntries('side', deck.side ?? []),
   };
 }
 
@@ -330,6 +376,34 @@ export function buildMcpServer(deps: BuildMcpServerDeps): McpServer {
         ...options,
       });
       return textResult(result);
+    },
+  );
+
+  server.registerTool(
+    'deck_analyze',
+    {
+      title: 'Analyze deck',
+      description:
+        'Analyze a whole Yu-Gi-Oh! deck against the local catalog. Provide exactly one deck source: "url" (a https://ygoprodeck.com/deck/... page), "ydk" (raw .ydk file text), "list" (plain card list text, e.g. "3 Ash Blossom & Joyous Spring" with Main/Extra/Side headings), or "deck" (structured { name?, main, extra?, side? } where each entry is { id | name, copies? } with exactly one of id/name). Returns resolved sections, statistics and legality violations (never thrown), the intra-deck interaction graph (searches/summons/sets/material_for/enables/mentions edges between deck cards) with per-Extra-Deck-card material options and one validated example, card roles (starter, extender, hand_trap, non_engine, brick; override with "tags" keyed by card name or id) and opening-hand probabilities. The side deck is excluded from the graph and roles unless "includeSide" is set; "format" (tcg or ocg) selects legality rules. Requires catalog_sync to have run first. Roles and edges are heuristics from card text: verify wording with get_card before treating them as rulings.',
+      inputSchema: deckAnalyzeInputShape,
+      outputSchema: deckAnalyzeResultShape,
+    },
+    async (args) => {
+      const { url, ydk, list, deck, ...options } = args;
+      const given = [url, ydk, list, deck].filter((v) => v !== undefined);
+      if (given.length !== 1) {
+        throw new Error(
+          'deck_analyze requires exactly one of "url", "ydk", "list" or "deck"',
+        );
+      }
+      let resolved: DeckList;
+      if (url !== undefined) resolved = await deps.deckSource.fetchDeck(url);
+      else if (ydk !== undefined) resolved = parseYdk(ydk);
+      else if (list !== undefined) resolved = parseDeckText(list);
+      else resolved = toDeckList(deck as StructuredDeck);
+      return textResult(
+        await deps.analyzeDeck.execute({ deck: resolved, ...options }),
+      );
     },
   );
 

@@ -117,6 +117,8 @@ export function buildContainer(
         findInteractions,
         buildCardGraph,
         findPaths,
+        analyzeDeck,
+        deckSource,
       });
     },
     createTransport: async () => {

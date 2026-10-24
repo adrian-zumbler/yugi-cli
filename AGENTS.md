@@ -555,10 +555,10 @@ dependencies).
 
 ## MCP adapter
 
-- `src/adapters/mcp/server.ts`'s `buildMcpServer(deps)` registers nine
+- `src/adapters/mcp/server.ts`'s `buildMcpServer(deps)` registers ten
   tools (`catalog_status`, `catalog_sync`, `catalog_index`, `search_cards`,
   `get_card`, `ask_question`, `card_interactions`, `catalog_graph`,
-  `card_paths`) over
+  `card_paths`, `deck_analyze`) over
   `@modelcontextprotocol/sdk`'s `McpServer`.
   No behavior lives here: every handler calls the matching use case and
   returns `{ content: [{ type: 'text', text: JSON.stringify(result) }],
@@ -575,6 +575,15 @@ dependencies).
   remaining arguments (`maxSteps`, `minConfidence`, `limit`, `format`,
   `via`) straight through (`via` is an array of up to 5 `{ id?, name? }`
   objects; the use case validates each is exactly one of id/name); `catalog_graph` wraps `BuildCardGraph.execute({ force })`.
+- `deck_analyze` takes exactly one of `url` (via the injected `DeckSource`),
+  `ydk` (`parseYdk`), `list` (`parseDeckText`) or `deck` (a structured
+  `{ name?, main, extra?, side? }` whose entries are exactly one of id/name,
+  `copies` default 1), validated with plain `Error`s before the use case runs;
+  `format`, `includeSide` and `tags` (`z.enum(DECK_ROLES)` values) pass
+  straight to `AnalyzeDeck`. `deckAnalyzeResultShape` carries the
+  `z.ZodType<AnalyzeDeckResult>` drift check; role counts and edge kinds are
+  built from `DECK_ROLES`/`EDGE_KINDS`, never retyped. `BuildMcpServerDeps`
+  gains `analyzeDeck` and `deckSource`, wired in `container.ts`.
 - `src/adapters/mcp/schemas.ts` holds every tool's zod raw shapes (a
   `Record<string, ZodType>`, not a `z.object(...)`, since that's what the
   SDK's `registerTool` config expects for `inputSchema`/`outputSchema`).
@@ -626,6 +635,42 @@ dependencies).
   `StdioServerTransport`. This is also what makes `commands/mcp.ts` testable
   with a fake transport object (`{ onclose }` triggered manually) instead of
   real stdio.
+
+## Deck analysis (`AnalyzeDeck`)
+
+- Inputs: a `.ydk` file (`parseYdk`), a plain card list (`parseDeckText`) or a
+  `https://ygoprodeck.com/deck/<slug>-<id>` URL, fetched through the
+  `DeckSource` port (`YgoprodeckDeckSource`). All produce a `DeckList` of
+  `{ ref: {id} | {name}, copies }` entries per section.
+- Resolution (`AnalyzeDeck`): every ref resolves through `CardRepository`
+  (`findById` also matches alternate-art ids, `findByName` is exact); a miss
+  is `CardNotFoundError`. Extra Deck cards listed in main move to extra
+  (`isExtraDeckCard`), and duplicate cards within a section merge their
+  copies. The use case never builds SQL.
+- The side deck is excluded from the graph and roles by default; `includeSide`
+  adds it to the pool. Section counts and statistics always cover all three.
+- Legality is reported as `DeckStats.violations` (copy limit, Forbidden,
+  not legal in `format`, section size, wrong section) and never thrown.
+- `buildDeckGraph` (`domain/deck-graph.ts`) runs `extractEdges` over the unique
+  card pool with no confidence floor; at deck scale a broad spec matches a
+  handful of cards, so the catalog graph's `BROAD_SPEC_THRESHOLD` cutoff does
+  not apply. `materialOptions` lists, per Extra Deck card, each material
+  fragment with its deck candidates plus one `example` validated with
+  `matchMaterials` (Synchro Level sums included), bounded by
+  `MAX_EXAMPLE_ASSIGNMENTS`; `example` is `null` when none exists.
+- Roles (`classifyDeckRoles`, main deck cards only) are heuristics over card
+  text and graph edges, applied in this precedence: `tags` (card name or id
+  to role, source `tag`) > `hand_trap` (a Quick Effect sentence with a hand
+  cost) > `starter` (the card has an outgoing `searches`/`summons` edge) >
+  `extender` (an attributed card that can Special Summon itself) >
+  `non_engine`. `brick` is assigned only through `tags`. Tags are validated:
+  an unknown role or a card not in the main deck is `InvalidSearchQueryError`.
+- Odds (`computeDeckProbabilities`) are hypergeometric over the main deck for
+  5- and 6-card hands: at least one starter, hand trap, brick, and a starter
+  with no brick.
+- Layer rule: the CLI and MCP adapters receive `AnalyzeDeck` and `DeckSource`
+  as dependencies and never import the ygoprodeck adapter; only
+  `composition/container.ts` constructs `YgoprodeckDeckSource`.
 
 ## Process boundary
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AnalyzeDeckResult } from '../../application/use-cases/analyze-deck.js';
 import type { BuildCardGraphResult } from '../../application/use-cases/build-card-graph.js';
 import type {
   FindInteractionsResult,
@@ -8,6 +9,8 @@ import type {
 import type { FindPathsResult } from '../../application/use-cases/find-paths.js';
 import type { Card } from '../../domain/card.js';
 import { EDGE_KINDS } from '../../domain/card-edges.js';
+import { DECK_ROLES } from '../../domain/deck-roles.js';
+import { DECK_FORMATS } from '../../domain/deck-stats.js';
 import type { InteractionEvidence } from '../../domain/interaction-evidence.js';
 import type {
   InteractionGroup,
@@ -405,3 +408,187 @@ export const findPathsResultShape = {
 
 export const findPathsResultSchema: z.ZodType<FindPathsResult> =
   z.object(findPathsResultShape);
+
+const deckEntryShape = z.object({
+  id: z.number().int().optional(),
+  name: z.string().optional(),
+  copies: z.number().int().min(1).optional(),
+});
+
+export const deckAnalyzeInputShape = {
+  url: z.string().optional(),
+  ydk: z.string().optional(),
+  list: z.string().optional(),
+  deck: z
+    .object({
+      name: z.string().nullable().optional(),
+      main: z.array(deckEntryShape),
+      extra: z.array(deckEntryShape).optional(),
+      side: z.array(deckEntryShape).optional(),
+    })
+    .optional(),
+  format: z.enum(DECK_FORMATS).optional(),
+  includeSide: z.boolean().optional(),
+  tags: z.record(z.string(), z.enum(DECK_ROLES)).optional(),
+};
+
+const deckCardShape = z.object({
+  card: cardSchema,
+  copies: z.number().int(),
+});
+
+const resolvedDeckShape = z.object({
+  name: z.string().nullable(),
+  main: z.array(deckCardShape),
+  extra: z.array(deckCardShape),
+  side: z.array(deckCardShape),
+});
+
+const sectionCountsShape = z.object({
+  copies: z.number().int(),
+  unique: z.number().int(),
+});
+
+const countRecord = z.record(z.string(), z.number());
+
+const deckStatsShape = z.object({
+  counts: z.object({
+    main: sectionCountsShape,
+    extra: sectionCountsShape,
+    side: sectionCountsShape,
+  }),
+  main: z.object({
+    monsters: z.number().int(),
+    spells: z.number().int(),
+    traps: z.number().int(),
+    byMonsterKind: countRecord,
+    byLevel: countRecord,
+    byAttribute: countRecord,
+    byRace: countRecord,
+    bySpellTrapRace: countRecord,
+    byArchetype: countRecord,
+  }),
+  extra: z.object({
+    byFrame: z.object({
+      fusion: z.number().int(),
+      synchro: z.number().int(),
+      xyz: z.number().int(),
+      link: z.number().int(),
+    }),
+    byLevel: countRecord,
+  }),
+  violations: z.array(
+    z.object({
+      kind: z.enum([
+        'copies_over_limit',
+        'forbidden',
+        'not_legal_in_format',
+        'section_size',
+        'wrong_section',
+      ]),
+      section: z.enum(['main', 'extra', 'side']).nullable(),
+      cardId: z.number().int().nullable(),
+      cardName: z.string().nullable(),
+      message: z.string(),
+    }),
+  ),
+});
+
+const deckCardRefShape = z.object({ id: z.number().int(), name: z.string() });
+
+const deckEdgeShape = z.object({
+  from: deckCardRefShape,
+  to: deckCardRefShape,
+  kind: z.enum(EDGE_KINDS),
+  evidence: z.string(),
+  confidence: z.number(),
+});
+
+const materialOptionShape = z.object({
+  target: deckCardRefShape,
+  summonKind: z.enum(['fusion', 'synchro', 'xyz', 'link']),
+  level: z.number().int().nullable(),
+  line: z.string(),
+  fragments: z.array(
+    z.object({
+      text: z.string(),
+      min: z.number().int(),
+      max: z.number().int().nullable(),
+      nonTuner: z.boolean(),
+      candidates: z.array(deckCardRefShape),
+    }),
+  ),
+  example: z.array(deckCardRefShape).nullable(),
+});
+
+const deckGraphShape = z.object({
+  cards: z.array(
+    z.object({
+      id: z.number().int(),
+      name: z.string(),
+      section: z.enum(['main', 'extra', 'side']),
+      copies: z.number().int(),
+      outgoing: z.array(deckEdgeShape),
+      incoming: z.array(deckEdgeShape),
+    }),
+  ),
+  edges: z.array(deckEdgeShape),
+  materialOptions: z.array(materialOptionShape),
+  report: z.object({
+    structuredSpecs: z.number().int(),
+    broadSpecsSkipped: z.number().int(),
+    unresolvedSpecs: z.number().int(),
+  }),
+});
+
+const deckRolesShape = z.object({
+  assignments: z.array(
+    z.object({
+      card: deckCardRefShape,
+      copies: z.number().int(),
+      role: z.enum(DECK_ROLES),
+      source: z.enum(['heuristic', 'tag']),
+      evidence: z.string().nullable(),
+    }),
+  ),
+  counts: z.object(
+    Object.fromEntries(
+      DECK_ROLES.map((role) => [role, z.number().int()]),
+    ) as Record<(typeof DECK_ROLES)[number], z.ZodNumber>,
+  ),
+});
+
+const deckProbabilitiesShape = z.object({
+  deckSize: z.number().int(),
+  starters: z.number().int(),
+  handTraps: z.number().int(),
+  bricks: z.number().int(),
+  hands: z.array(
+    z.object({
+      handSize: z.number().int(),
+      atLeastOneStarter: z.number(),
+      atLeastOneHandTrap: z.number(),
+      atLeastOneBrick: z.number(),
+      starterAndNoBrick: z.number(),
+    }),
+  ),
+});
+
+/**
+ * Mirrors `AnalyzeDeckResult` (`analyze-deck.ts`) field-for-field. The
+ * `z.ZodType<AnalyzeDeckResult>` annotation on `deckAnalyzeResultSchema` is
+ * the compile-time drift check, same pattern as `cardSchema`.
+ */
+export const deckAnalyzeResultShape = {
+  deck: resolvedDeckShape,
+  format: z.enum(DECK_FORMATS),
+  includeSide: z.boolean(),
+  stats: deckStatsShape,
+  graph: deckGraphShape,
+  roles: deckRolesShape,
+  probabilities: deckProbabilitiesShape,
+};
+
+export const deckAnalyzeResultSchema: z.ZodType<AnalyzeDeckResult> = z.object(
+  deckAnalyzeResultShape,
+);

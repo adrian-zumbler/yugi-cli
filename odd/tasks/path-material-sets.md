@@ -2,7 +2,7 @@
 
 Locator: `odd/tasks/path-material-sets.md` (Engram mirror topic: `odd/path-material-sets/tasks`)
 
-Status: **in progress, T1 done, T2 next** (started 2026-10-24 on branch `feat/path-material-sets`, stacked on `feat/combo-path-search` head `95c59ef`; T1 commit `5cf2cba`).
+Status: **in progress, T1–T2 done, T3 next** (started 2026-10-24 on branch `feat/path-material-sets`, stacked on `feat/combo-path-search` head `95c59ef`; T1 commit `5cf2cba`, T2 commit `83a5bf1`).
 
 ## Objective
 
@@ -77,7 +77,7 @@ Out of scope (non-goals): a game-state simulator (once-per-turn, hand size, acti
 Route per task is recorded with its trigger evidence.
 
 - [x] **T1** `feat(graph): check Extra Deck materials against the path board` — `material-requirements.ts`, `requirement-specs.ts` refactor, `find-paths.ts` board/seeds/materials, MCP schema, CLI print, raw fixture, tests, README/AGENTS. Route: delegated (writer trigger: 7+ non-trivial files; preparation reading belongs to the writer).
-- [ ] **T2** `perf(graph): prune expansions that cannot complete the target's materials` — backward decomposition, bounds evidence on the real catalog. Route: decided after T1 evidence.
+- [x] **T2** `perf(graph): prune expansions that cannot complete the target's materials` — `missingMaterials` lower bound, goal-directed drop of partials that cannot complete within budget, last-level final check on arrival (never beam-ranked), `incoming` index for stored edges into the target, `non-Tuner` counted as structured. Route: delegated (writer trigger: domain + use case + tests + docs).
 - [ ] **T3** `feat(interactions): parse Extra Deck summon verbs and mentions with zones` — `outgoing-effects.ts` grammar, `EDGE_EXTRACTOR_VERSION` bump, rebuild, Branded motivating line evidence, docs. Also: a `search`/`summon` spec whose zones are `hand`/`Deck`/`GY` must never match an Extra Deck monster (T1 runtime evidence: `Familiar-Possessed - Dharc`'s `add 1 Level 3 or 4 LIGHT Spellcaster from your Deck` produces a stored `searches` edge into `Ecclesia and the Dark Dragon`, a Synchro, and tops the unaided ranking at 0.49). Route: delegated.
 
 ## Verification gate (RDD off)
@@ -89,7 +89,7 @@ After each writer returns: `gentle-ai review assess --cwd <repo> --json` over th
 | Task | Status | Commit | Checks | Notes |
 |---|---|---|---|---|
 | T1 | done | `5cf2cba` | `pnpm check` green: biome clean, tsc clean, 45 files / 537 tests (baseline 518); `gentle-ai review assess` → `medium` (reason: `.gitignore` executable_change, a pre-existing untracked user edit, not part of the commit); RDD off → writer self-verification + parent spot check `pnpm check` | Authored ≈ 1,080 lines (fixture excluded), over the heuristic because the task spans domain, use case, CLI, MCP, fixture, docs and ~20 tests. Acceptance tests (a)–(e) green in `find-paths.test.ts` (50 tests) and `material-requirements.test.ts` (10). Runtime evidence below. |
-| T2 | open | — | — | — |
+| T2 | done | `83a5bf1` | `pnpm check` green: 45 files / 544 tests (537 after T1); parent spot check `pnpm check` + rebuilt CLI and read the unaided top 12 on the real catalog | Authored ≈ 320 lines. Writer disclosed the hub fan-out use-case test reached its final form after the implementation (RED then proven against the stashed base: `expected undefined to deeply equal [ 'Magician's Rod', … ]`); `missingMaterials` unit tests and the no-expansion test were RED first. |
 | T3 | open | — | — | — |
 
 ## Notes from T1
@@ -104,7 +104,18 @@ After each writer returns: `gentle-ai review assess --cwd <repo> --json` over th
   - `path "Dark Magical Curtain" "Dark Magician the Dragon Knight"`: 3 paths at 0.81 ending in a stored `searches` edge from DMoD (not a board check), so not the predicted 0 paths.
 - Open: Cyberse Contract Witch's `same Type` qualifier is still not enforced (monsters counted only); `up to N` parses as `min 0, max N`.
 
+## Notes from T2
+
+- Real catalog (147.37, extractor v1), `path "Dark Magician of Destruction" "Ecclesia and the Dark Dragon" --max-steps 4`: explored 50,000 / truncated before → 1,916 / exhaustive after (0.94 s). The user's line `DMoD > Magician's Rod > Dark Magical Curtain > Svartalf > Ecclesia [materials: Magician's Rod + Svartalf of the Nordic Alfar]` is found **without waypoints** at 0.397 (0.9 × 0.9 × 0.7 × 0.7), tied with the other Level-8 Tuner/non-Tuner pairs the engine can put on the board (Harmonizing Magician + a Level-4 "Magician" Pendulum, Skilled Red Magician + Weiss, Merlin + Infernoble Knight Captain Roland …), so it sits around rank 30 at `--limit 50`; ties break by step ids. Those ties are real lines, not noise.
+- Remaining noise in the top 10 is extractor precision, not search: #1/#2 `… --(summons 0.7)--> Familiar-Possessed - Dharc --(searches 0.7)--> Ecclesia` (a Deck search can never add a Synchro), and `Magician Navigation --(summons 0.7)--> El Shaddoll Apkallone` (a Fusion cannot be Special Summoned from the Deck). Both are the same rule: a `search`/`summon` spec whose zones are only `hand`/`Deck` must never match a Fusion/Synchro/Xyz/Link monster. Moved into T3.
+- `path "Dark Magical Curtain" "Dark Magician the Dragon Knight"`: 50,000 / truncated → 769 / exhaustive; two direct 0.63 lines plus a 0.24 line with `[materials: Dark Magician + Albion]`. `path "Diabellstar the Black Witch" "Cyberse Contract Witch" --max-steps 5`: unchanged (still hits `MAX_EXPLORED`; the Link target's `2 monsters with the same Type` gives a weak bound).
+- Deviation accepted: pruning looks only at materials, so a stored non-material edge into the target from a pruned partial can no longer close a path (documented in AGENTS.md); this is what removed the old 0.49 Dharc line.
+
 ## Next step
+
+T3 (see Tasks). Then close: README/AGENTS already describe the board model; final runtime table in the closing note.
+
+## Superseded planning note (T1 → T2)
 
 T2: decide the pruning shape from the T1 evidence. The unaided search must surface the Rod/Curtain/Svartalf line at `--max-steps 4` on the real catalog; candidate approach: when the target has a material requirement, skip expanding a partial whose board plus one more monster cannot still satisfy it (Synchro: a Tuner is needed and the remaining Level gap must be reachable), and prefer partials that already hold a fragment, before the beam cut. Measure `explored`/`truncated` before and after.
 

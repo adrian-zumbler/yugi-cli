@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { parseCatalogCard } from '../../adapters/ygoprodeck/parse-catalog-card.js';
 import type { Card } from '../../domain/card.js';
 import type { DeckEntry, DeckList } from '../../domain/deck.js';
+import { combinations } from '../../domain/deck-probabilities.js';
 import type { CardRepository } from '../ports/card-repository.js';
 import {
   AnalyzeDeck,
@@ -165,6 +166,32 @@ describe('AnalyzeDeck', () => {
     ]);
   });
 
+  it('applies tag overrides and counts bricks', async () => {
+    const result = await new AnalyzeDeck({ repository: repo }).execute({
+      deck: list({ main: [entry({ id: 1 }, 3)] }),
+      tags: { 'blue dragon': 'brick' },
+    });
+    expect(result.roles.assignments).toMatchObject([
+      { role: 'brick', source: 'tag', copies: 3 },
+    ]);
+    expect(result.probabilities.bricks).toBe(3);
+    expect(result.probabilities.deckSize).toBe(3);
+  });
+
+  it('rejects an invalid tag role or an unknown tag key', async () => {
+    const analyze = new AnalyzeDeck({ repository: repo });
+    const deck = list({ main: [entry({ id: 1 })] });
+    await expect(
+      analyze.execute({ deck, tags: { '1': 'wizard' as never } }),
+    ).rejects.toThrow(/wizard/);
+    await expect(
+      analyze.execute({ deck, tags: { Nope: 'brick' } }),
+    ).rejects.toThrow(/Nope/);
+    await expect(
+      analyze.execute({ deck, tags: { Nope: 'brick' } }),
+    ).rejects.toThrow(InvalidSearchQueryError);
+  });
+
   it('analyzes the real Elfnote deck fixture', async () => {
     const path = fileURLToPath(
       new URL(
@@ -225,7 +252,7 @@ describe('AnalyzeDeck', () => {
         [90728287, 1],
       ]),
     });
-    const { stats } = await new AnalyzeDeck({
+    const { stats, roles, probabilities } = await new AnalyzeDeck({
       repository: fakeRepository(cards),
     }).execute({ deck });
     expect(stats.counts).toEqual({
@@ -244,5 +271,31 @@ describe('AnalyzeDeck', () => {
       ['forbidden', 'extra', 50954680],
       ['forbidden', 'side', 25311006],
     ]);
+    const roleOf = (id: number) =>
+      roles.assignments.find((a) => a.card.id === id);
+    const handTraps = roles.assignments
+      .filter((a) => a.role === 'hand_trap')
+      .map((a) => [a.card.id, a.copies]);
+    expect(handTraps).toEqual([
+      [42141493, 3],
+      [84192580, 3],
+      [27204311, 2],
+      [14558128, 3],
+      [59438930, 2],
+      [94145021, 2],
+    ]);
+    expect(roles.counts.hand_trap).toBe(15);
+    for (const id of [13597785, 56651978, 12375297]) {
+      expect(roleOf(id)?.role).toBe('starter');
+    }
+    // Known parser gap: "add to your hand, or Special Summon, 1 ..." yields no
+    // searches/summons edge, so Medius the Pure falls back to extender.
+    expect(roleOf(97556336)?.role).toBe('extender');
+    expect(probabilities.deckSize).toBe(42);
+    expect(probabilities.hands.map((h) => h.handSize)).toEqual([5, 6]);
+    expect(probabilities.hands[0]?.atLeastOneHandTrap).toBeCloseTo(
+      1 - Number(combinations(27, 5)) / Number(combinations(42, 5)),
+      4,
+    );
   });
 });

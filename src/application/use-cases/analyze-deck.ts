@@ -3,6 +3,17 @@ import type { DeckEntry, DeckList } from '../../domain/deck.js';
 import { deckRefKey } from '../../domain/deck.js';
 import { buildDeckGraph, type DeckGraph } from '../../domain/deck-graph.js';
 import {
+  computeDeckProbabilities,
+  type DeckProbabilities,
+} from '../../domain/deck-probabilities.js';
+import {
+  classifyDeckRoles,
+  DECK_ROLES,
+  type DeckRoles,
+  type DeckTags,
+  normalizeTagKey,
+} from '../../domain/deck-roles.js';
+import {
   computeDeckStats,
   DECK_FORMATS,
   type DeckCard,
@@ -21,6 +32,7 @@ export interface AnalyzeDeckInput {
   deck: DeckList;
   format?: DeckFormat;
   includeSide?: boolean;
+  tags?: DeckTags;
 }
 
 export interface AnalyzeDeckResult {
@@ -29,6 +41,8 @@ export interface AnalyzeDeckResult {
   includeSide: boolean;
   stats: DeckStats;
   graph: DeckGraph;
+  roles: DeckRoles;
+  probabilities: DeckProbabilities;
 }
 
 export interface AnalyzeDeckDeps {
@@ -39,6 +53,26 @@ function addCard(target: DeckCard[], card: Card, copies: number): void {
   const existing = target.find((c) => c.card.id === card.id);
   if (existing) existing.copies += copies;
   else target.push({ card, copies });
+}
+
+function validateTags(tags: DeckTags, main: DeckCard[]): void {
+  for (const [key, role] of Object.entries(tags)) {
+    if (!(DECK_ROLES as readonly string[]).includes(role)) {
+      throw new InvalidSearchQueryError(
+        `tag "${key}" has invalid role "${role}"; expected one of ${DECK_ROLES.join(', ')}`,
+      );
+    }
+    const wanted = normalizeTagKey(key);
+    const matches = main.some(
+      ({ card }) =>
+        String(card.id) === wanted || normalizeTagKey(card.name) === wanted,
+    );
+    if (!matches) {
+      throw new InvalidSearchQueryError(
+        `tag "${key}" does not match any main deck card`,
+      );
+    }
+  }
 }
 
 export class AnalyzeDeck {
@@ -89,12 +123,19 @@ export class AnalyzeDeck {
 
     const deck: ResolvedDeck = { name: input.deck.name, main, extra, side };
     const includeSide = input.includeSide ?? false;
+    const tags = input.tags ?? {};
+    validateTags(tags, main);
+    const graph = buildDeckGraph(deck, { includeSide });
+    const roles = classifyDeckRoles(deck, graph, tags);
+    const deckSize = main.reduce((sum, c) => sum + c.copies, 0);
     return {
       deck,
       format,
       includeSide,
       stats: computeDeckStats(deck, format),
-      graph: buildDeckGraph(deck, { includeSide }),
+      graph,
+      roles,
+      probabilities: computeDeckProbabilities(roles, deckSize),
     };
   }
 }

@@ -672,6 +672,23 @@ dependencies).
   as dependencies and never import the ygoprodeck adapter; only
   `composition/container.ts` constructs `YgoprodeckDeckSource`.
 
+## Web adapter (portal)
+
+- `src/adapters/web/server.ts` serves the JSON API and static files from the
+  roots `<repo>/web` (`index.html`, `styles.css`) then `<repo>/dist/web`
+  (compiled JS). `web/src/*.ts` is a separate TypeScript project
+  (`web/tsconfig.json`, DOM lib, native ES modules, no bundler) compiled to
+  `dist/web` by `pnpm build`; relative imports there need the `.js` suffix.
+- The render functions in `web/src/render.ts` are pure (data in, HTML string
+  out), unit-tested with vitest in the node environment, and every dynamic
+  string goes through `escapeHtml` (card text is full of quotes and `<`).
+  `app.ts` is the only file that touches the DOM; keep logic worth testing in
+  `render.ts`/`input.ts`.
+- `web/src/api.ts` mirrors the API result types by hand (the web project
+  cannot import across its `rootDir`); update it whenever
+  `AnalyzeDeckResult` changes.
+- The CLI never imports the web adapter; `composition/container.ts` wires it.
+
 ## Process boundary
 
 - `src/composition/run.ts` exports `run(argv, env, io, overrides?)`, the only

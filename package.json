@@ -15,7 +15,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && tsc -p web/tsconfig.json",
     "postbuild": "chmod +x dist/main.js",
     "dev": "tsx src/main.ts",
     "test": "vitest run",
@@ -23,7 +23,7 @@
     "mcp:smoke": "node scripts/mcp-smoke.mjs",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p web/tsconfig.json --noEmit",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "pnpm": {

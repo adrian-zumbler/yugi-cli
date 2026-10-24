@@ -604,6 +604,24 @@ resulting database file is on the order of 10-15 MB for the full catalog.
 same check `status` uses) and skips the ~25 MB download when they already
 match; `--force` re-downloads regardless.
 
+## Local portal (`serve`)
+
+`yugi-cli serve [--port <n>] [--host <host>]` starts a local web portal and
+JSON API (default `127.0.0.1`, bound to loopback only). It serves:
+
+- `GET /` and static files from `<repo>/web` (HTML, CSS) and `<repo>/dist/web`
+  (the compiled `web/src` modules); `POST /api/deck` (the same analysis as
+  `deck --json`, from a deck `url`, `ydk` text, or a `list`); `GET /api/status`.
+- The portal page: paste a deck (or a ygoprodeck.com URL), pick the format,
+  optionally tag roles (`Card=role`, one per line), and read the legality,
+  statistics, roles with evidence, opening-hand odds, per-card interactions
+  with card images, and Extra Deck materials.
+
+`pnpm build` compiles the portal (`tsc -p web/tsconfig.json`) into `dist/web`;
+without a build the page loads but has no script. The portal has no CDN
+dependency and works offline, except that card images load from
+ygoprodeck.com. Run `yugi-cli sync` first so the catalog exists.
+
 ## Use with AI agents (MCP)
 
 `yugi-cli mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io/)

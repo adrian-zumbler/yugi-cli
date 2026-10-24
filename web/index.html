@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>yugi-cli portal</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header class="top">
+      <span class="brand mono">yugi-cli</span>
+      <nav class="mono">
+        <span class="nav-current">Analysis</span>
+        <button type="button" class="nav-btn" data-phase="3" disabled>3D graph</button>
+      </nav>
+      <span id="catalog" class="mono dim">catalog…</span>
+    </header>
+    <div class="layout">
+      <form id="deck-form" class="panel form">
+        <h1 class="label">Deck input</h1>
+        <label for="deck-url" class="label">ygoprodeck.com deck URL</label>
+        <input id="deck-url" type="url" placeholder="https://ygoprodeck.com/deck/…" autocomplete="off">
+        <label for="deck-text" class="label">.ydk or plain list (used when the URL is empty)</label>
+        <textarea id="deck-text" rows="10" spellcheck="false" placeholder="#main&#10;46986414&#10;&#10;or&#10;3 Ash Blossom &amp; Joyous Spring"></textarea>
+        <div class="row">
+          <div>
+            <label for="deck-format" class="label">Format</label>
+            <select id="deck-format"><option value="tcg">TCG</option><option value="ocg">OCG</option></select>
+          </div>
+          <label class="check mono"><input id="deck-side" type="checkbox"> include side</label>
+        </div>
+        <label for="deck-tags" class="label">Role tags, one Card=role per line</label>
+        <textarea id="deck-tags" rows="3" spellcheck="false" placeholder="Ash Blossom &amp; Joyous Spring=hand_trap"></textarea>
+        <button id="analyze" type="submit">Analyze</button>
+      </form>
+      <main id="results" aria-live="polite"></main>
+    </div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -61,7 +61,7 @@ Out of scope (non-goals): combo simulation / full path search inside the deck (u
 
 - [x] **T1** `domain/deck.ts`: `DeckList`/`DeckRef`/`DeckSection` types, `parseYdk(text)`, `parseDeckText(text)`, `deckRefKey`. Route: delegated writer. Checks: `pnpm vitest run src/domain/deck.test.ts`, `pnpm check`.
 - [x] **T2** `DeckSource` port + `YgoprodeckDeckSource` adapter (fake `fetch`, raw page fixture `src/adapters/ygoprodeck/fixtures/deck-page-739740.html`, `DeckSourceError`, URL validation). Route: delegated writer. Checks: adapter test, `pnpm check`.
-- [ ] **T3** `AnalyzeDeck` use case (resolve refs → `ResolvedDeck`, `CardNotFoundError`, `CatalogEmptyError`, auto-move Extra Deck frames from text lists) + `domain/deck-stats.ts` (counts, splits, legality violations). Route: delegated writer. Checks: use case + domain tests, `pnpm check`.
+- [x] **T3** `AnalyzeDeck` use case (resolve refs → `ResolvedDeck`, `CardNotFoundError`, `CatalogEmptyError`, auto-move Extra Deck frames from text lists) + `domain/deck-stats.ts` (counts, splits, legality violations). Route: delegated writer. Checks: use case + domain tests, `pnpm check`.
 - [ ] **T4** `domain/deck-graph.ts`: per-card `outgoing`/`incoming` from `extractEdges`, `materialOptions` per Extra Deck card; wired into `AnalyzeDeck`. Route: delegated writer. Checks: tests, `pnpm check`.
 - [ ] **T5** `domain/deck-roles.ts` + `domain/deck-probabilities.ts` (hypergeometric) + `tags` overrides; wired into `AnalyzeDeck`. Route: delegated writer. Checks: tests, `pnpm check`.
 - [ ] **T6** CLI `deck <file|url>` (`--json`, `--format`, `--include-side`, `--tag`), text formatter, container + `run` wiring, `program.test.ts`/`run.test.ts` updates. Route: delegated writer. Checks: command test, `run` test, `pnpm check`, acceptance run on the Elfnote deck against `~/.yugi-cli` (read-only).
@@ -83,6 +83,8 @@ Out of scope (non-goals): combo simulation / full path search inside the deck (u
 
 - **T2** route: delegated writer (sonnet). Commit `766ed6f` (`feat(deck): import deck lists from ygoprodeck deck pages`), +317/-0 across the port, `DeckSourceError`, the adapter (exported pure `parseDeckPage(html, location)`), and its test. Checks: adapter test 19 passed (red observed: module missing); `pnpm check` exit 0, 47 files / 609 tests. Parent spot check re-ran the adapter test: 19 passed. URL guard `^https?://(www\.)?ygoprodeck.com/deck/\S+$` runs before any fetch; lookalike hosts rejected.
 
+- **T3** route: delegated writer (sonnet). Commit `15ebfe8` (`feat(deck): resolve deck lists and compute deck statistics`), +906/-0 (`deck-stats.ts` 283, its test 294, `analyze-deck.ts` 96, its test 233). Checks: 2 files / 19 tests passed; `pnpm check` exit 0, 49 files / 628 tests. Parent spot check re-ran both test files: 19 passed. TDD disclosure: the writer wrote the implementation before the tests (not strict red→green); tests were then written and run, one failed on its own setup and was fixed. Acceptance numbers on the real fixture: main 42/24, extra 15/15, side 15/11, `extra.byFrame.synchro` 10, and six TCG violations (the deck is OCG-era: Called by the Grave, Elfnote Tinia, F.A. Dawn Dragster, Crystal Wing, Triple Tactics Talent Forbidden; Droll & Lock Bird 2 copies over Limited). Decisions: one `byMonsterKind` per monster (pendulum > ritual > tuner > flip > normal > effect); copy cap summed across sections; Extra Deck cards listed in `main` move to `extra`; duplicates merge by id.
+
 ## Next step
 
-T3.
+T4.

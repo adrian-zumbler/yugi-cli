@@ -1,12 +1,24 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildFtsMatch } from '../../adapters/sqlite/fts-match.js';
+import { parseCatalogCard } from '../../adapters/ygoprodeck/parse-catalog-card.js';
 import type { Card } from '../../domain/card.js';
 import type { SearchQuery } from '../../domain/search-query.js';
 import type { CardRepository } from '../ports/card-repository.js';
 import { FindInteractions } from './find-interactions.js';
 import { CardNotFoundError } from './get-card.js';
 import { CatalogEmptyError } from './search-cards.js';
+
+function loadFixtureCards(file: string): Card[] {
+  const path = fileURLToPath(
+    new URL(`../../adapters/ygoprodeck/fixtures/${file}`, import.meta.url),
+  );
+  return (
+    JSON.parse(readFileSync(path, 'utf8')) as { data: unknown[] }
+  ).data.map((dto) => parseCatalogCard(dto));
+}
 
 function makeCard(
   overrides: Partial<Card> & { id: number; name: string },
@@ -764,6 +776,35 @@ describe('FindInteractions', () => {
       expect(() => {
         db.prepare('select rowid from t where t match ?').all(expression);
       }).not.toThrow();
+    });
+  });
+
+  describe('zone precision of the it_* groups', () => {
+    const fixtureCards = [
+      ...loadFixtureCards('extra-deck-summon-sample.json'),
+      ...loadFixtureCards('synchro-material-sample.json'),
+    ];
+    const byName = (name: string): Card => {
+      const card = fixtureCards.find((c) => c.name === name);
+      if (!card) {
+        throw new Error(`Fixture card not found: ${name}`);
+      }
+      return card;
+    };
+
+    it('never reports an Extra Deck monster as a hit of a Deck search (Familiar-Possessed - Dharc must not search Ecclesia and the Dark Dragon)', async () => {
+      const dharc = byName('Familiar-Possessed - Dharc');
+      const ecclesia = byName('Ecclesia and the Dark Dragon');
+      const { repository } = fakeRepository({
+        findById: async () => dharc,
+        search: async () => ({ total: 1, cards: [ecclesia] }),
+      });
+      const useCase = new FindInteractions({ repository });
+
+      const result = await useCase.execute({ id: dharc.id });
+
+      const itSearches = result.groups.find((g) => g.group === 'it_searches');
+      expect(itSearches?.hits).toEqual([]);
     });
   });
 });

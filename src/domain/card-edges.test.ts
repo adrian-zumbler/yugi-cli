@@ -27,6 +27,25 @@ function fixtureCard(name: string): Card {
   return card;
 }
 
+const zoneFixturePath = fileURLToPath(
+  new URL(
+    '../adapters/ygoprodeck/fixtures/extra-deck-summon-sample.json',
+    import.meta.url,
+  ),
+);
+const zoneFixtureCards: Card[] = (
+  JSON.parse(readFileSync(zoneFixturePath, 'utf8')) as { data: unknown[] }
+).data.map((dto) => parseCatalogCard(dto));
+const synchroFixturePath = fileURLToPath(
+  new URL(
+    '../adapters/ygoprodeck/fixtures/synchro-material-sample.json',
+    import.meta.url,
+  ),
+);
+const synchroFixtureCards: Card[] = (
+  JSON.parse(readFileSync(synchroFixturePath, 'utf8')) as { data: unknown[] }
+).data.map((dto) => parseCatalogCard(dto));
+
 function findEdge(
   edges: CardEdge[],
   src: Card,
@@ -331,5 +350,54 @@ describe('extractEdges', () => {
     expect(edge?.evidence).toBe(
       'Must be Fusion Summoned, by banishing 1 Level 6 or higher DARK Spellcaster monster you control as material.',
     );
+  });
+});
+
+describe('extractEdges zone precision', () => {
+  const pool = [...zoneFixtureCards, ...synchroFixtureCards];
+  const byName = (name: string): Card => {
+    const card = pool.find((c) => c.name === name);
+    if (!card) {
+      throw new Error(`Fixture card not found: ${name}`);
+    }
+    return card;
+  };
+
+  it('never links a Deck search to an Extra Deck monster (Familiar-Possessed - Dharc must not search Ecclesia and the Dark Dragon)', () => {
+    const { edges } = extractEdges(pool);
+
+    expect(
+      findEdge(
+        edges,
+        byName('Familiar-Possessed - Dharc'),
+        byName('Ecclesia and the Dark Dragon'),
+        'searches',
+      ),
+    ).toBeUndefined();
+  });
+
+  it('never links a Deck summon to a Fusion monster (Magician Navigation must not summon El Shaddoll Apkallone)', () => {
+    const { edges } = extractEdges(pool);
+
+    expect(
+      findEdge(
+        edges,
+        byName('Magician Navigation'),
+        byName('El Shaddoll Apkallone'),
+        'summons',
+      ),
+    ).toBeUndefined();
+  });
+
+  it('still links an Extra Deck summon to an Extra Deck monster (Albion the Branded Dragon summons a Level 8 or lower Fusion Monster)', () => {
+    const { edges } = extractEdges(pool);
+
+    expect(
+      edges.some(
+        (edge) =>
+          edge.srcId === byName('Albion the Branded Dragon').id &&
+          edge.kind === 'summons',
+      ),
+    ).toBe(true);
   });
 });

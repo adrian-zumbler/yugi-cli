@@ -1,0 +1,576 @@
+{
+  "data": [
+    {
+      "id": 87746184,
+      "name": "Albion the Branded Dragon",
+      "typeline": ["Dragon", "Fusion", "Effect"],
+      "type": "Fusion Monster",
+      "humanReadableCardType": "Fusion Effect Monster",
+      "frameType": "fusion",
+      "desc": "\"Fallen of Albaz\" + 1 LIGHT monster\r\nIf this card is Fusion Summoned: You can Fusion Summon 1 Level 8 or lower Fusion Monster from your Extra Deck, except \"Albion the Branded Dragon\", by banishing Fusion Materials mentioned on it from your hand, field, and/or GY. During the End Phase, if this card is in the GY because it was sent there this turn: You can add to your hand or Set 1 \"Branded\" Spell/Trap directly from your Deck. You can only use each effect of \"Albion the Branded Dragon\" once per turn.",
+      "race": "Dragon",
+      "atk": 2500,
+      "def": 2000,
+      "level": 8,
+      "attribute": "DARK",
+      "archetype": "Branded",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/albion-the-branded-dragon-11852",
+      "card_sets": [
+        {
+          "set_name": "2022 Tin of the Pharaoh's Gods",
+          "set_code": "MP22-EN076",
+          "set_rarity": "Prismatic Secret Rare",
+          "set_rarity_code": "(PScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Lightning Overdrive",
+          "set_code": "LIOV-EN033",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Structure Deck: Albaz Strike",
+          "set_code": "SDAZ-EN046",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "1.61"
+        },
+        {
+          "set_name": "THE CHRONICLES DECK: The Fallen & The Virtuous (All-Foil Edition)",
+          "set_code": "CH01-EN043",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "banlist_info": { "ban_tcg": "Forbidden" },
+      "card_images": [
+        {
+          "id": 87746184,
+          "image_url": "https://images.ygoprodeck.com/images/cards/87746184.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/87746184.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/87746184.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.32",
+          "tcgplayer_price": "0.25",
+          "ebay_price": "1.60",
+          "amazon_price": "0.49",
+          "coolstuffinc_price": "0.39"
+        }
+      ]
+    },
+    {
+      "id": 95515789,
+      "name": "Blazing Cartesia, the Virtuous",
+      "typeline": ["Spellcaster", "Tuner", "Effect"],
+      "type": "Tuner Monster",
+      "humanReadableCardType": "Tuner Effect Monster",
+      "frameType": "effect",
+      "desc": "If you control \"Fallen of Albaz\" or it is in your GY: You can Special Summon this card from your hand. During the Main Phase (Quick Effect): You can Fusion Summon 1 Level 8 or higher Fusion Monster from your Extra Deck, using monsters from your hand or field as material. During the End Phase, if a Fusion Monster(s) was sent to your GY this turn: You can add this card from the GY to your hand. You can only use each effect of \"Blazing Cartesia, the Virtuous\" once per turn.",
+      "race": "Spellcaster",
+      "atk": 1500,
+      "def": 1500,
+      "level": 4,
+      "attribute": "LIGHT",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/blazing-cartesia-the-virtuous-13373",
+      "card_sets": [
+        {
+          "set_name": "25th Anniversary Tin: Dueling Heroes Mega Pack",
+          "set_code": "MP23-EN162",
+          "set_rarity": "Prismatic Secret Rare",
+          "set_rarity_code": "(PScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Battles of Legend: Terminal Revenge",
+          "set_code": "BLTR-EN080",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Darkwing Blast",
+          "set_code": "DABL-EN011",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Darkwing Blast",
+          "set_code": "DABL-EN011",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN041",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "THE CHRONICLES DECK: The Fallen & The Virtuous (All-Foil Edition)",
+          "set_code": "CH01-EN004",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 95515789,
+          "image_url": "https://images.ygoprodeck.com/images/cards/95515789.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/95515789.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/95515789.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.31",
+          "tcgplayer_price": "0.26",
+          "ebay_price": "64.95",
+          "amazon_price": "39.99",
+          "coolstuffinc_price": "9.99"
+        }
+      ]
+    },
+    {
+      "id": 44362883,
+      "name": "Branded Fusion",
+      "type": "Spell Card",
+      "humanReadableCardType": "Normal Spell",
+      "frameType": "spell",
+      "desc": "Fusion Summon 1 Fusion Monster that mentions \"Fallen of Albaz\" as material from your Extra Deck, using 2 monsters from your hand, Deck, or field as material. You cannot Special Summon from the Extra Deck, except Fusion Monsters, the turn you activate this card. You can only activate 1 \"Branded Fusion\" per turn.",
+      "race": "Normal",
+      "archetype": "Branded",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/branded-fusion-12939",
+      "card_sets": [
+        {
+          "set_name": "Battles of Legend: Terminal Revenge",
+          "set_code": "BLTR-EN111",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Battles of Legend: Terminal Revenge",
+          "set_code": "BLTR-EN111",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "OTS Tournament Pack 22",
+          "set_code": "OP22-EN002",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Structure Deck: Albaz Strike",
+          "set_code": "SDAZ-EN021",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "3.13"
+        },
+        {
+          "set_name": "THE CHRONICLES DECK: The Fallen & The Virtuous (All-Foil Edition)",
+          "set_code": "CH01-EN020",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "banlist_info": { "ban_tcg": "Limited", "ban_ocg": "Limited" },
+      "card_images": [
+        {
+          "id": 44362883,
+          "image_url": "https://images.ygoprodeck.com/images/cards/44362883.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/44362883.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/44362883.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.07",
+          "tcgplayer_price": "0.18",
+          "ebay_price": "37.00",
+          "amazon_price": "2.05",
+          "coolstuffinc_price": "3.99"
+        }
+      ]
+    },
+    {
+      "id": 50907446,
+      "name": "El Shaddoll Apkallone",
+      "typeline": ["Spellcaster", "Fusion", "Effect"],
+      "type": "Fusion Monster",
+      "humanReadableCardType": "Fusion Effect Monster",
+      "frameType": "fusion",
+      "desc": "2 \"Shaddoll\" monsters with different Attributes\r\nMust first be Fusion Summoned. Cannot be destroyed by battle. You can only use each of the following effects of \"El Shaddoll Apkallone\" once per turn.\r\n\u25cf If this card is Special Summoned: You can target 1 face-up card on the field; negate its effects.\r\n\u25cf If this card is sent to the GY: You can add 1 \"Shaddoll\" card from your Deck or GY to your hand, then discard 1 card.",
+      "race": "Spellcaster",
+      "atk": 2500,
+      "def": 2000,
+      "level": 6,
+      "attribute": "DARK",
+      "archetype": "Shaddoll",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/el-shaddoll-apkallone-10698",
+      "card_sets": [
+        {
+          "set_name": "2021 Tin of Ancient Battles",
+          "set_code": "MP21-EN246",
+          "set_rarity": "Prismatic Secret Rare",
+          "set_rarity_code": "(PScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Structure Deck: Shaddoll Showdown",
+          "set_code": "SDSH-EN045",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "1.57"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 50907446,
+          "image_url": "https://images.ygoprodeck.com/images/cards/50907446.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/50907446.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/50907446.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.51",
+          "tcgplayer_price": "0.32",
+          "ebay_price": "1.68",
+          "amazon_price": "0.75",
+          "coolstuffinc_price": "0.49"
+        }
+      ]
+    },
+    {
+      "id": 68468459,
+      "name": "Fallen of Albaz",
+      "typeline": ["Dragon", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "If this card is Normal or Special Summoned (except during the Damage Step): You can discard 1 card; Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters on either field as Fusion Material, including this card, but you cannot use other monsters you control as Fusion Material. You can only use this effect of \"Fallen of Albaz\" once per turn.",
+      "race": "Dragon",
+      "atk": 1800,
+      "def": 0,
+      "level": 4,
+      "attribute": "DARK",
+      "archetype": "Dogmatika",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/fallen-of-albaz-11098",
+      "card_sets": [
+        {
+          "set_name": "2021 Tin of Ancient Battles",
+          "set_code": "MP21-EN107",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN021",
+          "set_rarity": "Collector's Rare",
+          "set_rarity_code": "(CR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN021",
+          "set_rarity": "Platinum Secret Rare",
+          "set_rarity_code": "(PS)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN021",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN021",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN021",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN021",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "25th Anniversary Rarity Collection",
+          "set_code": "RA01-EN021",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "OTS Tournament Pack 19",
+          "set_code": "OP19-EN001",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "OTS Tournament Pack 19 (POR)",
+          "set_code": "OP19-PT001",
+          "set_rarity": "Ultimate Rare",
+          "set_rarity_code": "(UtR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Quarter Century Stampede",
+          "set_code": "RA04-EN034",
+          "set_rarity": "Quarter Century Secret Rare",
+          "set_rarity_code": "",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rise of the Duelist",
+          "set_code": "ROTD-EN011",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Structure Deck: Albaz Strike",
+          "set_code": "SDAZ-EN004",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "1.23"
+        },
+        {
+          "set_name": "THE CHRONICLES DECK: The Fallen & The Virtuous (All-Foil Edition)",
+          "set_code": "CH01-EN001",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 68468459,
+          "image_url": "https://images.ygoprodeck.com/images/cards/68468459.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/68468459.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/68468459.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.10",
+          "tcgplayer_price": "0.11",
+          "ebay_price": "38.99",
+          "amazon_price": "0.43",
+          "coolstuffinc_price": "0.39"
+        }
+      ]
+    },
+    {
+      "id": 21390858,
+      "name": "Familiar-Possessed - Dharc",
+      "typeline": ["Spellcaster", "Effect"],
+      "type": "Effect Monster",
+      "humanReadableCardType": "Effect Monster",
+      "frameType": "effect",
+      "desc": "You can Special Summon this card (from your hand or Deck) by sending 1 face-up \"Dharc the Dark Charmer\" you control and 1 face-up DARK monster you control to the Graveyard. When you do: You can add 1 Level 3 or 4 LIGHT Spellcaster-Type monster from your Deck to your hand. If this card was Special Summoned by this effect and attacks a Defense Position monster, inflict piercing Battle Damage to your opponent.",
+      "race": "Spellcaster",
+      "atk": 1850,
+      "def": 1500,
+      "level": 4,
+      "attribute": "DARK",
+      "archetype": "Charmer",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/familiar-possessed-dharc-1839",
+      "card_sets": [
+        {
+          "set_name": "Order of Chaos",
+          "set_code": "ORCS-EN033",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 21390858,
+          "image_url": "https://images.ygoprodeck.com/images/cards/21390858.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/21390858.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/21390858.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.94",
+          "tcgplayer_price": "0.40",
+          "ebay_price": "1.93",
+          "amazon_price": "1.47",
+          "coolstuffinc_price": "0.79"
+        }
+      ]
+    },
+    {
+      "id": 7922915,
+      "name": "Magician Navigation",
+      "type": "Trap Card",
+      "humanReadableCardType": "Normal Trap",
+      "frameType": "trap",
+      "desc": "Special Summon 1 \"Dark Magician\" from your hand, then Special Summon 1 Level 7 or lower DARK Spellcaster monster from your Deck. If you control \"Dark Magician\", except the turn this card was sent to the GY: You can banish this card from your GY, then target 1 face-up Spell/Trap your opponent controls; negate its effects until the end of this turn.",
+      "race": "Normal",
+      "archetype": "Dark Magician",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/magician-navigation-677",
+      "card_sets": [
+        {
+          "set_name": "2017 Mega-Tin Mega Pack",
+          "set_code": "MP17-EN110",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Dragon Decks",
+          "set_code": "LEDD-ENA29",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "3.39"
+        },
+        {
+          "set_name": "Legendary Duelists: Magical Hero",
+          "set_code": "LED6-EN011",
+          "set_rarity": "Rare",
+          "set_rarity_code": "(R)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Duelists: Season 3",
+          "set_code": "LDS3-EN098",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0.93"
+        },
+        {
+          "set_name": "The Dark Illusion",
+          "set_code": "TDIL-EN071",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 7922915,
+          "image_url": "https://images.ygoprodeck.com/images/cards/7922915.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/7922915.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/7922915.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.24",
+          "tcgplayer_price": "0.26",
+          "ebay_price": "2.95",
+          "amazon_price": "0.45",
+          "coolstuffinc_price": "0.39"
+        }
+      ]
+    },
+    {
+      "id": 44146295,
+      "name": "Mirrorjade the Iceblade Dragon",
+      "typeline": ["Wyrm", "Fusion", "Effect"],
+      "type": "Fusion Monster",
+      "humanReadableCardType": "Fusion Effect Monster",
+      "frameType": "fusion",
+      "desc": "\"Fallen of Albaz\" + 1 Fusion, Synchro, Xyz, or Link Monster\r\nYou can only control 1 \"Mirrorjade the Iceblade Dragon\". Once per turn (Quick Effect): You can send 1 Fusion Monster from your Extra Deck to the GY that mentions \"Fallen of Albaz\" as material; banish 1 monster on the field, also this card cannot use this effect next turn. If this Fusion Summoned card in its owner's control leaves the field because of an opponent's card: You can destroy all monsters your opponent controls during the End Phase of this turn.",
+      "race": "Wyrm",
+      "atk": 3000,
+      "def": 2500,
+      "level": 8,
+      "attribute": "DARK",
+      "archetype": "Albaz Dragon",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/mirrorjade-the-iceblade-dragon-12914",
+      "card_sets": [
+        {
+          "set_name": "Battles of Legend: Terminal Revenge",
+          "set_code": "BLTR-EN114",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Photon Hypernova",
+          "set_code": "PHHY-EN100",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN148",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Rarity Collection 5",
+          "set_code": "RA05-EN148",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Structure Deck: Albaz Strike",
+          "set_code": "SDAZ-EN041",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "1.99"
+        },
+        {
+          "set_name": "THE CHRONICLES DECK: The Fallen & The Virtuous (All-Foil Edition)",
+          "set_code": "CH01-EN042",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 44146295,
+          "image_url": "https://images.ygoprodeck.com/images/cards/44146295.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/44146295.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/44146295.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.18",
+          "tcgplayer_price": "0.17",
+          "ebay_price": "450.00",
+          "amazon_price": "0.57",
+          "coolstuffinc_price": "0.99"
+        }
+      ]
+    }
+  ]
+}

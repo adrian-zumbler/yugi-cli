@@ -227,7 +227,10 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   `it_searches`, `it_summons`, and `it_sets` are cards the source card itself
   can add to the hand, Special Summon, or Set, parsed from its own PSCT text
   (`add ... from your <zone> to your hand`, `Special Summon ... from your
-  <zone>`, `Set ... from your <zone>`); `it_requires` are cards satisfying the
+  <zone>`, `Set ... from your <zone>`; `Fusion/Synchro/Xyz/Link/Ritual Summon
+  ... from your <zone>` also counts as a summon). A search/summon/set from
+  only the hand and/or Deck never yields a Fusion/Synchro/Xyz/Link monster;
+  `it_requires` are cards satisfying the
   source card's own requirements — an Extra Deck material line, an in-text
   material/cost clause (`by banishing/Tributing/... <spec> you control/as
   material`), or a `you control` condition. Every group is always present,
@@ -350,7 +353,11 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   cards and is skipped (counted as `broadSpecsSkipped`) rather than
   materializing a near-useless, enormous edge set. The graph is built from
   every stored card (`CardRepository.listAll()`), never through the
-  capped `search`, so it stays complete regardless of FTS ranking.
+  capped `search`, so it stays complete regardless of FTS ranking. Extractor
+  v2 adds `Fusion/Synchro/Xyz/Link/Ritual Summon` as `summons` edges, keeps a
+  `that mentions "X"` qualifier across a zone in a cost clause (`send 1 Fusion
+  Monster from your Extra Deck to the GY that mentions "X"`), and drops
+  hand/Deck-only edges into Extra Deck monsters.
 
   Skips rebuilding when the local catalog version, the extractor version,
   and the stored edge count all already match (`--force` bypasses this).

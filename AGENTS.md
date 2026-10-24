@@ -302,6 +302,22 @@ dependencies).
   or "Sinful Spoils" Spell/Trap`), so an "or" `parseTargetSpec` already
   consumes internally (a Level window's "or higher", a race alternative) is
   never mis-split.
+- Extra Deck summon verbs: `SUMMON_PATTERN` also matches `Fusion|Synchro|
+  Xyz|Link|Ritual Summon <count> <spec> from your <zones>` as a `summon`; a
+  trailing ` as (Fusion |Synchro |Xyz |Link )?material` before the zone is
+  stripped before `parseTargetSpec` (Branded Fusion's `Fusion Monster that
+  mentions "Fallen of Albaz" as material from your Extra Deck`).
+- Mentions across a zone: `requirement-specs.ts`'s in-text cost clause folds
+  `<spec> from your <zone> (to the GY)? that mentions "X"` back into
+  `<spec> that mentions "X"` (`foldZoneBeforeMentions`) so Mirrorjade's `send 1
+  Fusion Monster from your Extra Deck to the GY that mentions "Fallen of
+  Albaz"` keeps `mentions` instead of degrading to `frames: ['Fusion']`.
+- Zone precision: `effectAllowsCard(effect, card)` (`outgoing-effects.ts`,
+  pure) rejects a Fusion/Synchro/Xyz/Link card for a search/summon/set whose
+  `from` zones are non-empty and only `hand`/`Deck`; `GY`/`banished`/`field`/
+  `Extra Deck` zones and empty zones (requirements) keep matching. It is
+  applied in BOTH `extractEdges` and `FindInteractions`' `it_*` groups on top
+  of `matchesSpec`; never re-implement it per consumer.
 - Extending the parser: a new PSCT sentence pattern (a new verb, a new zone
   wording, a new qualifier grammar) goes in `src/domain/outgoing-effects.ts`
   (its regex patterns, `parseTargetSpec`, `toSearchQuery`, `matchesSpec`) —
@@ -359,6 +375,9 @@ dependencies).
   catalog-wide and would make the graph enormous for no precision gain; a
   future path search re-parses a spec like this at query time instead of
   relying on a stored edge for it.
+- `EDGE_EXTRACTOR_VERSION` is 2: the Extra Deck summon verbs, the mentions
+  across a zone, and `effectAllowsCard` (see "Interactions") change which edges
+  a rebuild produces, so a v1 graph is rebuilt on the next `graph`.
 - Dedup and determinism: edges are deduped by `(srcId, dstId, kind)`,
   keeping the highest-confidence one; on a confidence tie, the more specific
   spec (more structured fields — see `specificityOf`) wins, e.g. Dark

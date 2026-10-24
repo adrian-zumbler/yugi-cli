@@ -9,6 +9,7 @@ import {
   type InteractionQuery,
 } from '../../domain/interaction-queries.js';
 import {
+  effectAllowsCard,
   hasStructuredField,
   matchesSpec,
   type OutgoingAction,
@@ -334,7 +335,11 @@ export class FindInteractions {
         const candidate = await this.deps.repository.findByName(
           effect.spec.name,
         );
-        if (candidate !== null && candidate.id !== source.id) {
+        if (
+          candidate !== null &&
+          candidate.id !== source.id &&
+          effectAllowsCard(effect, candidate)
+        ) {
           candidates.push({ card: candidate, evidence });
         }
         continue;
@@ -351,7 +356,11 @@ export class FindInteractions {
       }
 
       for (const candidate of cards) {
-        if (candidate.id !== source.id && matchesSpec(candidate, effect.spec)) {
+        if (
+          candidate.id !== source.id &&
+          matchesSpec(candidate, effect.spec) &&
+          effectAllowsCard(effect, candidate)
+        ) {
           candidates.push({ card: candidate, evidence });
         }
       }

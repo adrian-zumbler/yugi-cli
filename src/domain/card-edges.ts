@@ -1,8 +1,10 @@
 import type { Card } from './card.js';
 import { splitSentences } from './interaction-evidence.js';
 import {
+  effectAllowsCard,
   hasStructuredField,
   matchesSpec,
+  type OutgoingEffect,
   parseOutgoingEffects,
   type TargetSpec,
 } from './outgoing-effects.js';
@@ -43,8 +45,13 @@ export interface CardEdge {
  * `requirement-specs.ts` grammar it builds on) changes which edges a rebuild
  * produces, so `BuildCardGraph` can tell a stale graph from an up-to-date
  * one, the same way `IndexCatalog` tracks the embedding model id.
+ *
+ * v2: Extra Deck summon verbs (`Fusion/Synchro/Xyz/Link/Ritual Summon`) now
+ * produce `summons` edges, a `mentions` qualifier survives a zone in a cost
+ * clause, and a `search`/`summon`/`set` from only `hand`/`Deck` no longer
+ * reaches Extra Deck monsters (`effectAllowsCard`).
  */
-export const EDGE_EXTRACTOR_VERSION = 1;
+export const EDGE_EXTRACTOR_VERSION = 2;
 
 /**
  * A structured spec matching more than this many cards is not materialized
@@ -313,6 +320,7 @@ export function extractEdges(
     sentence: string,
     kind: EdgeKind,
     direction: (matchId: number) => { src: number; dst: number },
+    effect: OutgoingEffect,
   ): void {
     if (!hasStructuredField(spec)) {
       unresolvedSpecs++;
@@ -322,7 +330,10 @@ export function extractEdges(
 
     const candidates = selectCandidates(spec, indexes, cards);
     const matches = candidates.filter(
-      (candidate) => candidate.id !== ownerId && matchesSpec(candidate, spec),
+      (candidate) =>
+        candidate.id !== ownerId &&
+        matchesSpec(candidate, spec) &&
+        effectAllowsCard(effect, candidate),
     );
     if (matches.length > broadSpecThreshold) {
       broadSpecsSkipped++;
@@ -341,19 +352,27 @@ export function extractEdges(
     for (const effect of parseOutgoingEffects(card)) {
       const kind =
         OUTGOING_EDGE_KIND[effect.action as 'search' | 'summon' | 'set'];
-      processSpec(card.id, effect.spec, effect.sentence, kind, (matchId) => ({
-        src: card.id,
-        dst: matchId,
-      }));
+      processSpec(
+        card.id,
+        effect.spec,
+        effect.sentence,
+        kind,
+        (matchId) => ({ src: card.id, dst: matchId }),
+        effect,
+      );
     }
 
     for (const effect of parseRequirements(card)) {
       const kind: EdgeKind =
         effect.action === 'material' ? 'material_for' : 'enables';
-      processSpec(card.id, effect.spec, effect.sentence, kind, (matchId) => ({
-        src: matchId,
-        dst: card.id,
-      }));
+      processSpec(
+        card.id,
+        effect.spec,
+        effect.sentence,
+        kind,
+        (matchId) => ({ src: matchId, dst: card.id }),
+        effect,
+      );
     }
 
     const seenNames = new Set<string>();

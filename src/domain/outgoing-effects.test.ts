@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { parseCatalogCard } from '../adapters/ygoprodeck/parse-catalog-card.js';
 import type { Card } from './card.js';
 import {
+  type CardZone,
+  effectAllowsCard,
   hasStructuredField,
   matchesSpec,
+  type OutgoingEffect,
   parseOutgoingEffects,
   parseTargetSpec,
   type TargetSpec,
@@ -21,6 +24,26 @@ const fixturePath = fileURLToPath(
 const fixtureCards: Card[] = (
   JSON.parse(readFileSync(fixturePath, 'utf8')) as { data: unknown[] }
 ).data.map((dto) => parseCatalogCard(dto));
+
+const extraDeckSummonFixturePath = fileURLToPath(
+  new URL(
+    '../adapters/ygoprodeck/fixtures/extra-deck-summon-sample.json',
+    import.meta.url,
+  ),
+);
+const extraDeckSummonCards: Card[] = (
+  JSON.parse(readFileSync(extraDeckSummonFixturePath, 'utf8')) as {
+    data: unknown[];
+  }
+).data.map((dto) => parseCatalogCard(dto));
+
+function extraDeckSummonCard(name: string): Card {
+  const card = extraDeckSummonCards.find((c) => c.name === name);
+  if (!card) {
+    throw new Error(`Fixture card not found: ${name}`);
+  }
+  return card;
+}
 
 function fixtureCard(name: string): Card {
   const card = fixtureCards.find((c) => c.name === name);
@@ -831,5 +854,85 @@ describe('hasStructuredField', () => {
         mentions: 'Dark Magician',
       }),
     ).toBe(true);
+  });
+});
+
+describe('parseOutgoingEffects Extra Deck summon verbs', () => {
+  it('parses "Fusion Summon 1 Fusion Monster that mentions X as material from your Extra Deck" as a summon with a mentions spec (Branded Fusion)', () => {
+    const effects = parseOutgoingEffects(extraDeckSummonCard('Branded Fusion'));
+
+    expect(effects).toContainEqual(
+      expect.objectContaining({
+        action: 'summon',
+        from: ['Extra Deck'],
+        spec: {
+          raw: 'Fusion Monster that mentions "Fallen of Albaz"',
+          kind: 'monster',
+          frames: ['Fusion'],
+          mentions: 'Fallen of Albaz',
+        },
+      }),
+    );
+  });
+
+  it('parses a Level window Fusion Monster summoned from the Extra Deck, ignoring the trailing "except" clause (Albion the Branded Dragon)', () => {
+    const effects = parseOutgoingEffects(
+      extraDeckSummonCard('Albion the Branded Dragon'),
+    ).filter((effect) => effect.action === 'summon');
+
+    expect(effects).toEqual([
+      expect.objectContaining({
+        from: ['Extra Deck'],
+        spec: {
+          raw: 'Level 8 or lower Fusion Monster',
+          level: { max: 8 },
+          frames: ['Fusion'],
+          kind: 'monster',
+        },
+      }),
+    ]);
+  });
+
+  it('parses "Fusion Summon 1 Level 8 or higher Fusion Monster from your Extra Deck, using monsters ..." (Blazing Cartesia, the Virtuous)', () => {
+    const effects = parseOutgoingEffects(
+      extraDeckSummonCard('Blazing Cartesia, the Virtuous'),
+    ).filter((effect) => effect.action === 'summon');
+
+    expect(effects).toEqual([
+      expect.objectContaining({
+        from: ['Extra Deck'],
+        spec: {
+          raw: 'Level 8 or higher Fusion Monster',
+          level: { min: 8 },
+          frames: ['Fusion'],
+          kind: 'monster',
+        },
+      }),
+    ]);
+  });
+});
+
+describe('effectAllowsCard', () => {
+  const synchro = makeCard({
+    id: 1,
+    name: 'Test Synchro',
+    typeline: ['Spellcaster', 'Synchro', 'Effect'],
+  });
+  const effectFrom = (from: CardZone[]): OutgoingEffect => ({
+    action: 'summon',
+    from,
+    spec: { raw: 'monster', kind: 'monster' },
+    sentence: 's',
+  });
+
+  it('rejects an Extra Deck monster for hand/Deck-only zones but keeps it for GY, banished, field, Extra Deck, mixed and empty zones', () => {
+    expect(effectAllowsCard(effectFrom(['Deck']), synchro)).toBe(false);
+    expect(effectAllowsCard(effectFrom(['hand', 'Deck']), synchro)).toBe(false);
+    expect(effectAllowsCard(effectFrom(['GY']), synchro)).toBe(true);
+    expect(effectAllowsCard(effectFrom(['banished']), synchro)).toBe(true);
+    expect(effectAllowsCard(effectFrom(['field']), synchro)).toBe(true);
+    expect(effectAllowsCard(effectFrom(['Extra Deck']), synchro)).toBe(true);
+    expect(effectAllowsCard(effectFrom(['Deck', 'GY']), synchro)).toBe(true);
+    expect(effectAllowsCard(effectFrom([]), synchro)).toBe(true);
   });
 });

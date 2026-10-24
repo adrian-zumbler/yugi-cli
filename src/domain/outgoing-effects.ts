@@ -196,14 +196,23 @@ const SEARCH_PATTERN = new RegExp(
   `\\badd\\s+${COUNT_PATTERN}\\s+(.+?)\\s+from\\s+(?:your|their)\\s+(${ZONE_LIST_PATTERN})\\s+to\\s+(?:your|their)\\s+hand\\b(?:${TRAILING_MENTIONS_CLAUSE_PATTERN})?`,
   'g',
 );
+// `Special Summon` plus the four Extra Deck summon verbs and `Ritual Summon`:
+// each puts the quoted target on the field the same way for graph purposes.
+const SUMMON_VERB_PATTERN = '(?:Special|Fusion|Synchro|Xyz|Link|Ritual) Summon';
 const SUMMON_PATTERN = new RegExp(
-  `\\bSpecial Summon\\s+${COUNT_PATTERN}\\s+(.+?)\\s+from\\s+(?:your|their)\\s+(${ZONE_LIST_PATTERN})`,
+  `\\b${SUMMON_VERB_PATTERN}\\s+${COUNT_PATTERN}\\s+(.+?)\\s+from\\s+(?:your|their)\\s+(${ZONE_LIST_PATTERN})`,
   'g',
 );
 const SET_PATTERN = new RegExp(
   `\\bSet\\s+${COUNT_PATTERN}\\s+(.+?)\\s+(?:directly\\s+)?from\\s+(?:your|their)\\s+(${ZONE_LIST_PATTERN})`,
   'g',
 );
+
+// A trailing "as material" after the spec text, before the zone ("Fusion
+// Summon 1 Fusion Monster that mentions "X" as material from your Extra
+// Deck"); it describes how the summon is done, never the target itself.
+const TRAILING_AS_MATERIAL_PATTERN =
+  /\s+as\s+(?:(?:Fusion|Synchro|Xyz|Link)\s+)?[Mm]aterial$/;
 
 const ZONE_TOKEN_PATTERN = new RegExp(ZONE_NAME_PATTERN, 'g');
 
@@ -491,7 +500,9 @@ function collectMatches(
         isLast && trailingClause !== undefined
           ? `${fragment} ${trailingClause.replace(/^,?\s*/, '')}`
           : fragment;
-      const spec = parseTargetSpec(fragmentText);
+      const spec = parseTargetSpec(
+        fragmentText.replace(TRAILING_AS_MATERIAL_PATTERN, ''),
+      );
 
       if (
         spec.mentions === undefined &&
@@ -680,5 +691,29 @@ export function hasStructuredField(spec: TargetSpec): boolean {
     spec.level !== undefined ||
     spec.frames !== undefined ||
     spec.mentions !== undefined
+  );
+}
+
+const EXTRA_DECK_TYPELINE_WORDS = ['Fusion', 'Synchro', 'Xyz', 'Link'] as const;
+
+/**
+ * Zone-precision predicate shared by `extractEdges` and `FindInteractions`:
+ * a `search`/`summon`/`set` effect whose source zones are non-empty and only
+ * `hand` and/or `Deck` can never produce a Fusion/Synchro/Xyz/Link monster,
+ * since those live in the Extra Deck (`add 1 ... monster from your Deck`
+ * cannot reach a Synchro). Any other zone (`GY`, `banished`, `field`,
+ * `Extra Deck`) keeps matching them, and so does an effect with no zone
+ * (requirements). Pendulum Extra Deck cases are out of scope. Complements
+ * {@link matchesSpec}, which only checks the spec's own fields.
+ */
+export function effectAllowsCard(effect: OutgoingEffect, card: Card): boolean {
+  const onlyMainDeckZones =
+    effect.from.length > 0 &&
+    effect.from.every((zone) => zone === 'hand' || zone === 'Deck');
+  if (!onlyMainDeckZones) {
+    return true;
+  }
+  return !EXTRA_DECK_TYPELINE_WORDS.some((word) =>
+    card.typeline.includes(word),
   );
 }

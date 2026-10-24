@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Card } from '../../domain/card.js';
-import type { CardEdge } from '../../domain/card-edges.js';
+import {
+  type CardEdge,
+  EDGE_EXTRACTOR_VERSION,
+} from '../../domain/card-edges.js';
 import { CatalogVersion } from '../../domain/catalog-version.js';
 import type { CardGraphStore, GraphStatus } from '../ports/card-graph-store.js';
 import type { CardRepository } from '../ports/card-repository.js';
@@ -127,7 +130,7 @@ describe('BuildCardGraph', () => {
     });
     const { graphStore, replaceAllCalls } = fakeGraphStore({
       catalogVersion: catalogVersionKey,
-      extractorVersion: 1,
+      extractorVersion: EDGE_EXTRACTOR_VERSION,
       edgeCount: 1,
     });
     const useCase = new BuildCardGraph({ repository, graphStore });
@@ -146,7 +149,7 @@ describe('BuildCardGraph', () => {
         version: '147.19',
         updatedAt: '2026-09-26 00:00:00',
       }),
-      extractorVersion: 1,
+      extractorVersion: EDGE_EXTRACTOR_VERSION,
       edgeCount: 1,
     });
     const useCase = new BuildCardGraph({ repository, graphStore });
@@ -184,7 +187,7 @@ describe('BuildCardGraph', () => {
         version: catalogVersion.version,
         updatedAt: catalogVersion.updatedAt,
       }),
-      extractorVersion: 1,
+      extractorVersion: EDGE_EXTRACTOR_VERSION,
       edgeCount: 0,
     });
     const useCase = new BuildCardGraph({ repository, graphStore });
@@ -203,7 +206,7 @@ describe('BuildCardGraph', () => {
         version: catalogVersion.version,
         updatedAt: catalogVersion.updatedAt,
       }),
-      extractorVersion: 1,
+      extractorVersion: EDGE_EXTRACTOR_VERSION,
       edgeCount: 1,
     });
     const useCase = new BuildCardGraph({ repository, graphStore });
@@ -243,7 +246,9 @@ describe('BuildCardGraph', () => {
         evidence: 'You can add 1 "Card Target" from your Deck to your hand.',
       },
     ]);
-    expect(replaceAllCalls[0]?.status.extractorVersion).toBe(1);
+    expect(replaceAllCalls[0]?.status.extractorVersion).toBe(
+      EDGE_EXTRACTOR_VERSION,
+    );
     expect(result.report?.edgesByKind.searches).toBe(1);
     expect(result.report?.cardCount).toBe(2);
     expect(result.status.edgeCount).toBe(2);

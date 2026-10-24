@@ -112,6 +112,19 @@ const MATERIAL_CLAUSE_PATTERN = new RegExp(
   'g',
 );
 
+// `<spec> from your <zone(s)> (to the GY)? that mentions "X"`: the zone sits
+// between the kind and its mentions qualifier (real wording, e.g. Mirrorjade:
+// `send 1 Fusion Monster from your Extra Deck to the GY that mentions "Fallen
+// of Albaz" as material`). Captures the spec before the zone and the
+// qualifier after it so they can be rejoined for `parseTargetSpec`.
+const ZONE_BEFORE_MENTIONS_PATTERN =
+  /^(.+?)\s+from\s+your\s+[A-Za-z,/ ]+?(?:\s+to\s+the\s+GY)?\s+(that\s+(?:specifically\s+)?(?:lists|mentions|list|mention)\s+(?:the card\s+)?"[^"]+"(?:\s+in its text)?)$/;
+
+function foldZoneBeforeMentions(raw: string): string {
+  const match = raw.match(ZONE_BEFORE_MENTIONS_PATTERN);
+  return match ? `${match[1]} ${match[2]}` : raw;
+}
+
 /**
  * Parses an in-text material/cost clause out of one sentence, e.g. Dark
  * Magician of Destruction's "...by banishing 1 Level 6 or higher DARK
@@ -123,7 +136,7 @@ const MATERIAL_CLAUSE_PATTERN = new RegExp(
 function parseMaterialClauses(sentence: string): OutgoingEffect[] {
   const effects: OutgoingEffect[] = [];
   for (const match of sentence.matchAll(MATERIAL_CLAUSE_PATTERN)) {
-    const raw = (match[1] ?? '').trim();
+    const raw = foldZoneBeforeMentions((match[1] ?? '').trim());
     effects.push({
       action: 'material',
       from: [],

@@ -15,6 +15,18 @@ const fixtureCards: Card[] = (
   JSON.parse(readFileSync(fixturePath, 'utf8')) as { data: unknown[] }
 ).data.map((dto) => parseCatalogCard(dto));
 
+const extraDeckSummonFixturePath = fileURLToPath(
+  new URL(
+    '../adapters/ygoprodeck/fixtures/extra-deck-summon-sample.json',
+    import.meta.url,
+  ),
+);
+const extraDeckSummonCards: Card[] = (
+  JSON.parse(readFileSync(extraDeckSummonFixturePath, 'utf8')) as {
+    data: unknown[];
+  }
+).data.map((dto) => parseCatalogCard(dto));
+
 function fixtureCard(name: string): Card {
   const card = fixtureCards.find((c) => c.name === name);
   if (!card) {
@@ -268,5 +280,27 @@ describe('parseRequirements you-control condition', () => {
         sentence: probe.description,
       },
     ]);
+  });
+});
+
+describe('parseRequirements in-text cost clause with a zone before a mentions qualifier', () => {
+  it('keeps the "that mentions" qualifier when a "from your Extra Deck to the GY" zone sits between the kind and the qualifier (Mirrorjade the Iceblade Dragon)', () => {
+    const mirrorjade = extraDeckSummonCards.find(
+      (c) => c.name === 'Mirrorjade the Iceblade Dragon',
+    ) as Card;
+
+    const effects = parseRequirements(mirrorjade);
+
+    expect(effects).toContainEqual(
+      expect.objectContaining({
+        action: 'material',
+        spec: {
+          raw: 'Fusion Monster that mentions "Fallen of Albaz"',
+          kind: 'monster',
+          frames: ['Fusion'],
+          mentions: 'Fallen of Albaz',
+        },
+      }),
+    );
   });
 });

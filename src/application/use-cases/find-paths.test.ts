@@ -501,6 +501,63 @@ describe('FindPaths', () => {
       ]);
     });
 
+    it('still finds the line when a hub fans out past the beam at the last level, since a partial that can only close is checked on arrival', async () => {
+      const dmod = fixtureCard('Dark Magician of Destruction');
+      const hub = makeCard({ id: 899_998, name: 'Hub' });
+      const relay = makeCard({ id: 899_999, name: 'Relay' });
+      const fillers = Array.from({ length: 300 }, (_, i) =>
+        makeCard({ id: 900_000 + i, name: `Filler ${i}` }),
+      );
+      const cards = [...fixtureCards, hub, relay, ...fillers];
+      const edges = [
+        ...extractEdges(fixtureCards).edges,
+        edge(dmod.id, hub.id, { kind: 'summons', confidence: 1 }),
+        edge(hub.id, relay.id, { kind: 'summons', confidence: 1 }),
+        ...fillers.map((f) =>
+          edge(relay.id, f.id, { kind: 'summons', confidence: 1 }),
+        ),
+      ];
+
+      const result = await new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore(edges),
+        beamWidth: 100,
+      }).execute({
+        from: { name: 'Dark Magician of Destruction' },
+        to: { name: 'Ecclesia and the Dark Dragon' },
+        maxSteps: 4,
+        limit: 50,
+      });
+
+      const line = result.paths.find((p) => names(p) === rodCurtainSvartalf);
+      expect(
+        line?.steps
+          .at(-1)
+          ?.materials?.map((m) => m.name)
+          .sort(),
+      ).toEqual(["Magician's Rod", 'Svartalf of the Nordic Alfar']);
+    });
+
+    it('does not expand a partial whose board cannot supply the missing materials in the steps left (not counted as explored)', async () => {
+      const curtain = fixtureCard('Dark Magical Curtain');
+      const first = makeCard({ id: 910_001, name: 'Spell One' });
+      const second = makeCard({ id: 910_002, name: 'Spell Two' });
+      const result = await new FindPaths({
+        repository: fakeRepository([...fixtureCards, first, second]),
+        graphStore: fakeGraphStore([
+          edge(curtain.id, first.id, { kind: 'summons', confidence: 1 }),
+          edge(first.id, second.id, { kind: 'summons', confidence: 1 }),
+        ]),
+      }).execute({
+        from: { name: 'Dark Magical Curtain' },
+        to: { name: 'Ecclesia and the Dark Dragon' },
+        maxSteps: 3,
+      });
+
+      expect(result.explored).toBe(0);
+      expect(result.paths).toEqual([]);
+    });
+
     it('keeps the board across waypoint segments (Rod and Curtain as waypoints)', async () => {
       const result = await ecclesiaLine([
         { name: "Magician's Rod" },

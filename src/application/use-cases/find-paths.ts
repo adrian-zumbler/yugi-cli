@@ -3,6 +3,7 @@ import type { CardEdge, EdgeKind } from '../../domain/card-edges.js';
 import {
   type MaterialRequirement,
   matchMaterials,
+  missingMaterials,
   parseMaterialRequirement,
 } from '../../domain/material-requirements.js';
 import {
@@ -602,7 +603,83 @@ export class FindPaths {
       options.allowGeneric && materialRequirement === null
         ? parseRequirements(to)
         : [];
-    let frontier: Partial[] = seeds ?? [
+    // Stored edges into the target, by source: the only edges a path's last
+    // step can use, so the final check never needs the source's own edges.
+    const closers = new Map<number, CardEdge[]>();
+    for (const e of await graphStore.incoming([to.id])) {
+      if (
+        e.confidence < minConfidence ||
+        // A stored edge from the target's own material line names one
+        // fragment; the board check owns the full requirement.
+        (materialRequirement !== null &&
+          e.kind === 'material_for' &&
+          e.evidence === materialRequirement.line)
+      ) {
+        continue;
+      }
+      closers.set(e.srcId, [...(closers.get(e.srcId) ?? []), e]);
+    }
+    const paths: CardPath[] = [];
+    let explored = 0;
+
+    /** Records the best final step into `to` from `partial`, if any. */
+    const close = (partial: Partial): void => {
+      const src = cards.get(partial.currentId) as Card;
+      const final = pickFinalStep(
+        src,
+        to,
+        closers.get(partial.currentId) ?? [],
+        materialRequirement === null
+          ? matchGenericRequirement(src, to, targetSpecs, minConfidence)
+          : matchMaterialRequirement(
+              src,
+              partial.board.ids.map((id) => cards.get(id) as Card),
+              to,
+              materialRequirement,
+              minConfidence,
+            ),
+      );
+      if (final) {
+        paths.push({
+          score: partial.score * final.confidence,
+          steps: [...partial.steps, final],
+        });
+      }
+    };
+
+    /**
+     * Whether `partial` can still reach `to` within the budget: every step
+     * puts at most one monster on the board and the last one adds none, so a
+     * board missing more monsters than the steps left cannot complete the
+     * target's materials. Only an Extra Deck target has such a bound.
+     */
+    const canComplete = (partial: Partial): boolean =>
+      materialRequirement === null ||
+      missingMaterials(
+        partial.board.ids.map((id) => cards.get(id) as Card),
+        materialRequirement,
+      ) <=
+        maxSteps - partial.steps.length - 1;
+
+    /**
+     * Routes a new or seeded partial: with one step left it can only close, so
+     * it is checked on arrival and never competes for a beam slot; otherwise it
+     * joins `into` to be expanded.
+     */
+    const admit = (partial: Partial, into: Partial[]): void => {
+      const remaining = maxSteps - partial.steps.length;
+      if (remaining <= 0) {
+        return;
+      }
+      if (remaining === 1) {
+        close(partial);
+        return;
+      }
+      into.push(partial);
+    };
+
+    let frontier: Partial[] = [];
+    for (const seed of seeds ?? [
       {
         currentId: from.id,
         steps: [],
@@ -610,16 +687,13 @@ export class FindPaths {
         visited: new Set([from.id]),
         board: startingBoard(from),
       },
-    ];
-    const paths: CardPath[] = [];
-    let explored = 0;
+    ]) {
+      if (canComplete(seed)) {
+        admit(seed, frontier);
+      }
+    }
 
     while (frontier.length > 0) {
-      // A seeded partial may arrive with part of the step budget already spent.
-      frontier = frontier.filter((p) => p.steps.length < maxSteps);
-      if (frontier.length === 0) {
-        break;
-      }
       const edges = (
         await graphStore.outgoing([
           ...new Set(frontier.map((p) => p.currentId)),
@@ -643,40 +717,10 @@ export class FindPaths {
       const next: Partial[] = [];
       for (const partial of frontier) {
         const src = cards.get(partial.currentId) as Card;
-        const outgoing = edges.filter((x) => x.srcId === partial.currentId);
-        const final = pickFinalStep(
-          src,
-          to,
-          outgoing.filter(
-            (x) =>
-              x.dstId === to.id &&
-              // A stored edge from the target's own material line names one
-              // fragment; the board check below owns the full requirement.
-              !(
-                materialRequirement !== null &&
-                x.kind === 'material_for' &&
-                x.evidence === materialRequirement.line
-              ),
-          ),
-          materialRequirement === null
-            ? matchGenericRequirement(src, to, targetSpecs, minConfidence)
-            : matchMaterialRequirement(
-                src,
-                partial.board.ids.map((id) => cards.get(id) as Card),
-                to,
-                materialRequirement,
-                minConfidence,
-              ),
-        );
-        if (final) {
-          paths.push({
-            score: partial.score * final.confidence,
-            steps: [...partial.steps, final],
-          });
-        }
-        for (const e of outgoing) {
-          // Edges into `to` were already folded into `final` above.
-          if (e.dstId === to.id) {
+        close(partial);
+        for (const e of edges) {
+          // Edges into `to` were already folded into the final step above.
+          if (e.srcId !== partial.currentId || e.dstId === to.id) {
             continue;
           }
           if (!passesFormat(cards.get(e.dstId) as Card, format)) {
@@ -685,28 +729,32 @@ export class FindPaths {
           if (partial.visited.has(e.dstId)) {
             continue;
           }
+          const dst = cards.get(e.dstId) as Card;
+          const expanded: Partial = {
+            currentId: e.dstId,
+            steps: [
+              ...partial.steps,
+              {
+                from: { id: src.id, name: src.name },
+                to: { id: dst.id, name: dst.name },
+                kind: e.kind,
+                confidence: e.confidence,
+                evidence: e.evidence,
+              },
+            ],
+            score: partial.score * e.confidence,
+            visited: new Set([...partial.visited, e.dstId]),
+            board: advanceBoard(partial.board, e.kind, src, dst),
+          };
+          if (!canComplete(expanded)) {
+            continue;
+          }
           if (explored >= maxExplored) {
             truncated = true;
             break;
           }
           explored++;
-          const dst = cards.get(e.dstId) as Card;
-          const step: PathStep = {
-            from: { id: src.id, name: src.name },
-            to: { id: dst.id, name: dst.name },
-            kind: e.kind,
-            confidence: e.confidence,
-            evidence: e.evidence,
-          };
-          const steps = [...partial.steps, step];
-          const score = partial.score * e.confidence;
-          next.push({
-            currentId: e.dstId,
-            steps,
-            score,
-            visited: new Set([...partial.visited, e.dstId]),
-            board: advanceBoard(partial.board, e.kind, src, dst),
-          });
+          admit(expanded, next);
         }
       }
       next.sort((x, y) => y.score - x.score || x.currentId - y.currentId);

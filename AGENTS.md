@@ -438,7 +438,7 @@ dependencies).
   chosen Levels sum exactly to the target's Level (Xyz/Link: count and
   per-fragment filters only; Fusion: fragments only). No partial credit.
   The step has `kind: 'generic'`, evidence = the material line, confidence
-  `0.7` when every used fragment has a structured field else `0.5`, and
+  `0.7` when every used fragment has a structured field or is `non-Tuner`, else `0.5`, and
   `materials: PathCardRef[]` (`PathStep.materials`, mirrored by
   `pathStepSchema`, printed by `formatPath` as `[materials: A + B]`). Stored
   `material_for` edges into `to` whose evidence is that same material line
@@ -453,6 +453,17 @@ dependencies).
   `Partial` per combined prefix (steps, score, visited, board replayed with
   `advanceBoard`); each seed's remaining budget is `maxSteps - steps.length`,
   and the old prefix x tail combine is gone for that segment.
+- Pruning and last-level check: with a material requirement, `canComplete`
+  drops a new partial whose `missingMaterials(board, requirement)` exceeds
+  `maxSteps - steps.length - 1` (each step adds at most one monster, the final
+  step none) before it counts toward `explored`; `missingMaterials`
+  (`material-requirements.ts`) ignores the Synchro Level sum, so it is a lower
+  bound only. A partial with one step left is final-checked on arrival
+  (`admit` + `close`, using the stored edges into `to` from one
+  `graphStore.incoming([to.id])` call) and never joins the beam, so `truncated`
+  reflects only a real cut among expandable partials. Targets without a
+  material line are unchanged. Tradeoff: a stored (non-material) edge from a
+  card that is later pruned can no longer close the path.
 - Non-goals: Tribute Summons, Link rating arithmetic, Pendulum Summons,
   hand-trap/"already in hand" assumptions (no `--assume`), any rules
   simulation. When a stored edge and a generic match both reach `to` from the

@@ -399,7 +399,8 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
     There is no partial credit: half of a line yields no generic step. The
     step lists the monsters it uses in `materials`, its evidence is the
     material line, and its confidence is `0.7` when every used fragment has a
-    structured field and `0.5` when one is a bare "a monster".
+    resolved constraint (a structured field or `non-Tuner`) and `0.5` when one
+    is a bare "a monster".
   - Into any other target, the target's own in-text material/condition
     clauses (e.g. `by banishing 1 Level 6 or higher DARK Spellcaster you
     control`) are tested against the card the path reaches, as a single-card
@@ -409,6 +410,12 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
     used as a final step (it names one fragment; the board check owns the
     whole line). Where a stored edge of another kind and a generic match both
     reach `<to>`, the higher-confidence one wins.
+  - Pruning: for an Extra Deck target, a partial path is dropped (and not
+    counted in `explored`) as soon as its board is missing more monsters than
+    the steps left can add (`missingMaterials`; the last step adds none). A
+    partial with one step left can only close, so it is checked against the
+    target on arrival and never takes a beam slot: hub fan-out at the last
+    level can no longer push a coherent line out of the search.
   - Non-goals: Tribute Summons, Link rating arithmetic, hand traps or cards
     assumed to be already in hand (no `--assume`), Pendulum Summons, and any
     once-per-turn/hand-size simulation. The board is a heuristic for "could

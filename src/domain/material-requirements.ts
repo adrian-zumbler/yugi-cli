@@ -75,7 +75,7 @@ export function parseMaterialRequirement(
   };
 }
 
-/** Confidence when every fragment the materials cover has a structured field. */
+/** Confidence when every fragment the materials cover is resolved (a structured field or a non-Tuner constraint). */
 const STRUCTURED_CONFIDENCE = 0.7;
 /** Confidence when any covered fragment is a bare "a monster" part. */
 const BARE_CONFIDENCE = 0.5;
@@ -142,7 +142,8 @@ export function matchMaterials(
       }
     }
     const structured = fragments.every(
-      (f, i) => (counts[i] as number) === 0 || hasStructuredField(f.spec),
+      (f, i) =>
+        (counts[i] as number) === 0 || f.nonTuner || hasStructuredField(f.spec),
     );
     const candidate = {
       materials: chosen.map((c) => c.card),
@@ -182,4 +183,40 @@ export function satisfyMaterials(
   requirement: MaterialRequirement,
 ): Card[] | null {
   return matchMaterials(board, requirement)?.materials ?? null;
+}
+
+/**
+ * The fewest additional monsters a board still needs before `requirement`
+ * could be satisfied: the sum of every fragment's `min` minus the most slots
+ * distinct board monsters can fill. A necessary bound only: the Level sum of a
+ * Synchro is not considered, so `0` does not mean {@link satisfyMaterials}
+ * would succeed.
+ */
+export function missingMaterials(
+  board: Card[],
+  requirement: MaterialRequirement,
+): number {
+  const { fragments } = requirement;
+  const needed = fragments.reduce((total, f) => total + f.min, 0);
+  const filled = fragments.map(() => 0);
+
+  const fill = (index: number): number => {
+    if (index === board.length) {
+      return 0;
+    }
+    let best = fill(index + 1);
+    for (let f = 0; f < fragments.length; f++) {
+      const fragment = fragments[f] as MaterialFragment;
+      if (
+        (filled[f] as number) < fragment.min &&
+        fragmentAccepts(board[index] as Card, fragment)
+      ) {
+        filled[f] = (filled[f] as number) + 1;
+        best = Math.max(best, 1 + fill(index + 1));
+        filled[f] = (filled[f] as number) - 1;
+      }
+    }
+    return best;
+  };
+  return needed - fill(0);
 }

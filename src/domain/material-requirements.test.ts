@@ -5,6 +5,7 @@ import { parseCatalogCard } from '../adapters/ygoprodeck/parse-catalog-card.js';
 import type { Card } from './card.js';
 import {
   matchMaterials,
+  missingMaterials,
   parseMaterialRequirement,
   satisfyMaterials,
 } from './material-requirements.js';
@@ -179,7 +180,7 @@ describe('satisfyMaterials', () => {
 });
 
 describe('matchMaterials confidence', () => {
-  it('is 0.5 when a covered fragment has no structured field (non-Tuner) and 0.7 when every covered fragment has one', () => {
+  it('is 0.7 when every covered fragment is resolved (a non-Tuner counts) and 0.5 only for a bare one', () => {
     const ecclesia = parseMaterialRequirement(
       fixtureCard('Ecclesia and the Dark Dragon'),
     ) as NonNullable<ReturnType<typeof parseMaterialRequirement>>;
@@ -201,7 +202,41 @@ describe('matchMaterials confidence', () => {
         ],
         ecclesia,
       )?.confidence,
-    ).toBe(0.5);
+    ).toBe(0.7);
     expect(matchMaterials([hero, warrior], clay)?.confidence).toBe(0.7);
+    const witch = parseMaterialRequirement(
+      fixtureCard('Cyberse Contract Witch'),
+    ) as NonNullable<ReturnType<typeof parseMaterialRequirement>>;
+    expect(matchMaterials([hero, warrior], witch)?.confidence).toBe(0.5);
+  });
+});
+
+describe('missingMaterials', () => {
+  const ecclesia = parseMaterialRequirement(
+    fixtureCard('Ecclesia and the Dark Dragon'),
+  ) as NonNullable<ReturnType<typeof parseMaterialRequirement>>;
+  const rod = fixtureCard("Magician's Rod");
+  const svartalf = fixtureCard('Svartalf of the Nordic Alfar');
+
+  it('needs every fragment slot when the board is empty (1 Tuner + 1+ non-Tuners = 2)', () => {
+    expect(missingMaterials([], ecclesia)).toBe(2);
+  });
+
+  it('needs one more monster when the board covers one fragment (Rod as the non-Tuner)', () => {
+    expect(missingMaterials([rod], ecclesia)).toBe(1);
+  });
+
+  it('needs none once every fragment is covered, Level sum aside (Rod + Svartalf)', () => {
+    expect(missingMaterials([rod, svartalf], ecclesia)).toBe(0);
+  });
+
+  it('ignores a Spell on the board', () => {
+    expect(
+      missingMaterials([fixtureCard('Dark Magical Curtain')], ecclesia),
+    ).toBe(2);
+  });
+
+  it('never counts one card for two fragments (a lone Tuner leaves the non-Tuner slot open)', () => {
+    expect(missingMaterials([svartalf], ecclesia)).toBe(1);
   });
 });

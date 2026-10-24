@@ -60,6 +60,7 @@ export const cardShape = {
   staple: z.boolean(),
   imageUrl: z.string().nullable(),
   ygoprodeckUrl: z.string(),
+  alternateIds: z.array(z.number().int()),
 };
 
 /**

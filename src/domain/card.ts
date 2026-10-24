@@ -35,6 +35,7 @@ export interface Card {
   staple: boolean; // misc_info[0].staple === 1 (absent -> false)
   imageUrl: string | null; // card_images[0].image_url
   ygoprodeckUrl: string;
+  alternateIds: number[]; // card_images[].id excluding `id`, [] when none
 }
 
 /**

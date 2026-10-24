@@ -89,8 +89,8 @@ dependencies).
   Add a new migration with the next version number instead, even for a fix —
   existing databases must be able to migrate forward from any prior version
   without their history being rewritten.
-- Current head is v5 (`cards.generic_material`, see "Search primitives"
-  below); v4 added `card_edges`, the fixed-shape card graph table — see
+- Current head is v6 (`card_alternate_ids` + `cards.alternate_ids`, see
+  "Search primitives" below); v5 added `cards.generic_material`; v4 added `card_edges`, the fixed-shape card graph table — see
   "Card graph" below. Unlike `card_vectors` (derived, model-dependent, not
   a migration — see "Embeddings and the vector index" above), `card_edges`'s
   shape never changes across a rebuild, so it is a real migration.
@@ -126,6 +126,15 @@ dependencies).
   an FTS column, so the `cards_fts` rebuild is unaffected. Change the
   definition in `isGenericMaterial`, then add a new migration that
   recomputes the column (never edit v5).
+- Alternate-art ids (migration v6): `Card.alternateIds` holds
+  `card_images[].id` minus the primary id (deck pages and `.ydk` files may
+  cite a card by an alternate-art id). `replaceAll` writes them to
+  `card_alternate_ids` (the lookup index) and to a JSON `cards.alternate_ids`
+  column (round-trip for `listAll`/`search`). `findById` tries the exact id
+  first, then falls back to `card_alternate_ids` and returns the primary card
+  (its `id` stays the primary). v6 backfills nothing, since the ids were
+  never stored: an existing database needs `sync --force` to populate them
+  (`GetCatalogStatus` is unchanged and cannot tell the difference).
 - `CardRepository.search`/`findById`/`findByName` are the only primitives
   that read cards outside `replaceAll`. Use cases (`SearchCards`, `GetCard`)
   own validation and defaults (limit/offset, `CatalogEmptyError` when the

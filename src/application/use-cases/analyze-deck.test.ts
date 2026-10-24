@@ -43,6 +43,7 @@ function makeCard(
     staple: false,
     imageUrl: null,
     ygoprodeckUrl: 'https://ygoprodeck.com/card',
+    alternateIds: [],
     ...overrides,
   };
 }
@@ -53,7 +54,10 @@ function fakeRepository(cards: Card[]): CardRepository {
     replaceAll: async () => {},
     countCards: async () => cards.length,
     search: async () => ({ cards: [], total: 0 }),
-    findById: async (id) => cards.find((c) => c.id === id) ?? null,
+    findById: async (id) =>
+      cards.find((c) => c.id === id) ??
+      cards.find((c) => c.alternateIds.includes(id)) ??
+      null,
     findByName: async (name) =>
       cards.find((c) => c.name.toLowerCase() === name.toLowerCase()) ?? null,
     listAll: async () => cards,
@@ -92,6 +96,17 @@ describe('AnalyzeDeck', () => {
     expect(result.deck.side).toEqual([{ card: synchro, copies: 1 }]);
     expect(result.format).toBe('tcg');
     expect(result.includeSide).toBe(false);
+  });
+
+  it('resolves an alternate-art id to the primary card and merges copies', async () => {
+    const ash = makeCard({ id: 100, name: 'Ash', alternateIds: [101] });
+    const result = await new AnalyzeDeck({
+      repository: fakeRepository([ash]),
+    }).execute({
+      deck: list({ main: [entry({ id: 101 }, 2), entry({ id: 100 })] }),
+    });
+
+    expect(result.deck.main).toEqual([{ card: ash, copies: 3 }]);
   });
 
   it('throws CardNotFoundError on a miss', async () => {

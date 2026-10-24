@@ -18,6 +18,7 @@ interface RawBanlistInfo {
 }
 
 interface RawCardImage {
+  id?: unknown;
   image_url?: unknown;
 }
 
@@ -95,6 +96,23 @@ function stringArray(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v) => typeof v === 'string') : [];
 }
 
+function alternateIds(
+  images: RawCardImage[] | undefined,
+  primaryId: number,
+): number[] {
+  const ids: number[] = [];
+  for (const image of images ?? []) {
+    if (
+      typeof image.id === 'number' &&
+      image.id !== primaryId &&
+      !ids.includes(image.id)
+    ) {
+      ids.push(image.id);
+    }
+  }
+  return ids;
+}
+
 /**
  * Maps a raw YGOPRODeck `cardinfo.php` entry into a typed {@link Card}.
  * Unknown fields (`card_sets`, `card_prices`, view/vote counters, beta
@@ -159,5 +177,6 @@ export function parseCatalogCard(dto: unknown, index?: number): Card {
     staple: misc?.staple === 1,
     imageUrl: optionalString(image?.image_url),
     ygoprodeckUrl,
+    alternateIds: alternateIds(raw.card_images, id),
   };
 }

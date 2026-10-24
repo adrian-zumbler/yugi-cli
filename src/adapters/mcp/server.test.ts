@@ -66,6 +66,7 @@ function makeCard(overrides: Partial<Card> = {}): Card {
     staple: false,
     imageUrl: 'https://images.ygoprodeck.com/images/cards/4731783.jpg',
     ygoprodeckUrl: 'https://ygoprodeck.com/card/preparation-of-rites-4731783',
+    alternateIds: [],
     ...overrides,
   };
 }

@@ -40,6 +40,7 @@ function makeCard(id: number): Card {
     staple: false,
     imageUrl: null,
     ygoprodeckUrl: 'https://ygoprodeck.com/card',
+    alternateIds: [],
   };
 }
 

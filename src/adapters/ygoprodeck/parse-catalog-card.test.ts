@@ -26,6 +26,19 @@ function fixtureCard(id: number): FixtureCard {
 }
 
 describe('parseCatalogCard', () => {
+  it('collects alternate-art ids from card_images, excluding the primary id', () => {
+    const card = parseCatalogCard(fixtureCard(89631139));
+
+    expect(card.id).toBe(89631139);
+    expect(card.alternateIds).toEqual([
+      89631140, 89631141, 89631142, 89631143, 89631144, 89631145, 89631146,
+    ]);
+  });
+
+  it('returns an empty alternateIds list for a single-image card', () => {
+    expect(parseCatalogCard(fixtureCard(4731783)).alternateIds).toEqual([]);
+  });
+
   it('maps a Link monster, including link fields and null def/level', () => {
     const dto = fixtureCard(4731783);
 

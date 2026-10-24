@@ -559,6 +559,48 @@ describe('SqliteCardRepository', () => {
     expect(missing).toBeNull();
   });
 
+  it('findById() resolves an alternate-art id to the primary card and round-trips alternateIds', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    const primary: Card = {
+      ...(fixtureCards[0] as Card),
+      id: 14558127,
+      alternateIds: [14558128],
+    };
+    const other: Card = {
+      ...(fixtureCards[1] as Card),
+      id: 14558200,
+      alternateIds: [],
+    };
+    await repository.replaceAll(
+      [primary, other],
+      new CatalogVersion('147.17', '2026-09-26 04:02:10'),
+    );
+
+    const viaAlternate = await repository.findById(14558128);
+    const viaPrimary = await repository.findById(14558127);
+
+    expect(viaAlternate?.id).toBe(14558127);
+    expect(viaAlternate?.alternateIds).toEqual([14558128]);
+    expect(viaPrimary).toEqual(viaAlternate);
+    expect((await repository.listAll()).map((c) => c.alternateIds)).toEqual([
+      [14558128],
+      [],
+    ]);
+  });
+
+  it('replaceAll() drops alternate ids that are no longer in the catalog', async () => {
+    const { handle: dbHandle } = newHandle();
+    const repository = new SqliteCardRepository(dbHandle);
+    const version = new CatalogVersion('147.17', '2026-09-26 04:02:10');
+    const card = fixtureCards[0] as Card;
+    await repository.replaceAll([{ ...card, alternateIds: [777] }], version);
+
+    await repository.replaceAll([{ ...card, alternateIds: [] }], version);
+
+    expect(await repository.findById(777)).toBeNull();
+  });
+
   it('findByName() returns the matching card by exact, case-insensitive name, or null', async () => {
     const { handle: dbHandle } = newHandle();
     const repository = new SqliteCardRepository(dbHandle);
@@ -629,7 +671,7 @@ describe('cards table migration', () => {
       )
       .get();
     expect(table).toBeDefined();
-    expect(db.pragma('user_version', { simple: true })).toBe(5);
+    expect(db.pragma('user_version', { simple: true })).toBe(6);
     handle.close();
   });
 
@@ -707,7 +749,7 @@ describe('cards table migration', () => {
       )
       .get();
     expect(table).toBeDefined();
-    expect(db.pragma('user_version', { simple: true })).toBe(5);
+    expect(db.pragma('user_version', { simple: true })).toBe(6);
 
     const matches = db
       .prepare('select rowid from cards_fts where cards_fts match ?')
@@ -755,7 +797,7 @@ describe('cards table migration', () => {
       offset: 0,
     });
 
-    expect(handle.open().pragma('user_version', { simple: true })).toBe(5);
+    expect(handle.open().pragma('user_version', { simple: true })).toBe(6);
     expect(result.cards.map((card) => card.id)).toEqual([1]);
     handle.close();
   });

@@ -121,6 +121,23 @@ export const migrations: Migration[] = [
       }
     },
   },
+  {
+    // Alternate-art ids (`card_images[].id`). `cards.alternate_ids` is the
+    // JSON round-trip copy; `card_alternate_ids` is the lookup index behind
+    // `findById`. Nothing is backfilled: the ids were never stored before,
+    // so an existing database needs `sync --force` to populate them.
+    version: 6,
+    up: (db) => {
+      db.exec(`
+        ALTER TABLE cards ADD COLUMN alternate_ids TEXT NOT NULL DEFAULT '[]';
+        CREATE TABLE card_alternate_ids (
+          alternate_id INTEGER PRIMARY KEY,
+          card_id INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE
+        );
+        CREATE INDEX card_alternate_ids_card ON card_alternate_ids(card_id);
+      `);
+    },
+  },
 ];
 
 export function runMigrations(db: Database.Database): void {

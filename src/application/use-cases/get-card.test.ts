@@ -33,6 +33,7 @@ function makeCard(overrides: Partial<Card> = {}): Card {
     staple: false,
     imageUrl: null,
     ygoprodeckUrl: 'https://ygoprodeck.com/card/nekroz-kaleidoscope-4351',
+    alternateIds: [],
     ...overrides,
   };
 }

@@ -90,7 +90,9 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   database. Skips the download when the local catalog is already at the
   remote version; pass `--force` to re-download anyway. Progress
   (`Checking catalog version...`, `Downloading catalog <version>...`,
-  `Storing cards...`) is written to stderr; the result line goes to stdout:
+  `Storing cards...`) is written to stderr. Alternate-art ids (used by deck
+  pages and `.ydk` files) are stored from schema v6 on, so databases synced
+  earlier need one `sync --force` for `card <alt-id>`/`deck` to resolve them. The result line goes to stdout:
   ```
   Catalog <version> (<updatedAt>): synced <n> cards in <duration>s
   ```

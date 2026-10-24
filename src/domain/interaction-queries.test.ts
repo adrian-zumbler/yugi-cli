@@ -32,6 +32,7 @@ function makeCard(
     staple: false,
     imageUrl: null,
     ygoprodeckUrl: 'https://ygoprodeck.com/card',
+    alternateIds: [],
     ...overrides,
   };
 }

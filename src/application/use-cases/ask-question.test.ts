@@ -48,6 +48,7 @@ function makeCard(id: number, overrides: Partial<Card> = {}): Card {
     staple: false,
     imageUrl: null,
     ygoprodeckUrl: 'https://ygoprodeck.com/card',
+    alternateIds: [],
     ...overrides,
   };
 }

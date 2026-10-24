@@ -49,6 +49,8 @@ export interface CardRow {
   staple: number;
   image_url: string | null;
   ygoprodeck_url: string;
+  // Absent while migrations v2-v5 read rows, before v6 adds the column.
+  alternate_ids?: string;
 }
 
 export class SqliteCardRepository implements CardRepository {
@@ -89,25 +91,40 @@ export class SqliteCardRepository implements CardRepository {
         pendulum_scale, pendulum_description, monster_description, typeline,
         formats, ban_tcg, ban_ocg, ban_goat, konami_id, tcg_date, ocg_date,
         has_effect, md_rarity, staple, image_url, ygoprodeck_url,
-        generic_material
+        generic_material, alternate_ids
       ) values (
         @id, @name, @type, @frame_type, @human_readable_type, @description,
         @race, @archetype, @attribute, @level, @atk, @def, @link_value,
         @link_markers, @pendulum_scale, @pendulum_description,
         @monster_description, @typeline, @formats, @ban_tcg, @ban_ocg,
         @ban_goat, @konami_id, @tcg_date, @ocg_date, @has_effect, @md_rarity,
-        @staple, @image_url, @ygoprodeck_url, @generic_material
+        @staple, @image_url, @ygoprodeck_url, @generic_material,
+        @alternate_ids
       )
     `);
+    const insertAlternate = db.prepare(
+      'insert or ignore into card_alternate_ids (alternate_id, card_id) values (?, ?)',
+    );
     const upsertMeta = db.prepare(
       'insert into meta (key, value) values (@key, @value) on conflict (key) do update set value = @value',
     );
 
     const replace = db.transaction((cardsToStore: Card[]) => {
+      db.prepare('delete from card_alternate_ids').run();
       db.prepare('delete from cards').run();
 
       for (const card of cardsToStore) {
         insertCard.run(toCardRowParams(card));
+      }
+      // Primary ids win: an alternate id that is also some card's own id is
+      // never indexed (findById tries the exact id first anyway).
+      const primaryIds = new Set(cardsToStore.map((card) => card.id));
+      for (const card of cardsToStore) {
+        for (const alternateId of card.alternateIds) {
+          if (!primaryIds.has(alternateId)) {
+            insertAlternate.run(alternateId, card.id);
+          }
+        }
       }
 
       upsertMeta.run({ key: 'catalog_version', value: version.version });
@@ -151,7 +168,19 @@ export class SqliteCardRepository implements CardRepository {
       | CardRow
       | undefined;
 
-    return row ? cardRowToCard(row) : null;
+    if (row) {
+      return cardRowToCard(row);
+    }
+
+    const viaAlternate = db
+      .prepare(
+        `select cards.* from card_alternate_ids
+         join cards on cards.id = card_alternate_ids.card_id
+         where card_alternate_ids.alternate_id = ?`,
+      )
+      .get(id) as CardRow | undefined;
+
+    return viaAlternate ? cardRowToCard(viaAlternate) : null;
   }
 
   async findByName(name: string): Promise<Card | null> {
@@ -206,6 +235,7 @@ function toCardRowParams(card: Card): Record<string, unknown> {
     image_url: card.imageUrl,
     ygoprodeck_url: card.ygoprodeckUrl,
     generic_material: hasGenericMaterial(card) ? 1 : 0,
+    alternate_ids: JSON.stringify(card.alternateIds),
   };
 }
 
@@ -249,5 +279,6 @@ export function cardRowToCard(row: CardRow): Card {
     staple: row.staple === 1,
     imageUrl: row.image_url,
     ygoprodeckUrl: row.ygoprodeck_url,
+    alternateIds: JSON.parse(row.alternate_ids ?? '[]') as number[],
   };
 }

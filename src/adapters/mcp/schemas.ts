@@ -383,6 +383,7 @@ const pathStepSchema = z.object({
   kind: z.enum([...EDGE_KINDS, 'generic']),
   confidence: z.number(),
   evidence: z.string(),
+  materials: z.array(pathCardRefSchema).optional(),
 });
 
 /**

@@ -383,21 +383,44 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   under `tcg`/`ocg` a card that is Forbidden on that banlist is never used.
 
   Besides stored edges, the last step into `<to>` can be a **generic** step,
-  computed at query time: `<to>`'s own material/condition text (e.g. Cyberse
-  Contract Witch's `2 monsters with the same Type`) is parsed and tested
-  against each card the search reaches. The graph never stores such specs
-  (too broad), so this is how a path can end in "any monster". A generic step
-  is `kind: "generic"`, its evidence is `<to>`'s own sentence, and its
-  confidence is `0.5` for a bare kind or unresolved text and `0.7` for a
-  structured but broad spec. Spell/Trap kinds inside a material clause are
-  ignored (those are cost clauses such as "send 1 Spell", not material).
+  computed at query time from `<to>`'s own requirement text, which the graph
+  never stores (too broad). A path accumulates a **board** of the monsters it
+  puts on the field: the start card (if a monster); the destination of every
+  `summons` step; the destination of a `searches` step when it is a Main Deck
+  monster of Level 4 or lower, once per path (the one Normal Summon; a Level 5+
+  search stays in hand); the destination of a `material_for` step, which also
+  consumes its source. `enables`, `mentions` and `sets` leave the board alone.
+  - Into a Fusion/Synchro/Xyz/Link target the generic step is accepted only
+    when the board satisfies the target's **complete** material line: every
+    fragment covered by distinct monsters (`1`, `2`, `1+` = at least one, `up
+    to N` = at most N; `non-Tuner` = a monster without Tuner; Spells and
+    Traps never count), and for a Synchro the chosen Levels sum exactly to the
+    target's Level. Xyz and Link check counts and per-fragment filters only.
+    There is no partial credit: half of a line yields no generic step. The
+    step lists the monsters it uses in `materials`, its evidence is the
+    material line, and its confidence is `0.7` when every used fragment has a
+    structured field and `0.5` when one is a bare "a monster".
+  - Into any other target, the target's own in-text material/condition
+    clauses (e.g. `by banishing 1 Level 6 or higher DARK Spellcaster you
+    control`) are tested against the card the path reaches, as a single-card
+    check; a spec with neither a kind nor a structured field never matches,
+    and Spell/Trap kinds in a clause are ignored (cost clauses, not material).
+  - A stored `material_for` edge taken from `<to>`'s own material line is not
+    used as a final step (it names one fragment; the board check owns the
+    whole line). Where a stored edge of another kind and a generic match both
+    reach `<to>`, the higher-confidence one wins.
+  - Non-goals: Tribute Summons, Link rating arithmetic, hand traps or cards
+    assumed to be already in hand (no `--assume`), Pendulum Summons, and any
+    once-per-turn/hand-size simulation. The board is a heuristic for "could
+    these monsters plausibly be on the field", not a rules engine.
   ```
-  $ yugi-cli path "Diabellstar the Black Witch" "Cyberse Contract Witch" --limit 50
+  $ yugi-cli path "Diabellstar the Black Witch" "Cyberse Contract Witch" --via "Dark Magical Curtain" --max-steps 5
   ...
-  #34 score 0.315 (3 steps)
+  #1 score 0.284 (4 steps)
     1. Diabellstar the Black Witch --(material_for 0.7)--> Dark Magician of Destruction: "..."
     2. Dark Magician of Destruction --(searches 0.9)--> Magician's Rod: "..."
-    3. Magician's Rod --(generic 0.5)--> Cyberse Contract Witch: "2 monsters with the same Type"
+    3. Magician's Rod --(searches 0.9)--> Dark Magical Curtain: "..."
+    4. Dark Magical Curtain --(generic 0.5)--> Cyberse Contract Witch: "2 monsters with the same Type" [materials: Dark Magician of Destruction + Magician's Rod]
   ```
   **Waypoints (`--via`).** A long, low-score line can fall out of the search
   beam (and sit far below the top 50 by score even when found). `--via <card>`
@@ -410,10 +433,12 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   exceeds the budget is dropped; at most `--max-steps - 1` waypoints, none
   equal to `<from>`/`<to>` or repeated (error, exit 1). Waypoints are
   reached through stored edges only; the generic step applies only to the
-  final step into `<to>`. `--format` also applies to every waypoint. Ranking,
-  scoring and output are unchanged. Each segment keeps its best 500 paths per
-  step count, so ties at the cut can still drop a line; add a waypoint to
-  narrow it. For example, the 5-step line through Dark Magical Curtain is
+  final step into `<to>`. The last segment is **seeded** with every combined
+  prefix (its steps, score, visited cards and the board it built), so the
+  final material check sees every monster played before the last waypoint.
+  `--format` also applies to every waypoint. Ranking and scoring are
+  unchanged. Each segment keeps its best 500 paths per step count, so ties at
+  the cut can still drop a line; add a waypoint to narrow it. For example, the 5-step line through Dark Magical Curtain is
   now found (with all four hops named it is the only result):
   ```
   $ yugi-cli path "Diabellstar the Black Witch" "Cyberse Contract Witch" \
@@ -433,7 +458,8 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   outside `--limit 50`; name more waypoints to surface it.
 
   Text output is one block per path (`#<rank> score <s> (<n> steps)`, then
-  numbered `A --(<kind> <confidence>)--> B: "<evidence>"` lines); if a search
+  numbered `A --(<kind> <confidence>)--> B: "<evidence>"` lines, a generic
+  step ending in `[materials: X + Y]`); if a search
   bound cut the search (`truncated`), a final line says better paths may
   exist. `--json` prints the full result (`from`, `to`, `paths`, `explored`,
   `truncated`). Zero paths is a successful run (exit 0). Results are
@@ -553,14 +579,13 @@ exact wording with `get_card` before treating a result as a ruling — see the
 already up to date), then `card_paths` with exactly one of `fromId`/`fromName`
 and one of `toId`/`toName`. An agent gets back both full cards plus ranked
 `paths[]`, each with a `score` and `steps[]` of `{ from, to, kind,
-confidence, evidence }`, where `evidence` is the card-text sentence that
-justifies the step. For example, `{ fromName: "Diabellstar the Black Witch",
-toName: "Cyberse Contract Witch", limit: 3 }` returns up to three paths; on
-the current catalog the top one is the single step `Diabellstar the Black
-Witch -> Cyberse Contract Witch (generic, 0.5)`, and the 3-step lines through
-`Deception of the Sinful Spoils` and an Azamina card follow. A step with
-`kind: "generic"` is a broad requirement (for example `2 monsters with the
-same Type`) resolved at query time rather than a stored edge,
+confidence, evidence, materials? }`, where `evidence` is the card-text sentence that
+justifies the step and `materials` (generic steps into an Extra Deck target
+only) lists the board monsters that satisfy its full material line. For example, `{ fromName: "Diabellstar the Black Witch",
+toName: "Cyberse Contract Witch", limit: 3 }` returns up to three paths. A
+step with `kind: "generic"` is a requirement (for example `2 monsters with
+the same Type`) resolved at query time against the monsters the path has put
+on the field, rather than a stored edge,
 and `truncated: true` means the search hit its exploration cap, so the paths
 are a lower bound. To surface a long, low-score line the plain search
 buries, pass `via` (up to 5 `{ id }`/`{ name }` waypoints, in order): each
@@ -597,7 +622,7 @@ for guaranteed precision.
 | `ask_question` | `question`, `limit? (1-50)`, structured filters | `question`, `modelId`, `cards[{card, score, vectorRank, textRank}]` |
 | `card_interactions` | exactly one of `id`/`name`, `limit? (1-200)`, structured filters | one `Card` plus seven `groups[]` (`queries`, `total`, `hits[]`, `effects`, `unresolved`, `truncated`) |
 | `catalog_graph` | `force?` | `built`, `status` (`edgeCount`, ...), `report?` (only when built), `elapsedMs` |
-| `card_paths` | exactly one of `fromId`/`fromName`, exactly one of `toId`/`toName`, `maxSteps? (1-6)`, `minConfidence? (0-1)`, `limit? (1-50)`, `format?`, `via? (up to 5 of {id}/{name}, ordered waypoints)` | `from`, `to` (full `Card`s), `paths[{score, steps[{from, to, kind, confidence, evidence}]}]`, `explored`, `truncated` |
+| `card_paths` | exactly one of `fromId`/`fromName`, exactly one of `toId`/`toName`, `maxSteps? (1-6)`, `minConfidence? (0-1)`, `limit? (1-50)`, `format?`, `via? (up to 5 of {id}/{name}, ordered waypoints)` | `from`, `to` (full `Card`s), `paths[{score, steps[{from, to, kind, confidence, evidence, materials?}]}]`, `explored`, `truncated` |
 
 ### Registering with Claude Code
 

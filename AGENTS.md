@@ -420,16 +420,43 @@ dependencies).
   step confidences; ranking is score descending, then fewer steps, then the
   step destination ids, so output is deterministic; at most `limit` (default
   10, 1..50) paths are returned.
-- Query-time generic step: stored edges never include broad specs, so for
-  each frontier card the use case also tests it against the target's own
-  `parseRequirements(to)` with `matchesSpec`. A match is a final step of
-  `kind: 'generic'`, evidence is the target's own sentence, confidence `0.7`
-  for a structured spec and `0.5` for a bare kind/unresolved text, and it is
-  only ever the last step into `to`. A `material` spec whose kind is Spell or
-  Trap is skipped (it is a cost clause in the target's text, not material).
-  When a stored edge and a generic match both reach `to` from the same
-  partial path, only the higher-confidence one becomes the final step, so a
-  route never yields two near-duplicate paths.
+- Board model and query-time generic step: stored edges never include broad
+  specs, so the final step into `to` is computed at query time against a
+  *board*, the monsters the path has put on the field. `Partial` carries
+  `board` ids and `normalSummonUsed`; `advanceBoard` applies one transition
+  per step: the start card if a monster; `summons` adds its destination;
+  `searches` adds a Main Deck monster of Level <= 4 once per path (the Normal
+  Summon; higher Levels stay in hand); `material_for` adds its destination and
+  removes its source; `enables`/`mentions`/`sets` change nothing.
+- Full-material rule: when `parseMaterialRequirement(to)`
+  (`domain/material-requirements.ts`, sharing `splitMaterialLine` with
+  `parseRequirements` so line detection never diverges) is non-null, the
+  generic step comes from `matchMaterials(board, requirement)` and is
+  accepted only if distinct board monsters cover every fragment (`1`, `2`,
+  `1+`, `up to N`; `non-Tuner` excludes `Tuner` typelines; a bare fragment
+  still means "a monster", so Spells/Traps never count) and a Synchro's
+  chosen Levels sum exactly to the target's Level (Xyz/Link: count and
+  per-fragment filters only; Fusion: fragments only). No partial credit.
+  The step has `kind: 'generic'`, evidence = the material line, confidence
+  `0.7` when every used fragment has a structured field else `0.5`, and
+  `materials: PathCardRef[]` (`PathStep.materials`, mirrored by
+  `pathStepSchema`, printed by `formatPath` as `[materials: A + B]`). Stored
+  `material_for` edges into `to` whose evidence is that same material line
+  are not final-step candidates (single fragment); other stored edges and the
+  generic match still compete by confidence.
+- Targets without a material line (e.g. a Fusion whose cost clause is
+  `by banishing 1 ... you control`) keep the single-card check over
+  `parseRequirements(to)` with `matchesSpec`, confidence `0.7` structured /
+  `0.5` bare kind, Spell/Trap `material` kinds skipped, and a spec with
+  neither a kind nor a structured field never matches (fail closed).
+- Via seeding: the last segment's `searchSegment` receives `seeds`, one
+  `Partial` per combined prefix (steps, score, visited, board replayed with
+  `advanceBoard`); each seed's remaining budget is `maxSteps - steps.length`,
+  and the old prefix x tail combine is gone for that segment.
+- Non-goals: Tribute Summons, Link rating arithmetic, Pendulum Summons,
+  hand-trap/"already in hand" assumptions (no `--assume`), any rules
+  simulation. When a stored edge and a generic match both reach `to` from the
+  same partial path, only the higher-confidence one becomes the final step.
 - Bounds: `BEAM_WIDTH` (2000 best partial paths kept per level) and
   `MAX_EXPLORED` (50,000 stored-edge expansions per search); hitting either
   sets `truncated: true`. On the real catalog the path space around hubs

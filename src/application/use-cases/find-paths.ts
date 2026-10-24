@@ -1,6 +1,11 @@
 import type { Card } from '../../domain/card.js';
 import type { CardEdge, EdgeKind } from '../../domain/card-edges.js';
 import {
+  type MaterialRequirement,
+  matchMaterials,
+  parseMaterialRequirement,
+} from '../../domain/material-requirements.js';
+import {
   hasStructuredField,
   matchesSpec,
   type OutgoingEffect,
@@ -49,6 +54,8 @@ export interface PathStep {
   kind: EdgeKind | 'generic';
   confidence: number;
   evidence: string;
+  /** The board monsters that satisfy the target's full material line; only on a generic step into an Extra Deck target. */
+  materials?: PathCardRef[];
 }
 
 export interface CardPath {
@@ -192,6 +199,11 @@ function matchGenericRequirement(
     ) {
       continue;
     }
+    // A spec with neither a kind nor a structured field would accept any
+    // card, so it can never justify a step (fail closed).
+    if (kind === undefined && !hasStructuredField(effect.spec)) {
+      continue;
+    }
     if (!matchesSpec(current, effect.spec)) {
       continue;
     }
@@ -212,6 +224,91 @@ function matchGenericRequirement(
     }
   }
   return best;
+}
+
+/**
+ * The final step into an Extra Deck `to` when the path's board satisfies its
+ * complete material line, naming the materials used; `null` otherwise. The
+ * evidence is the target's own material line.
+ */
+function matchMaterialRequirement(
+  current: Card,
+  board: Card[],
+  to: Card,
+  requirement: MaterialRequirement,
+  minConfidence: number,
+): PathStep | null {
+  const match = matchMaterials(board, requirement);
+  if (match === null || match.confidence < minConfidence) {
+    return null;
+  }
+  return {
+    from: { id: current.id, name: current.name },
+    to: { id: to.id, name: to.name },
+    kind: 'generic',
+    confidence: match.confidence,
+    evidence: requirement.line,
+    materials: match.materials.map((m) => ({ id: m.id, name: m.name })),
+  };
+}
+
+/** Typeline words that put a monster in the Extra Deck. */
+const EXTRA_DECK_WORDS = ['Fusion', 'Synchro', 'Xyz', 'Link'];
+/** The most a single Normal Summon can put on the board from a search. */
+const NORMAL_SUMMON_MAX_LEVEL = 4;
+
+function isMonster(card: Card): boolean {
+  return card.attribute !== null;
+}
+
+interface Board {
+  /** Ids of the monsters on the field, order irrelevant. */
+  ids: number[];
+  /** The path's one Normal Summon is already spent. */
+  normalSummonUsed: boolean;
+}
+
+function startingBoard(from: Card): Board {
+  return { ids: isMonster(from) ? [from.id] : [], normalSummonUsed: false };
+}
+
+/**
+ * The board after one path step. A `summons` puts its destination on the
+ * field; a `searches` puts a Main Deck monster of Level 4 or lower there once
+ * per path (the Normal Summon), while a higher-Level one stays in hand; a
+ * `material_for` consumes its source and puts its destination there; every
+ * other kind leaves the board as it was.
+ */
+function advanceBoard(
+  board: Board,
+  kind: EdgeKind | 'generic',
+  src: Card,
+  dst: Card,
+): Board {
+  const add = (ids: number[]) =>
+    ids.includes(dst.id) ? ids : [...ids, dst.id];
+  switch (kind) {
+    case 'summons':
+      return isMonster(dst) ? { ...board, ids: add(board.ids) } : board;
+    case 'searches':
+      if (
+        board.normalSummonUsed ||
+        !isMonster(dst) ||
+        dst.level === null ||
+        dst.level > NORMAL_SUMMON_MAX_LEVEL ||
+        EXTRA_DECK_WORDS.some((word) => dst.typeline.includes(word))
+      ) {
+        return board;
+      }
+      return { ids: add(board.ids), normalSummonUsed: true };
+    case 'material_for':
+      return {
+        ...board,
+        ids: add(board.ids.filter((id) => id !== src.id)),
+      };
+    default:
+      return board;
+  }
 }
 
 /**
@@ -262,6 +359,7 @@ interface Partial {
   steps: PathStep[];
   score: number;
   visited: Set<number>;
+  board: Board;
 }
 
 /** Raised when a path search is attempted before a card graph has been built. */
@@ -308,6 +406,35 @@ function topPerLength(paths: CardPath[], limit: number): CardPath[] {
     taken.set(path.steps.length, count + 1);
     return count < limit;
   });
+}
+
+/**
+ * A partial for the last segment of a via search: the combined prefix's steps
+ * and score, every card it already used, and the board its steps built,
+ * replayed with the same transition the search itself applies.
+ */
+function seedFromPrefix(
+  from: Card,
+  waypoint: Card,
+  prefix: CardPath,
+  cards: Map<number, Card>,
+): Partial {
+  let board = startingBoard(from);
+  for (const step of prefix.steps) {
+    board = advanceBoard(
+      board,
+      step.kind as EdgeKind | 'generic',
+      cards.get(step.from.id) as Card,
+      cards.get(step.to.id) as Card,
+    );
+  }
+  return {
+    currentId: waypoint.id,
+    steps: prefix.steps,
+    score: prefix.score,
+    visited: new Set([from.id, ...prefix.steps.map((step) => step.to.id)]),
+    board,
+  };
 }
 
 interface SegmentOptions {
@@ -388,18 +515,20 @@ export class FindPaths {
       };
     }
 
-    // Each segment keeps at least one step for every segment after it.
+    // Each segment keeps at least one step for every segment after it. The
+    // last segment is seeded with the combined prefixes (and the board each one
+    // built) so the final material check sees every card played so far.
     let explored = 0;
     let truncated = false;
     let combined: CardPath[] = [{ score: 1, steps: [] }];
-    for (let i = 0; i < chain.length - 1; i++) {
-      const last = i === chain.length - 2;
+    const lastIndex = chain.length - 2;
+    for (let i = 0; i < lastIndex; i++) {
       const segment = await this.searchSegment(
         chain[i] as Card,
         chain[i + 1] as Card,
-        maxSteps - (chain.length - 2 - i),
+        maxSteps - (lastIndex - i),
         cards,
-        { minConfidence, format: input.format, allowGeneric: last },
+        { minConfidence, format: input.format, allowGeneric: false },
         SEGMENT_PATH_LIMIT,
       );
       explored += segment.explored;
@@ -425,16 +554,29 @@ export class FindPaths {
       }
       combined = topPerLength(next, SEGMENT_PATH_LIMIT);
       if (combined.length === 0) {
-        break;
+        return { from, to, paths: [], explored, truncated };
       }
     }
+
+    const seeds = combined.map((prefix) =>
+      seedFromPrefix(from, chain[lastIndex] as Card, prefix, cards),
+    );
+    const last = await this.searchSegment(
+      chain[lastIndex] as Card,
+      to,
+      maxSteps,
+      cards,
+      { minConfidence, format: input.format, allowGeneric: true },
+      SEGMENT_PATH_LIMIT,
+      seeds,
+    );
 
     return {
       from,
       to,
-      paths: combined.slice(0, limit),
-      explored,
-      truncated,
+      paths: rankPaths(last.paths).slice(0, limit),
+      explored: explored + last.explored,
+      truncated: truncated || last.truncated,
     };
   }
 
@@ -446,20 +588,38 @@ export class FindPaths {
     cards: Map<number, Card>,
     options: SegmentOptions,
     pathLimit?: number,
+    seeds?: Partial[],
   ): Promise<SegmentResult> {
     const { repository, graphStore } = this.deps;
     const { minConfidence, format } = options;
     const beamWidth = this.deps.beamWidth ?? BEAM_WIDTH;
     const maxExplored = this.deps.maxExplored ?? MAX_EXPLORED;
     let truncated = false;
-    const targetSpecs = options.allowGeneric ? parseRequirements(to) : [];
-    let frontier: Partial[] = [
-      { currentId: from.id, steps: [], score: 1, visited: new Set([from.id]) },
+    const materialRequirement = options.allowGeneric
+      ? parseMaterialRequirement(to)
+      : null;
+    const targetSpecs =
+      options.allowGeneric && materialRequirement === null
+        ? parseRequirements(to)
+        : [];
+    let frontier: Partial[] = seeds ?? [
+      {
+        currentId: from.id,
+        steps: [],
+        score: 1,
+        visited: new Set([from.id]),
+        board: startingBoard(from),
+      },
     ];
     const paths: CardPath[] = [];
     let explored = 0;
 
-    for (let level = 0; level < maxSteps && frontier.length > 0; level++) {
+    while (frontier.length > 0) {
+      // A seeded partial may arrive with part of the step budget already spent.
+      frontier = frontier.filter((p) => p.steps.length < maxSteps);
+      if (frontier.length === 0) {
+        break;
+      }
       const edges = (
         await graphStore.outgoing([
           ...new Set(frontier.map((p) => p.currentId)),
@@ -487,8 +647,26 @@ export class FindPaths {
         const final = pickFinalStep(
           src,
           to,
-          outgoing.filter((x) => x.dstId === to.id),
-          matchGenericRequirement(src, to, targetSpecs, minConfidence),
+          outgoing.filter(
+            (x) =>
+              x.dstId === to.id &&
+              // A stored edge from the target's own material line names one
+              // fragment; the board check below owns the full requirement.
+              !(
+                materialRequirement !== null &&
+                x.kind === 'material_for' &&
+                x.evidence === materialRequirement.line
+              ),
+          ),
+          materialRequirement === null
+            ? matchGenericRequirement(src, to, targetSpecs, minConfidence)
+            : matchMaterialRequirement(
+                src,
+                partial.board.ids.map((id) => cards.get(id) as Card),
+                to,
+                materialRequirement,
+                minConfidence,
+              ),
         );
         if (final) {
           paths.push({
@@ -527,6 +705,7 @@ export class FindPaths {
             steps,
             score,
             visited: new Set([...partial.visited, e.dstId]),
+            board: advanceBoard(partial.board, e.kind, src, dst),
           });
         }
       }

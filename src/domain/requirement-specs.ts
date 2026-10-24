@@ -42,31 +42,61 @@ function extractMaterialLine(card: Card): string | null {
   return firstLine;
 }
 
+/** One ` + `-separated part of an Extra Deck material line. */
+export interface MaterialLinePart {
+  /** The part's own leading quantity (`1`, `1+`, `2`, `up to 2`), `null` when it has none. */
+  count: string | null;
+  /** The part with its leading quantity removed, ready for `parseTargetSpec`. */
+  text: string;
+}
+
 /**
- * Parses `card`'s Extra Deck material line (see {@link extractMaterialLine}),
- * split on ` + ` into one target spec per material part, each with its own
- * leading count stripped before parsing. Real material lines mix structured
- * parts (`"Sinful Spoils" monster`, `2 Level 4 monsters`, `1 Tuner`) with
- * generic ones (`1+ non-Tuner monsters`, `2 monsters with the same Type`)
- * that only resolve as far as `parseTargetSpec`'s existing grammar goes — a
- * bare kind or an unrecognized qualifier (`non-Tuner`, `with the same Type`)
- * stays in `raw` only, same as every other target spec in this codebase.
+ * Detects `card`'s Extra Deck material line (see {@link extractMaterialLine})
+ * and splits it on ` + ` into its parts, each with its leading quantity
+ * separated from the spec text. The single place that decides what a material
+ * line is, shared by `parseRequirements` and `material-requirements.ts` so the
+ * two never disagree. `null` when `card` has no material line.
+ */
+export function splitMaterialLine(
+  card: Card,
+): { line: string; parts: MaterialLinePart[] } | null {
+  const line = extractMaterialLine(card);
+  if (line === null) {
+    return null;
+  }
+  const parts = line.split(' + ').map((part) => {
+    const trimmed = part.trim();
+    const count =
+      trimmed.match(LEADING_COUNT_STRIP_PATTERN)?.[0].trim() ?? null;
+    return {
+      count,
+      text: trimmed.replace(LEADING_COUNT_STRIP_PATTERN, ''),
+    };
+  });
+  return { line, parts };
+}
+
+/**
+ * Parses `card`'s Extra Deck material line into one target spec per material
+ * part, each with its own leading count stripped before parsing. Real material
+ * lines mix structured parts (`"Sinful Spoils" monster`, `2 Level 4 monsters`,
+ * `1 Tuner`) with generic ones (`1+ non-Tuner monsters`, `2 monsters with the
+ * same Type`) that only resolve as far as `parseTargetSpec`'s existing grammar
+ * goes — a bare kind or an unrecognized qualifier (`non-Tuner`, `with the same
+ * Type`) stays in `raw` only, same as every other target spec in this codebase.
  */
 function parseMaterialLine(card: Card): OutgoingEffect[] {
-  const materialLine = extractMaterialLine(card);
-  if (materialLine === null) {
+  const split = splitMaterialLine(card);
+  if (split === null) {
     return [];
   }
 
-  return materialLine.split(' + ').map((part) => {
-    const raw = part.trim().replace(LEADING_COUNT_STRIP_PATTERN, '');
-    return {
-      action: 'material',
-      from: [],
-      spec: parseTargetSpec(raw),
-      sentence: materialLine,
-    };
-  });
+  return split.parts.map((part) => ({
+    action: 'material',
+    from: [],
+    spec: parseTargetSpec(part.text),
+    sentence: split.line,
+  }));
 }
 
 const MATERIAL_CLAUSE_VERBS =

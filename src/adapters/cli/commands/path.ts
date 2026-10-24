@@ -30,8 +30,12 @@ function formatPath(path: CardPath, index: number): string {
     `#${index + 1} score ${path.score.toFixed(3)} (${path.steps.length} ${path.steps.length === 1 ? 'step' : 'steps'})`,
   ];
   path.steps.forEach((step, i) => {
+    const materials =
+      step.materials === undefined
+        ? ''
+        : ` [materials: ${step.materials.map((m) => m.name).join(' + ')}]`;
     lines.push(
-      `  ${i + 1}. ${step.from.name} --(${step.kind} ${step.confidence})--> ${step.to.name}: "${step.evidence}"`,
+      `  ${i + 1}. ${step.from.name} --(${step.kind} ${step.confidence})--> ${step.to.name}: "${step.evidence}"${materials}`,
     );
   });
   return lines.join('\n');

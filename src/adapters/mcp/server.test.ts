@@ -1432,6 +1432,38 @@ describe('buildMcpServer', () => {
     await close();
   });
 
+  it('card_paths returns the materials of a generic step in structuredContent', async () => {
+    const result = makePathsResult();
+    const last = result.paths[0]?.steps[1];
+    if (last) {
+      last.materials = [
+        { id: 47, name: 'Diabellstar the Black Witch' },
+        { id: 50, name: 'Middle Card' },
+      ];
+    }
+    const { client, close } = await connectedClient(
+      baseDeps({
+        findPaths: {
+          execute: async () => result,
+        } as unknown as FindPaths,
+      }),
+    );
+
+    const response = await client.callTool({
+      name: 'card_paths',
+      arguments: { fromId: 47, toId: 99 },
+    });
+
+    expect(response.isError).toBeFalsy();
+    expect(response.structuredContent).toEqual(result);
+    expect(
+      (response.structuredContent as FindPathsResult).paths[0]?.steps[1]
+        ?.materials,
+    ).toHaveLength(2);
+
+    await close();
+  });
+
   it('card_paths rejects out-of-range maxSteps before reaching the use case', async () => {
     const { client, close } = await connectedClient(baseDeps());
 

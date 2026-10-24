@@ -1,0 +1,123 @@
+{
+  "data": [
+    {
+      "id": 78397661,
+      "name": "Ecclesia and the Dark Dragon",
+      "typeline": ["Spellcaster", "Synchro", "Effect"],
+      "type": "Synchro Monster",
+      "humanReadableCardType": "Synchro Effect Monster",
+      "frameType": "synchro",
+      "desc": "1 Tuner + 1+ non-Tuners\r\nDuring the Main Phase (Quick Effect): You can banish this card (until the End Phase), and if you do, Special Summon 1 \"Fallen of Albaz\" or 1 Level 4 or lower monster that mentions it from your Deck or GY. If this card is in your GY: You can target 1 Level 8 Fusion Monster in your GY or banishment and 1 card on the field; shuffle both of those cards and this card into the Deck. You can only use each effect of \"Ecclesia and the Dark Dragon\" once per turn.",
+      "race": "Spellcaster",
+      "atk": 2500,
+      "def": 2500,
+      "level": 8,
+      "attribute": "LIGHT",
+      "archetype": "Ecclesia",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/ecclesia-and-the-dark-dragon-15372",
+      "card_sets": [
+        {
+          "set_name": "Burst Protocol",
+          "set_code": "BPRO-EN041",
+          "set_rarity": "Secret Rare",
+          "set_rarity_code": "(ScR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Burst Protocol",
+          "set_code": "BPRO-EN041",
+          "set_rarity": "Starlight Rare",
+          "set_rarity_code": "(StR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 78397661,
+          "image_url": "https://images.ygoprodeck.com/images/cards/78397661.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/78397661.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/78397661.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "30.35",
+          "tcgplayer_price": "43.08",
+          "ebay_price": "0.00",
+          "amazon_price": "0.00",
+          "coolstuffinc_price": "0.00"
+        }
+      ]
+    },
+    {
+      "id": 77060848,
+      "name": "Svartalf of the Nordic Alfar",
+      "typeline": ["Spellcaster", "Tuner", "Effect"],
+      "type": "Tuner Monster",
+      "humanReadableCardType": "Tuner Effect Monster",
+      "frameType": "effect",
+      "desc": "When this card is Normal Summoned: You can target 1 \"Nordic\" monster in your GY; add that target to your hand.",
+      "race": "Spellcaster",
+      "atk": 1400,
+      "def": 1600,
+      "level": 5,
+      "attribute": "DARK",
+      "archetype": "Nordic",
+      "ygoprodeck_url": "https://ygoprodeck.com/card/svartalf-of-the-nordic-alfar-6485",
+      "card_sets": [
+        {
+          "set_name": "Legendary Collection 5D's Mega Pack",
+          "set_code": "LC5D-EN182",
+          "set_rarity": "Ultra Rare",
+          "set_rarity_code": "(UR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Legendary Hero Decks",
+          "set_code": "LEHD-ENB07",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "1.03"
+        },
+        {
+          "set_name": "Star Pack 2014",
+          "set_code": "SP14-EN046",
+          "set_rarity": "Common",
+          "set_rarity_code": "(C)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Star Pack 2014",
+          "set_code": "SP14-EN046",
+          "set_rarity": "Starfoil Rare",
+          "set_rarity_code": "(SFR)",
+          "set_price": "0"
+        },
+        {
+          "set_name": "Storm of Ragnarok",
+          "set_code": "STOR-EN015",
+          "set_rarity": "Super Rare",
+          "set_rarity_code": "(SR)",
+          "set_price": "0"
+        }
+      ],
+      "card_images": [
+        {
+          "id": 77060848,
+          "image_url": "https://images.ygoprodeck.com/images/cards/77060848.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/77060848.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/77060848.jpg"
+        }
+      ],
+      "card_prices": [
+        {
+          "cardmarket_price": "0.06",
+          "tcgplayer_price": "0.14",
+          "ebay_price": "0.99",
+          "amazon_price": "0.25",
+          "coolstuffinc_price": "0.25"
+        }
+      ]
+    }
+  ]
+}

@@ -8,19 +8,29 @@ import { CatalogVersion } from '../../domain/catalog-version.js';
 import type { CardGraphStore, GraphStatus } from '../ports/card-graph-store.js';
 import type { CardRepository } from '../ports/card-repository.js';
 import { encodeCatalogVersion } from './build-card-graph.js';
-import { FindPaths, GraphMissingError, GraphStaleError } from './find-paths.js';
+import {
+  type CardPath,
+  FindPaths,
+  type FindPathsResult,
+  GraphMissingError,
+  GraphStaleError,
+} from './find-paths.js';
 import { CardNotFoundError } from './get-card.js';
 import { CatalogEmptyError, InvalidSearchQueryError } from './search-cards.js';
 
-const fixturePath = fileURLToPath(
-  new URL(
-    '../../adapters/ygoprodeck/fixtures/outgoing-effects-sample.json',
-    import.meta.url,
-  ),
-);
-const fixtureCards: Card[] = (
-  JSON.parse(readFileSync(fixturePath, 'utf8')) as { data: unknown[] }
-).data.map((dto) => parseCatalogCard(dto));
+function loadFixture(file: string): Card[] {
+  const path = fileURLToPath(
+    new URL(`../../adapters/ygoprodeck/fixtures/${file}`, import.meta.url),
+  );
+  return (
+    JSON.parse(readFileSync(path, 'utf8')) as { data: unknown[] }
+  ).data.map((dto) => parseCatalogCard(dto));
+}
+
+const fixtureCards: Card[] = [
+  ...loadFixture('outgoing-effects-sample.json'),
+  ...loadFixture('synchro-material-sample.json'),
+];
 
 function fixtureCard(name: string): Card {
   const card = fixtureCards.find((c) => c.name === name);
@@ -322,7 +332,7 @@ describe('FindPaths', () => {
     );
   });
 
-  it("adds a query-time generic final step when a card satisfies the target's own requirement spec", async () => {
+  it("adds no generic final step when the path holds fewer monsters than the target's full material line needs (Magician's Rod alone no longer reaches Cyberse Contract Witch)", async () => {
     const rod = fixtureCard("Magician's Rod");
     const witch = fixtureCard('Cyberse Contract Witch');
     const useCase = new FindPaths({
@@ -335,26 +345,17 @@ describe('FindPaths', () => {
       to: { id: witch.id },
     });
 
-    expect(result.paths).toHaveLength(1);
-    expect(result.paths[0]?.score).toBeCloseTo(0.5);
-    expect(result.paths[0]?.steps).toEqual([
-      {
-        from: { id: rod.id, name: rod.name },
-        to: { id: witch.id, name: witch.name },
-        kind: 'generic',
-        confidence: 0.5,
-        evidence: '2 monsters with the same Type',
-      },
-    ]);
+    expect(result.paths).toEqual([]);
   });
 
-  it('keeps one final step per path when both a stored edge and a generic match reach the target', async () => {
+  it('adds a query-time generic final step naming the materials once the board covers the target full material line', async () => {
     const rod = fixtureCard("Magician's Rod");
+    const magician = fixtureCard('Dark Magician');
     const witch = fixtureCard('Cyberse Contract Witch');
     const useCase = new FindPaths({
       repository: fakeRepository(fixtureCards),
       graphStore: fakeGraphStore([
-        edge(rod.id, witch.id, { kind: 'summons', confidence: 0.9 }),
+        edge(rod.id, magician.id, { kind: 'summons', confidence: 0.9 }),
       ]),
     });
 
@@ -364,8 +365,41 @@ describe('FindPaths', () => {
     });
 
     expect(result.paths).toHaveLength(1);
-    expect(result.paths[0]?.steps[0]?.kind).toBe('summons');
-    expect(result.paths[0]?.score).toBeCloseTo(0.9);
+    expect(result.paths[0]?.score).toBeCloseTo(0.45);
+    expect(result.paths[0]?.steps.at(-1)).toEqual({
+      from: { id: magician.id, name: magician.name },
+      to: { id: witch.id, name: witch.name },
+      kind: 'generic',
+      confidence: 0.5,
+      evidence: '2 monsters with the same Type',
+      materials: [
+        { id: rod.id, name: rod.name },
+        { id: magician.id, name: magician.name },
+      ],
+    });
+  });
+
+  it('keeps one final step per path when both a stored edge and a generic match reach the target (a two-monster board now backs the generic match)', async () => {
+    const rod = fixtureCard("Magician's Rod");
+    const magician = fixtureCard('Dark Magician');
+    const witch = fixtureCard('Cyberse Contract Witch');
+    const useCase = new FindPaths({
+      repository: fakeRepository(fixtureCards),
+      graphStore: fakeGraphStore([
+        edge(rod.id, magician.id, { kind: 'summons', confidence: 0.9 }),
+        edge(magician.id, witch.id, { kind: 'summons', confidence: 0.9 }),
+      ]),
+    });
+
+    const result = await useCase.execute({
+      from: { id: rod.id },
+      to: { id: witch.id },
+    });
+
+    expect(result.paths).toHaveLength(1);
+    expect(result.paths[0]?.steps.at(-1)?.kind).toBe('summons');
+    expect(result.paths[0]?.steps.at(-1)?.materials).toBeUndefined();
+    expect(result.paths[0]?.score).toBeCloseTo(0.81);
   });
 
   it('does not treat a Spell as satisfying a monster-material requirement of the target', async () => {
@@ -386,10 +420,13 @@ describe('FindPaths', () => {
 
   it('drops a generic step whose confidence is below minConfidence', async () => {
     const rod = fixtureCard("Magician's Rod");
+    const magician = fixtureCard('Dark Magician');
     const witch = fixtureCard('Cyberse Contract Witch');
     const useCase = new FindPaths({
       repository: fakeRepository(fixtureCards),
-      graphStore: fakeGraphStore([]),
+      graphStore: fakeGraphStore([
+        edge(rod.id, magician.id, { kind: 'summons', confidence: 0.9 }),
+      ]),
     });
 
     const result = await useCase.execute({
@@ -430,6 +467,133 @@ describe('FindPaths', () => {
       'material_for,searches,searches,summons,generic',
       0.198,
     ]);
+  });
+
+  describe('Extra Deck materials against the path board', () => {
+    const ecclesiaLine = async (
+      via: { name: string }[] = [],
+    ): Promise<FindPathsResult> =>
+      new FindPaths({
+        repository: fakeRepository(fixtureCards),
+        graphStore: fakeGraphStore(extractEdges(fixtureCards).edges),
+      }).execute({
+        from: { name: 'Dark Magician of Destruction' },
+        to: { name: 'Ecclesia and the Dark Dragon' },
+        ...(via.length > 0 ? { via } : {}),
+        maxSteps: 4,
+        limit: 50,
+      });
+    const names = (path: CardPath) =>
+      path.steps.map((s) => s.to.name).join('>');
+    const rodCurtainSvartalf =
+      "Magician's Rod>Dark Magical Curtain>Svartalf of the Nordic Alfar>Ecclesia and the Dark Dragon";
+
+    it('finds the Rod, Curtain, Svartalf line into Ecclesia without waypoints and names the materials it uses', async () => {
+      const result = await ecclesiaLine();
+
+      const line = result.paths.find((p) => names(p) === rodCurtainSvartalf);
+      const final = line?.steps.at(-1);
+      expect(final?.kind).toBe('generic');
+      expect(final?.evidence).toBe('1 Tuner + 1+ non-Tuners');
+      expect(final?.materials?.map((m) => m.name).sort()).toEqual([
+        "Magician's Rod",
+        'Svartalf of the Nordic Alfar',
+      ]);
+    });
+
+    it('keeps the board across waypoint segments (Rod and Curtain as waypoints)', async () => {
+      const result = await ecclesiaLine([
+        { name: "Magician's Rod" },
+        { name: 'Dark Magical Curtain' },
+      ]);
+
+      const line = result.paths.find((p) => names(p) === rodCurtainSvartalf);
+      expect(
+        line?.steps
+          .at(-1)
+          ?.materials?.map((m) => m.name)
+          .sort(),
+      ).toEqual(["Magician's Rod", 'Svartalf of the Nordic Alfar']);
+      expect(
+        result.paths.every((p) =>
+          ["Magician's Rod", 'Dark Magical Curtain'].every((w) =>
+            p.steps.some((s) => s.to.name === w),
+          ),
+        ),
+      ).toBe(true);
+    });
+
+    it('yields no path when the Tuner on the board has no Level-compatible non-Tuner (Dark Magician 7 + Svartalf 5 is not 8)', async () => {
+      const magician = fixtureCard('Dark Magician');
+      const svartalf = fixtureCard('Svartalf of the Nordic Alfar');
+      const ecclesia = fixtureCard('Ecclesia and the Dark Dragon');
+
+      const result = await new FindPaths({
+        repository: fakeRepository(fixtureCards),
+        graphStore: fakeGraphStore([
+          edge(magician.id, svartalf.id, { kind: 'summons', confidence: 0.9 }),
+        ]),
+      }).execute({ from: { id: magician.id }, to: { id: ecclesia.id } });
+
+      expect(result.paths).toEqual([]);
+    });
+
+    it('never lets a Spell on the path stand in for the non-Tuner material', async () => {
+      const svartalf = fixtureCard('Svartalf of the Nordic Alfar');
+      const curtain = fixtureCard('Dark Magical Curtain');
+      const ecclesia = fixtureCard('Ecclesia and the Dark Dragon');
+
+      const result = await new FindPaths({
+        repository: fakeRepository(fixtureCards),
+        graphStore: fakeGraphStore([
+          edge(svartalf.id, curtain.id, { kind: 'searches', confidence: 0.9 }),
+        ]),
+      }).execute({ from: { id: svartalf.id }, to: { id: ecclesia.id } });
+
+      expect(result.paths).toEqual([]);
+    });
+
+    it('does not spend the Normal Summon twice: a second Level 4 or lower search stays in hand', async () => {
+      const rod = fixtureCard("Magician's Rod");
+      const svartalf = fixtureCard('Svartalf of the Nordic Alfar');
+      const ecclesia = fixtureCard('Ecclesia and the Dark Dragon');
+      const tuner = { ...svartalf, id: 99, name: 'Searched Tuner', level: 5 };
+
+      const result = await new FindPaths({
+        repository: fakeRepository([...fixtureCards, tuner]),
+        graphStore: fakeGraphStore([
+          edge(rod.id, 99, { kind: 'searches', confidence: 0.9 }),
+        ]),
+      }).execute({ from: { id: rod.id }, to: { id: ecclesia.id } });
+
+      // Level 5 searched monsters are never Normal Summoned, so the board is
+      // still only the Rod.
+      expect(result.paths).toEqual([]);
+    });
+
+    it('names two Spellcasters as materials on the Diabellstar to Cyberse Contract Witch golden lines', async () => {
+      const result = await new FindPaths({
+        repository: fakeRepository(fixtureCards),
+        graphStore: fakeGraphStore(extractEdges(fixtureCards).edges),
+      }).execute({
+        from: { name: 'Diabellstar the Black Witch' },
+        to: { name: 'Cyberse Contract Witch' },
+        maxSteps: 5,
+        limit: 50,
+      });
+
+      const short = result.paths.find(
+        (p) =>
+          names(p) ===
+          "Dark Magician of Destruction>Magician's Rod>Cyberse Contract Witch",
+      );
+      const materials = short?.steps.at(-1)?.materials ?? [];
+      expect(materials).toHaveLength(2);
+      expect(materials.map((m) => fixtureCard(m.name).race)).toEqual([
+        'Spellcaster',
+        'Spellcaster',
+      ]);
+    });
   });
 
   describe('via waypoints', () => {

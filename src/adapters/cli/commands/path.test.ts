@@ -128,6 +128,38 @@ function buildTestProgram(findPaths: FindPaths) {
 }
 
 describe('path command', () => {
+  it('appends the materials a generic step uses to its line', async () => {
+    const materialResult: FindPathsResult = {
+      ...twoStepResult,
+      paths: [
+        {
+          score: 0.5,
+          steps: [
+            {
+              from: { id: 2, name: 'Card B' },
+              to: { id: 3, name: 'Card C' },
+              kind: 'generic',
+              confidence: 0.5,
+              evidence: '1 Tuner + 1+ non-Tuners',
+              materials: [
+                { id: 1, name: 'Card A' },
+                { id: 2, name: 'Card B' },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const { findPaths } = fakeFindPaths(materialResult);
+    const { program, getStdout } = buildTestProgram(findPaths);
+
+    await program.parseAsync(['path', 'Card B', 'Card C'], { from: 'user' });
+
+    expect(getStdout()).toContain(
+      '  1. Card B --(generic 0.5)--> Card C: "1 Tuner + 1+ non-Tuners" [materials: Card A + Card B]',
+    );
+  });
+
   it('prints one block per path with numbered steps and their evidence', async () => {
     const { findPaths, calls } = fakeFindPaths(twoStepResult);
     const { program, getStdout } = buildTestProgram(findPaths);

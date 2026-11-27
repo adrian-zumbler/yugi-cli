@@ -94,6 +94,35 @@ function makeCard(
 }
 
 describe('parseOutgoingEffects', () => {
+  it('parses a search that starts a sentence with a capitalized "Add" (Fiendsmith\'s Tract)', () => {
+    const tract = makeCard({
+      id: 98567237,
+      name: "Fiendsmith's Tract",
+      type: 'Spell Card',
+      description:
+        'Add 1 LIGHT Fiend monster from your Deck to your hand, then discard 1 card. You can banish this card from your GY; Fusion Summon 1 "Fiendsmith" Fusion Monster from your Extra Deck, using monsters from your hand or field. You can only use each effect of "Fiendsmith\'s Tract" once per turn.',
+    });
+
+    const effects = parseOutgoingEffects(tract).filter(
+      (effect) => effect.action === 'search',
+    );
+
+    expect(effects).toEqual([
+      {
+        action: 'search',
+        from: ['Deck'],
+        spec: {
+          raw: 'LIGHT Fiend monster',
+          attribute: ['LIGHT'],
+          race: ['Fiend'],
+          kind: 'monster',
+        },
+        sentence:
+          'Add 1 LIGHT Fiend monster from your Deck to your hand, then discard 1 card.',
+      },
+    ]);
+  });
+
   it('parses a Set effect with a quoted archetype and Spell/Trap kind (Diabellstar the Black Witch)', () => {
     const diabellstar = fixtureCard('Diabellstar the Black Witch');
 

@@ -395,9 +395,11 @@ dependencies).
   catalog-wide and would make the graph enormous for no precision gain; a
   future path search re-parses a spec like this at query time instead of
   relying on a stored edge for it.
-- `EDGE_EXTRACTOR_VERSION` is 2: the Extra Deck summon verbs, the mentions
-  across a zone, and `effectAllowsCard` (see "Interactions") change which edges
-  a rebuild produces, so a v1 graph is rebuilt on the next `graph`.
+- `EDGE_EXTRACTOR_VERSION` is 4 (see its doc comment in `card-edges.ts` for
+  each bump): v2 added the Extra Deck summon verbs, the mentions across a zone,
+  and `effectAllowsCard` (see "Interactions"); v3 the `N or more` material
+  counts; v4 a sentence-initial capitalized `Add` in `SEARCH_PATTERN`
+  (Fiendsmith's Tract). Any older graph is rebuilt on the next `graph`.
 - Dedup and determinism: edges are deduped by `(srcId, dstId, kind)`,
   keeping the highest-confidence one; on a confidence tie, the more specific
   spec (more structured fields — see `specificityOf`) wins, e.g. Dark

@@ -54,8 +54,12 @@ export interface CardEdge {
  * v3: material lines accept `N or more` counts and a quoted archetype after a
  * Level window (`Level 5 "Madolche" monsters`), so those parts resolve instead
  * of producing unconstrained `material_for` edges.
+ *
+ * v4: a search that starts its sentence with a capitalized `Add` (Fiendsmith's
+ * Tract's `Add 1 LIGHT Fiend monster from your Deck to your hand`) is parsed,
+ * so those cards gain `searches` edges.
  */
-export const EDGE_EXTRACTOR_VERSION = 3;
+export const EDGE_EXTRACTOR_VERSION = 4;
 
 /**
  * A structured spec matching more than this many cards is not materialized

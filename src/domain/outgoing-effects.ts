@@ -193,7 +193,7 @@ const TRAILING_MENTIONS_CLAUSE_PATTERN =
   '(,?\\s*that\\s+(?:specifically\\s+)?(?:lists|mentions|list|mention)\\s+(?:the card\\s+)?"[^"]+"(?:\\s+in its text)?)';
 
 const SEARCH_PATTERN = new RegExp(
-  `\\badd\\s+${COUNT_PATTERN}\\s+(.+?)\\s+from\\s+(?:your|their)\\s+(${ZONE_LIST_PATTERN})\\s+to\\s+(?:your|their)\\s+hand\\b(?:${TRAILING_MENTIONS_CLAUSE_PATTERN})?`,
+  `\\b[Aa]dd\\s+${COUNT_PATTERN}\\s+(.+?)\\s+from\\s+(?:your|their)\\s+(${ZONE_LIST_PATTERN})\\s+to\\s+(?:your|their)\\s+hand\\b(?:${TRAILING_MENTIONS_CLAUSE_PATTERN})?`,
   'g',
 );
 // `Special Summon` plus the four Extra Deck summon verbs and `Ritual Summon`:

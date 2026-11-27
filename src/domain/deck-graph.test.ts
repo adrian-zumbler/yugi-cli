@@ -202,9 +202,9 @@ describe('buildDeckGraph', () => {
       'Elfnote Tinia',
       'Elfnote Fortuna',
     ]);
-    expect(graph.edges).toHaveLength(149);
+    expect(graph.edges).toHaveLength(153);
     expect(graph.report).toEqual({
-      structuredSpecs: 39,
+      structuredSpecs: 40,
       broadSpecsSkipped: 0,
       unresolvedSpecs: 21,
     });

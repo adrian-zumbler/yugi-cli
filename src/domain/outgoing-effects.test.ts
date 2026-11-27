@@ -10,6 +10,7 @@ import {
   matchesSpec,
   type OutgoingEffect,
   parseOutgoingEffects,
+  parseSendEffects,
   parseTargetSpec,
   type TargetSpec,
   toSearchQuery,
@@ -983,5 +984,45 @@ describe('parseTargetSpec quoted archetype after a Level window', () => {
       archetype: 'Noble Knight',
       kind: 'monster',
     });
+  });
+});
+
+describe('parseSendEffects', () => {
+  const crimsonTears = makeCard({
+    id: 1,
+    name: 'Lacrima the Crimson Tears',
+    description:
+      'If this card is Normal or Special Summoned: You can send 1 "Fiendsmith" card from your Deck to the GY, except "Lacrima the Crimson Tears". During your opponent\'s turn, if this card is in your GY (Quick Effect): You can target 1 "Fiendsmith" Link Monster in your GY; shuffle this card into the Deck, and if you do, Special Summon that monster.',
+  });
+
+  it('reads a send from the Deck to the GY as a send effect', () => {
+    expect(parseSendEffects(crimsonTears)).toEqual([
+      {
+        action: 'send',
+        from: ['Deck'],
+        spec: {
+          raw: '"Fiendsmith" card',
+          archetype: 'Fiendsmith',
+          kind: 'card',
+        },
+        sentence:
+          'If this card is Normal or Special Summoned: You can send 1 "Fiendsmith" card from your Deck to the GY, except "Lacrima the Crimson Tears".',
+      },
+    ]);
+  });
+
+  it('ignores a send from the hand or field, which is a cost and not a tutor', () => {
+    const card = makeCard({
+      id: 2,
+      name: 'Cost Payer',
+      description:
+        'You can send 1 monster from your hand or field to the GY; draw 1 card.',
+    });
+
+    expect(parseSendEffects(card)).toEqual([]);
+  });
+
+  it('leaves parseOutgoingEffects without send effects (previous behavior)', () => {
+    expect(parseOutgoingEffects(crimsonTears)).toEqual([]);
   });
 });

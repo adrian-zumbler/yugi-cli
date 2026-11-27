@@ -48,6 +48,7 @@ function fakeBuildCardGraph(options: FakeBuildCardGraphOptions = {}): {
               searches: 10,
               summons: 20,
               sets: 30,
+              sends: 7,
               material_for: 15,
               enables: 5,
               mentions: 20,
@@ -146,7 +147,7 @@ describe('graph command', () => {
     const output = getStdout();
     expect(output).toContain('Built graph: 14590 cards, 100 edges in 1.5s');
     expect(output).toContain(
-      'edges: searches 10 · summons 20 · sets 30 · material_for 15 · enables 5 · mentions 20',
+      'edges: searches 10 · summons 20 · sets 30 · sends 7 · material_for 15 · enables 5 · mentions 20',
     );
     expect(output).toContain(
       'coverage: 3000 cards (20.6%) with outgoing edges, 4000 (27.4%) with incoming',

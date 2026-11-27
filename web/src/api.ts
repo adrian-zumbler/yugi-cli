@@ -14,6 +14,7 @@ export type EdgeKind =
   | 'searches'
   | 'summons'
   | 'sets'
+  | 'sends'
   | 'material_for'
   | 'enables'
   | 'mentions';

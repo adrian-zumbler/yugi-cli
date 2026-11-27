@@ -52,7 +52,7 @@ export function registerGraphCommand(
   program
     .command('graph')
     .description(
-      'Extract the card interaction graph (searches/summons/sets/material/mentions) into SQLite',
+      'Extract the card interaction graph (searches/summons/sets/sends/material/mentions) into SQLite',
     )
     .option('--force', 'rebuild even if the graph is already up to date')
     .option('--json', 'print the result as JSON')
@@ -91,7 +91,7 @@ export function registerGraphCommand(
         );
         writeOut(
           program,
-          `edges: searches ${report.edgesByKind.searches} · summons ${report.edgesByKind.summons} · sets ${report.edgesByKind.sets} · material_for ${report.edgesByKind.material_for} · enables ${report.edgesByKind.enables} · mentions ${report.edgesByKind.mentions}\n`,
+          `edges: searches ${report.edgesByKind.searches} · summons ${report.edgesByKind.summons} · sets ${report.edgesByKind.sets} · sends ${report.edgesByKind.sends} · material_for ${report.edgesByKind.material_for} · enables ${report.edgesByKind.enables} · mentions ${report.edgesByKind.mentions}\n`,
         );
         writeOut(
           program,

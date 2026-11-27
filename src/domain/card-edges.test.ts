@@ -97,6 +97,56 @@ function makeCard(
 }
 
 describe('extractEdges', () => {
+  it('drops a summon whose trigger needs the opponent to attack', () => {
+    const kuriboh = makeCard({
+      id: 1,
+      name: 'Galactikuriboh',
+      attribute: 'LIGHT',
+      race: 'Fiend',
+      level: 1,
+      typeline: ['Fiend', 'Effect'],
+      description:
+        'When an opponent\'s monster declares an attack: You can discard this card; Special Summon 1 "Galaxy-Eyes Photon Dragon" from your hand or Deck, then change the attack target to it.',
+    });
+    const galaxy = makeCard({
+      id: 2,
+      name: 'Galaxy-Eyes Photon Dragon',
+      attribute: 'LIGHT',
+      level: 8,
+      typeline: ['Dragon', 'Effect'],
+    });
+
+    const report = extractEdges([kuriboh, galaxy]);
+
+    expect(findEdge(report.edges, kuriboh, galaxy, 'summons')).toBeUndefined();
+  });
+
+  it('keeps a summon whose trigger is the card own Normal Summon', () => {
+    const chain = makeCard({
+      id: 1,
+      name: 'Chain Resonator',
+      attribute: 'LIGHT',
+      race: 'Fiend',
+      level: 1,
+      typeline: ['Fiend', 'Tuner', 'Effect'],
+      description:
+        'When this card is Normal Summoned while a Synchro Monster is on the field: You can Special Summon 1 "Resonator" monster from your Deck, except "Chain Resonator".',
+    });
+    const mirror = makeCard({
+      id: 2,
+      name: 'Mirror Resonator',
+      archetype: 'Resonator',
+      attribute: 'DARK',
+      race: 'Fiend',
+      level: 1,
+      typeline: ['Fiend', 'Tuner', 'Effect'],
+    });
+
+    const report = extractEdges([chain, mirror]);
+
+    expect(findEdge(report.edges, chain, mirror, 'summons')).toBeDefined();
+  });
+
   it('finds Diabellstar -> Deception of the Sinful Spoils as a sets edge, confidence 0.9', () => {
     const diabellstar = fixtureCard('Diabellstar the Black Witch');
     const deception = fixtureCard('Deception of the Sinful Spoils');
@@ -400,5 +450,40 @@ describe('extractEdges zone precision', () => {
           edge.kind === 'summons',
       ),
     ).toBe(true);
+  });
+
+  it('turns a send from the Deck to the GY into a sends edge', () => {
+    const crimsonTears = makeCard({
+      id: 1,
+      name: 'Lacrima the Crimson Tears',
+      archetype: 'Fiendsmith',
+      attribute: 'LIGHT',
+      race: 'Fiend',
+      level: 4,
+      typeline: ['Fiend', 'Effect'],
+      description:
+        'If this card is Normal or Special Summoned: You can send 1 "Fiendsmith" card from your Deck to the GY, except "Lacrima the Crimson Tears". During your opponent\'s turn, if this card is in your GY (Quick Effect): You can target 1 "Fiendsmith" Link Monster in your GY; shuffle this card into the Deck, and if you do, Special Summon that monster.',
+    });
+    const engraver = makeCard({
+      id: 2,
+      name: 'Fiendsmith Engraver',
+      archetype: 'Fiendsmith',
+      attribute: 'LIGHT',
+      race: 'Fiend',
+      level: 6,
+      typeline: ['Fiend', 'Effect'],
+    });
+
+    const report = extractEdges([crimsonTears, engraver]);
+
+    expect(findEdge(report.edges, crimsonTears, engraver, 'sends')).toEqual({
+      srcId: crimsonTears.id,
+      dstId: engraver.id,
+      kind: 'sends',
+      evidence:
+        'If this card is Normal or Special Summoned: You can send 1 "Fiendsmith" card from your Deck to the GY, except "Lacrima the Crimson Tears".',
+      confidence: 0.9,
+    });
+    expect(report.edgesByKind.sends).toBe(1);
   });
 });

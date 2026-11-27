@@ -395,11 +395,12 @@ dependencies).
   catalog-wide and would make the graph enormous for no precision gain; a
   future path search re-parses a spec like this at query time instead of
   relying on a stored edge for it.
-- `EDGE_EXTRACTOR_VERSION` is 4 (see its doc comment in `card-edges.ts` for
-  each bump): v2 added the Extra Deck summon verbs, the mentions across a zone,
+- `EDGE_EXTRACTOR_VERSION` is 6 (see its doc comment in `card-edges.ts` for
+  each bump): v6 adds the `sends` edge kind (see "Path search"); v2 added the Extra Deck summon verbs, the mentions across a zone,
   and `effectAllowsCard` (see "Interactions"); v3 the `N or more` material
   counts; v4 a sentence-initial capitalized `Add` in `SEARCH_PATTERN`
-  (Fiendsmith's Tract). Any older graph is rebuilt on the next `graph`.
+  (Fiendsmith's Tract); v5 drops edges whose activation condition is
+  impossible in your own combo. Any older graph is rebuilt on the next `graph`.
 - Dedup and determinism: edges are deduped by `(srcId, dstId, kind)`,
   keeping the highest-confidence one; on a confidence tie, the more specific
   spec (more structured fields — see `specificityOf`) wins, e.g. Dark
@@ -466,9 +467,97 @@ dependencies).
   *board*, the monsters the path has put on the field. `Partial` carries
   `board` ids and `normalSummonUsed`; `advanceBoard` applies one transition
   per step: the start card if a monster; `summons` adds its destination;
+  `sends` puts its destination in the GY (see "GY zone" below);
   `searches` adds a Main Deck monster of Level <= 4 once per path (the Normal
   Summon; higher Levels stay in hand); `material_for` adds its destination and
-  removes its source; `enables`/`mentions`/`sets` change nothing.
+  removes its source; `enables`/`mentions`/`sets` change nothing. A step
+  whose evidence pays its own card off the field as a cost (`You can Tribute
+  this card; ...`, `costRemovesSelfFromField` in `domain/effect-costs.ts`:
+  only the text before the first `;`, never a cost paid from the GY or hand)
+  also removes its source from the board, in `storedStep`, material summons,
+  and `seedFromPrefix` alike. A stored `material_for` step is taken only
+  when its source is on the board (a card left in hand is never a material).
+- Activation conditions (`domain/activation-conditions.ts`,
+  `parseActivationCondition`, pure): the clause before a sentence's first
+  `:` is classified as `impossible` (an opponent's attack/summon/activation,
+  a battle, the Battle Phase/Damage Step, the opponent's turn), board `specs`
+  (`while a X is on the field`, `If/While you control a X`, the latter via
+  `requirement-specs.ts`'s exported `controlConditionSpecs`, never a second
+  grammar), `emptyBoard` (`you control no monsters`), and `unrecognized`
+  leftover text. A clause is impossible only when every top-level `or`
+  alternative is (after dropping `except by battle`, `even/except during
+  the Damage Step`), so `sent to the GY by card effect, or by being destroyed
+  by battle` stays possible. The source's own summon/send/discard triggers, `(Quick
+  Effect)`, `Once per turn`, and Main/Standby/End Phase timing are neutral.
+  `extractEdges` drops a search/summon/set whose condition is impossible
+  (extractor v5). `FindPaths`' `storedStep` checks `conditionHolds` against
+  the board for `searches`/`summons`/`sets` (never taken when it fails) and
+  multiplies an `unrecognized` step's confidence by `0.8`; the path score
+  uses the step's own confidence.
+- `sends` edges: `parseSendEffects` (`outgoing-effects.ts`, pure) reads `send
+  <count> <spec> from your <zones> to the GY` as a `send` effect, kept only
+  when the zones include the Deck or Extra Deck (a hand/field send is a cost).
+  It is deliberately not part of `parseOutgoingEffects`, so `FindInteractions`'
+  `it_*` groups never see it; `extractEdges` maps it to the `sends` kind
+  (`owner -> match`, same confidence tiers, `effectAllowsCard`, and
+  impossible-condition drop as search/summon/set).
+- Hand costs (`costPaysSelfFromHand`, `domain/effect-costs.ts`): an effect of
+  a `CONDITIONAL_KINDS` step (`searches`/`summons`/`sets`/`sends`) whose cost
+  part is `discard this card` or `send|banish|shuffle|return|Tribute this card
+  from your hand` is activated from the hand. `payFromHand` (`find-paths.ts`)
+  returns `null` for a source an effect put on the field, takes a source in
+  `Board.assumed` (the start card, the Normal Summon of a searched card) back
+  off the field (freeing `normalSummonUsed`), and removes it from the hand;
+  the step's condition is checked against that board, so the source never
+  counts as its own `you control` monster. Applied by `storedStep`,
+  `advanceBoard` and `summonWithMaterials`, so replay stays identical.
+- GY zone: `Board.gy` holds the cards the path put in the GY: a `sends`
+  destination, a source whose own-card cost is `Tribute|discard|send this
+  card` (`costSendsSelfToGy`), and the materials of a non-Xyz summon. `place`
+  removes a card from it. On a `sends` step, `revive` puts the sent monster on
+  the board when `gySummonOf(dst)` (`self-summon.ts`: `this card is in your
+  GY ...: ... Special Summon this card`, usable condition, cost either absent
+  or `shuffle|banish|return 1 other <spec> from your GY`, anything else fails
+  closed) holds and another monster in `Board.gy` matches the cost spec; that
+  monster leaves the GY. A source in `Board.gy` acts only from there: a
+  monster through `monsterActsFromGy` (`effect-costs.ts`: a GY self cost, or
+  a clause about being in or sent to the GY), a Spell/Trap through
+  `activatesFromGy`; it is never the card a no-material-line target's
+  generic check runs against. Not modeled: GY revivals of cards that reached the GY any
+  other way than a `sends` step, costs that banish other cards from the GY
+  (Highness Archfiend), Extra Deck lock-outs, and the board of the middle
+  segments of a `--via` search (each starts from its waypoint alone).
+- Self-summoning extenders (`domain/self-summon.ts`, `selfSummonOf`, pure):
+  a monster that Special Summons itself from the hand (a trigger, an
+  ignition, or an inherent `If X, you can Special Summon this card (from your
+  hand)`, whose leading clause is read as a trigger condition) or when
+  discarded/sent from the hand to the GY (`discard`, Fabled Lurrie). A summon
+  onto the opponent's field, a GY revival, and one whose condition is
+  impossible or unrecognized are ignored (fail closed). In `advanceBoard`, a
+  searched Main Deck monster that summons itself (a `discard` trigger only
+  when the search evidence also discards, Fiendsmith's Tract) enters the board
+  **without** spending the Normal Summon, if its condition holds on the
+  board. Not modeled: costs paid from the hand (Weiss) and resolution side
+  effects (Berserk Archfiend destroying its targets). `deck-roles.ts`'s
+  `extender` heuristic is unchanged.
+- Intermediate material steps: a stored `material_for` edge whose evidence is
+  the destination's own material line (`parseMaterialRequirement(dst).line`)
+  is taken only when `matchMaterials` covers the whole line from the board;
+  the step names its `materials` and they leave the board for the summoned
+  monster (`boardMaterialSummon`, replayed by `seedFromPrefix`).
+- Hand and GY: `Board` also carries `hand` (searched monsters that reached
+  neither the field nor a self summon) and `gyUsed`. A material summon whose
+  evidence takes materials `from your hand`/`hand or field` matches against
+  field + hand and consumes from both (`summonWithMaterials`). A Spell/Trap
+  already visited by the path may act again through an edge whose cost is
+  `banish this card from your GY` (`activatesFromGy` in
+  `domain/effect-costs.ts`), once per path (`gySources`/`usableFrom` in
+  `searchSegment`, `spendGyEffect`); such a step's `from` is that card, not the
+  previous step's destination.
+- Tie-break: `rankPaths` orders equal scores by the final board (more
+  monsters first, then a free Normal Summon), read from `finalBoards`, a
+  `WeakMap` filled by `close()` through `replayStep`, so `CardPath`/the MCP
+  schema stay unchanged; `seedFromPrefix` replays with the same `replayStep`.
 - Material summon effects: a stored `summons` edge whose evidence is a
   `Fusion|Synchro|Xyz|Link Summon <count>` effect taking materials from the
   hand or field (Fiendsmith's Tract) is checked at query time by `storedStep`,
@@ -617,7 +706,7 @@ dependencies).
   mirror `BuildCardGraphResult` and `FindPathsResult` with
   `catalogGraphResultSchema`/`findPathsResultSchema` drift checks; the edge
   `kind` enums derive from the domain's `EDGE_KINDS` (`card-edges.ts`, which
-  also defines `EdgeKind`), never retyped — a step's `kind` is those six
+  also defines `EdgeKind`), never retyped — a step's `kind` is those seven
   values plus `'generic'`.
 - Errors are never caught and reformatted: a thrown domain error (or a
   handler's own validation error, e.g. `get_card`'s "exactly one of id or

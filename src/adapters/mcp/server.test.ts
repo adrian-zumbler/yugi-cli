@@ -345,6 +345,7 @@ function makeGraphResult(
         searches: 1,
         summons: 1,
         sets: 0,
+        sends: 0,
         material_for: 1,
         enables: 0,
         mentions: 2,

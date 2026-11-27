@@ -186,14 +186,26 @@ function parseControlConditionSpecs(raw: string): TargetSpec[] {
  * (never a requirement of the source's own).
  */
 function parseControlConditions(sentence: string): OutgoingEffect[] {
-  const effects: OutgoingEffect[] = [];
-  for (const match of sentence.matchAll(CONDITION_PATTERN)) {
-    const raw = (match[1] ?? '').trim();
-    for (const spec of parseControlConditionSpecs(raw)) {
-      effects.push({ action: 'condition', from: [], spec, sentence });
-    }
+  return controlConditionSpecs(sentence).map((spec) => ({
+    action: 'condition',
+    from: [],
+    spec,
+    sentence,
+  }));
+}
+
+/**
+ * The specs of every `(If|While|When) you control <spec>` clause in `text`,
+ * with the same grammar `parseRequirements` uses for its `condition` effects.
+ * Exported so `activation-conditions.ts` reads a trigger's board condition
+ * without a second copy of this grammar.
+ */
+export function controlConditionSpecs(text: string): TargetSpec[] {
+  const specs: TargetSpec[] = [];
+  for (const match of text.matchAll(CONDITION_PATTERN)) {
+    specs.push(...parseControlConditionSpecs((match[1] ?? '').trim()));
   }
-  return effects;
+  return specs;
 }
 
 /**

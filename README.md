@@ -342,6 +342,9 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   sentence, and a confidence:
   - `searches`/`summons`/`sets` — `src`'s own text fetches/Special
     Summons/Sets `dst` (parsed by `parseOutgoingEffects`).
+  - `sends` — `src`'s own text sends `dst` from the Deck or Extra Deck to the
+    GY (parsed by `parseSendEffects`; a send from only the hand or field is a
+    cost, never an edge).
   - `material_for` — `src` satisfies `dst`'s Extra Deck material line or an
     in-text material/cost clause (parsed by `parseRequirements`).
   - `enables` — `src` satisfies a `you control` condition of `dst` (also
@@ -374,7 +377,7 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
   goes to stderr; the result goes to stdout:
   ```
   Built graph: <n> cards, <m> edges in <duration>s
-  edges: searches <a> · summons <b> · sets <c> · material_for <d> · enables <e> · mentions <f>
+  edges: searches <a> · summons <b> · sets <c> · sends <g> · material_for <d> · enables <e> · mentions <f>
   coverage: <x> cards (<p>%) with outgoing edges, <y> (<q>%) with incoming
   skipped: <n> broad specs (> 500 matches), <m> unresolved specs
   ```
@@ -432,6 +435,44 @@ server (`yugi-cli mcp`, see below) are two adapters over the same use cases.
     partial with one step left can only close, so it is checked against the
     target on arrival and never takes a beam slot: hub fan-out at the last
     level can no longer push a coherent line out of the search.
+  - Playing the line from your own turn:
+    - A step whose effect Tributes or sends its own card from the field as a
+      cost (`You can Tribute this card; ...`) takes that card off the board.
+    - A stored `material_for` step needs its source on the board, and one
+      taken from the destination's material line needs the whole line.
+    - A search/summon/set whose trigger needs the opponent (an attack, their
+      summon or activation, the Battle Phase, their turn) is never an edge; a
+      board condition (`while a Synchro Monster is on the field`, `If you
+      control a "Fabled" monster`) must hold on the board; a trigger the
+      parser cannot classify costs the step 20% of its confidence.
+    - A searched monster that Special Summons itself from the hand, or is
+      discarded by the same effect and summons itself from the GY (Fabled
+      Lurrie via Fiendsmith's Tract), enters the board without spending the
+      Normal Summon. Other searched monsters that cannot be Normal Summoned
+      stay in hand, and a Fusion effect `using monsters from your hand or
+      field` may use them.
+    - An effect that pays its own card from the hand (`You can discard this
+      card; ...`, `send this card from your hand to the GY; ...`) is activated
+      from the hand: a monster an effect put on the field cannot use it, a
+      searched monster the path Normal Summoned is taken to be still in hand
+      (the Normal Summon is free again), and afterwards the card is in the GY,
+      never a material.
+    - The path keeps the cards it put in the GY (sent by a `sends` step,
+      Tributed or discarded as a cost, used as a non-Xyz material). A monster
+      a `sends` step puts there that Special Summons itself from the GY
+      (`If this card is in your GY: You can shuffle 1 other LIGHT Fiend
+      monster from your GY into the Deck/Extra Deck; Special Summon this
+      card`, Fiendsmith Engraver) enters the board when another monster of
+      that GY can pay its cost. A card left in the GY acts only through
+      a GY effect (for a monster: one about being in, or sent to, the GY).
+    - A Spell/Trap already used by the line can still activate its
+      `banish this card from your GY` effect once, later in the line
+      (Fiendsmith's Tract's own Fusion Summon).
+    - On a score tie, the line leaving more monsters on the field wins, then
+      the one that still has its Normal Summon.
+    - Not modeled: costs paid from the hand, GY, or Extra Deck (Weiss, Lord of
+      the Missing Barrows), and resolution side effects (Berserk Archfiend
+      destroying its targets).
   - Non-goals: Tribute Summons, Link rating arithmetic, hand traps or cards
     assumed to be already in hand (no `--assume`), Pendulum Summons, and any
     once-per-turn/hand-size simulation. The board is a heuristic for "could

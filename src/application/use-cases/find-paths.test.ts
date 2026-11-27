@@ -548,6 +548,80 @@ describe('FindPaths', () => {
         ],
       });
     });
+
+    it('takes a source that Tributes itself as a cost off the board', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          edge(requiem.id, engraver.id, {
+            kind: 'summons',
+            evidence:
+              'During the Main Phase (Quick Effect): You can Tribute this card; Special Summon 1 "Fiendsmith" monster from your hand or Deck.',
+          }),
+          fusionEdge(engraver.id),
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: requiem.id },
+        to: { id: lacrima.id },
+      });
+
+      expect(result.paths).toEqual([]);
+    });
+
+    it('never uses a card that is not on the board as a material', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          edge(engraver.id, crimsonTears.id, { kind: 'enables' }),
+          edge(crimsonTears.id, requiem.id, {
+            kind: 'material_for',
+            evidence: '1 LIGHT Fiend monster',
+            confidence: 0.7,
+          }),
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: engraver.id },
+        to: { id: lacrima.id },
+      });
+
+      expect(result.paths).toEqual([]);
+    });
+
+    it('keeps a source on the board when its cost is paid from the GY', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          edge(crimsonTears.id, engraver.id, {
+            kind: 'summons',
+            evidence:
+              'You can banish this card from your GY; Special Summon 1 "Fiendsmith" monster from your Deck.',
+          }),
+          fusionEdge(engraver.id),
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: crimsonTears.id },
+        to: { id: lacrima.id },
+      });
+
+      expect(result.paths).toHaveLength(1);
+      expect(result.paths[0]?.steps.at(-1)).toEqual({
+        from: { id: engraver.id, name: engraver.name },
+        to: { id: lacrima.id, name: lacrima.name },
+        kind: 'summons',
+        confidence: 0.9,
+        evidence: fusionSentence,
+        materials: [
+          { id: crimsonTears.id, name: crimsonTears.name },
+          { id: engraver.id, name: engraver.name },
+        ],
+      });
+    });
   });
 
   it('finds the Diabellstar to Cyberse Contract Witch golden lines over the extracted fixture graph', async () => {
@@ -579,6 +653,723 @@ describe('FindPaths', () => {
       'material_for,searches,searches,summons,generic',
       0.198,
     ]);
+  });
+
+  describe('activation conditions against the path board', () => {
+    const resonatorSentence =
+      'When this card is Normal Summoned while a Synchro Monster is on the field: You can Special Summon 1 "Resonator" monster from your Deck, except "Chain Resonator".';
+    const chain = makeCard({
+      id: 20,
+      name: 'Chain Resonator',
+      attribute: 'LIGHT',
+      race: 'Fiend',
+      level: 1,
+      typeline: ['Fiend', 'Tuner', 'Effect'],
+    });
+    const mirror = makeCard({
+      id: 21,
+      name: 'Mirror Resonator',
+      attribute: 'DARK',
+      race: 'Fiend',
+      level: 1,
+      typeline: ['Fiend', 'Tuner', 'Effect'],
+    });
+    const synchro = makeCard({
+      id: 22,
+      name: 'Red Dragon Archfiend',
+      attribute: 'DARK',
+      level: 8,
+      type: 'Synchro Monster',
+      typeline: ['Dragon', 'Synchro', 'Effect'],
+    });
+    const cards = [chain, mirror, synchro];
+
+    it('never takes a step whose board condition is not met', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          edge(chain.id, mirror.id, {
+            kind: 'summons',
+            evidence: resonatorSentence,
+          }),
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: chain.id },
+        to: { id: mirror.id },
+      });
+
+      expect(result.paths).toEqual([]);
+    });
+
+    it('takes the step once the board meets its condition', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          edge(synchro.id, chain.id, {
+            kind: 'summons',
+            evidence: 'You can Special Summon 1 Tuner from your Deck.',
+          }),
+          edge(chain.id, mirror.id, {
+            kind: 'summons',
+            evidence: resonatorSentence,
+          }),
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: synchro.id },
+        to: { id: mirror.id },
+      });
+
+      expect(result.paths.map((p) => p.steps.map((s) => s.to.id))).toEqual([
+        [chain.id, mirror.id],
+      ]);
+    });
+
+    it('lowers the confidence of a step whose condition is not recognized', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          edge(chain.id, mirror.id, {
+            kind: 'summons',
+            evidence:
+              "If a Spell/Trap Card is activated in this card's column: You can Special Summon 1 monster from your Deck.",
+            confidence: 0.9,
+          }),
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: chain.id },
+        to: { id: mirror.id },
+      });
+
+      expect(result.paths[0]?.steps[0]?.confidence).toBe(0.72);
+      expect(result.paths[0]?.score).toBeCloseTo(0.72);
+    });
+  });
+
+  describe('monsters that summon themselves keep the Normal Summon', () => {
+    const tract = makeCard({
+      id: 30,
+      name: "Fiendsmith's Tract",
+      type: 'Spell Card',
+      frameType: 'spell',
+      race: 'Normal',
+    });
+    const lightFiend = (id: number, name: string, description: string) =>
+      makeCard({
+        id,
+        name,
+        description,
+        race: 'Fiend',
+        attribute: 'LIGHT',
+        level: 1,
+        typeline: ['Fiend', 'Effect'],
+      });
+    const lurrie = lightFiend(
+      31,
+      'Fabled Lurrie',
+      'If this card is discarded to the GY: Special Summon it.',
+    );
+    const handExtender = lightFiend(
+      32,
+      'Hand Extender',
+      'If you control no monsters, you can Special Summon this card (from your hand).',
+    );
+    const engraver = lightFiend(33, 'Fiendsmith Engraver', 'desc');
+    const lacrima = makeCard({
+      id: 34,
+      name: "Fiendsmith's Lacrima",
+      type: 'Fusion Monster',
+      frameType: 'fusion',
+      race: 'Fiend',
+      attribute: 'LIGHT',
+      level: 6,
+      typeline: ['Fiend', 'Fusion', 'Effect'],
+      description: '2 LIGHT Fiend monsters\nEffect.',
+    });
+    const cards = [tract, lurrie, handExtender, engraver, lacrima];
+    const searchThen = (srcId: number, dstId: number, evidence: string) =>
+      edge(srcId, dstId, { kind: 'searches', evidence, confidence: 0.9 });
+    const run = (edges: CardEdge[]) =>
+      new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore(edges),
+      }).execute({ from: { id: tract.id }, to: { id: lacrima.id } });
+
+    it('lets a searched card discarded by the same effect Special Summon itself', async () => {
+      const result = await run([
+        searchThen(
+          tract.id,
+          lurrie.id,
+          'Add 1 LIGHT Fiend monster from your Deck to your hand, then discard 1 card.',
+        ),
+        searchThen(
+          lurrie.id,
+          engraver.id,
+          'Add 1 monster from your Deck to your hand.',
+        ),
+      ]);
+
+      expect(result.paths[0]?.steps.at(-1)?.materials).toEqual([
+        { id: lurrie.id, name: lurrie.name },
+        { id: engraver.id, name: engraver.name },
+      ]);
+    });
+
+    it('spends the Normal Summon when the search does not discard', async () => {
+      const result = await run([
+        searchThen(
+          tract.id,
+          lurrie.id,
+          'Add 1 LIGHT Fiend monster from your Deck to your hand.',
+        ),
+        searchThen(
+          lurrie.id,
+          engraver.id,
+          'Add 1 monster from your Deck to your hand.',
+        ),
+      ]);
+
+      expect(result.paths).toEqual([]);
+    });
+
+    it('lets a searched card Special Summon itself from the hand when its condition holds', async () => {
+      const result = await run([
+        searchThen(
+          tract.id,
+          handExtender.id,
+          'Add 1 LIGHT Fiend monster from your Deck to your hand.',
+        ),
+        searchThen(
+          handExtender.id,
+          engraver.id,
+          'Add 1 monster from your Deck to your hand.',
+        ),
+      ]);
+
+      expect(result.paths[0]?.steps.at(-1)?.materials).toEqual([
+        { id: handExtender.id, name: handExtender.name },
+        { id: engraver.id, name: engraver.name },
+      ]);
+    });
+  });
+
+  describe('an intermediate material step needs the full material line', () => {
+    const synchroLine = '1 Tuner + 1+ non-Tuner monsters';
+    const tuner = makeCard({
+      id: 40,
+      name: 'Level 4 Tuner',
+      attribute: 'LIGHT',
+      race: 'Fiend',
+      level: 4,
+      typeline: ['Fiend', 'Tuner', 'Effect'],
+    });
+    const nonTuner = makeCard({
+      id: 41,
+      name: 'Level 4 Non-Tuner',
+      attribute: 'LIGHT',
+      race: 'Fiend',
+      level: 4,
+      typeline: ['Fiend', 'Effect'],
+    });
+    const synchro = makeCard({
+      id: 42,
+      name: 'Level 8 Synchro',
+      attribute: 'LIGHT',
+      race: 'Fiend',
+      level: 8,
+      type: 'Synchro Monster',
+      typeline: ['Fiend', 'Synchro', 'Effect'],
+      description: `${synchroLine}\nEffect.`,
+    });
+    const payoff = makeCard({
+      id: 43,
+      name: 'Payoff',
+      attribute: 'LIGHT',
+      race: 'Fiend',
+      level: 4,
+      typeline: ['Fiend', 'Effect'],
+    });
+    const cards = [tuner, nonTuner, synchro, payoff];
+    const materialEdge = (srcId: number) =>
+      edge(srcId, synchro.id, {
+        kind: 'material_for',
+        evidence: synchroLine,
+        confidence: 0.7,
+      });
+    const payoffEdge = edge(synchro.id, payoff.id, {
+      kind: 'summons',
+      evidence:
+        'If this card is Synchro Summoned: You can Special Summon 1 monster from your Deck.',
+    });
+
+    it('never summons through a material step the board cannot cover', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([materialEdge(nonTuner.id), payoffEdge]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: nonTuner.id },
+        to: { id: payoff.id },
+      });
+
+      expect(result.paths).toEqual([]);
+    });
+
+    it('names and consumes every material once the board covers the line', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          edge(tuner.id, nonTuner.id, {
+            kind: 'summons',
+            evidence: 'You can Special Summon 1 monster from your hand.',
+          }),
+          materialEdge(nonTuner.id),
+          payoffEdge,
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: tuner.id },
+        to: { id: payoff.id },
+      });
+
+      expect(result.paths).toHaveLength(1);
+      expect(result.paths[0]?.steps[1]?.materials).toEqual([
+        { id: tuner.id, name: tuner.name },
+        { id: nonTuner.id, name: nonTuner.name },
+      ]);
+    });
+  });
+
+  describe('effects paid from the hand', () => {
+    const discardSearch =
+      'You can discard this card; add 1 "Fiendsmith" Spell/Trap from your Deck to your hand.';
+    const handSearch =
+      'You can send this card from your hand to the GY; add 1 "Fabled" monster from your Deck to your hand.';
+    const tract = makeCard({
+      id: 70,
+      name: "Fiendsmith's Tract",
+      type: 'Spell Card',
+      frameType: 'spell',
+      race: 'Normal',
+    });
+    const lightFiend = (
+      id: number,
+      name: string,
+      level: number,
+      archetype: string | null = null,
+    ) =>
+      makeCard({
+        id,
+        name,
+        race: 'Fiend',
+        attribute: 'LIGHT',
+        level,
+        archetype,
+        typeline: ['Fiend', 'Effect'],
+      });
+    const engraver = lightFiend(71, 'Fiendsmith Engraver', 6);
+    const grimro = lightFiend(72, 'Fabled Grimro', 4, 'Fabled');
+    const lurrie = lightFiend(73, 'Fabled Lurrie', 1, 'Fabled');
+    const requiem = makeCard({
+      id: 74,
+      name: "Fiendsmith's Requiem",
+      type: 'Link Monster',
+      frameType: 'link',
+      race: 'Fiend',
+      attribute: 'LIGHT',
+      typeline: ['Fiend', 'Link', 'Effect'],
+      description: '1 LIGHT Fiend monster\nYou can Tribute this card.',
+    });
+    const cards = [tract, engraver, grimro, lurrie, requiem];
+    const tractSearch = (dstId: number) =>
+      edge(tract.id, dstId, {
+        evidence: 'Add 1 LIGHT Fiend monster from your Deck to your hand.',
+        confidence: 0.7,
+      });
+
+    it('never activates a discard cost from a card an effect put on the field', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          edge(requiem.id, engraver.id, {
+            kind: 'summons',
+            evidence:
+              'During the Main Phase (Quick Effect): You can Tribute this card; Special Summon 1 "Fiendsmith" monster from your hand or Deck.',
+          }),
+          edge(engraver.id, tract.id, { evidence: discardSearch }),
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: requiem.id },
+        to: { id: tract.id },
+      });
+
+      expect(result.paths).toEqual([]);
+    });
+
+    it('still lets the start card pay a discard cost (previous behavior)', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          edge(engraver.id, tract.id, { evidence: discardSearch }),
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: engraver.id },
+        to: { id: tract.id },
+      });
+
+      expect(result.paths).toHaveLength(1);
+    });
+
+    it('never uses a card that paid itself from the hand as a material, and gives the Normal Summon back', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          tractSearch(grimro.id),
+          edge(grimro.id, lurrie.id, { evidence: handSearch }),
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: tract.id },
+        to: { id: requiem.id },
+      });
+
+      const viaLurrie = result.paths.find((path) => path.steps.length === 3);
+      expect(viaLurrie?.steps.at(-1)?.materials).toEqual([
+        { id: lurrie.id, name: lurrie.name },
+      ]);
+    });
+
+    it('checks a hand effect condition without counting its own card on the field', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          tractSearch(grimro.id),
+          edge(grimro.id, lurrie.id, {
+            evidence: `If you control a "Fabled" monster: ${handSearch}`,
+          }),
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: tract.id },
+        to: { id: lurrie.id },
+      });
+
+      expect(result.paths).toEqual([]);
+    });
+  });
+
+  describe('cards sent to the GY', () => {
+    const lightFiend = (
+      id: number,
+      name: string,
+      level: number,
+      description = 'desc',
+    ) =>
+      makeCard({
+        id,
+        name,
+        race: 'Fiend',
+        attribute: 'LIGHT',
+        level,
+        archetype: 'Fiendsmith',
+        typeline: ['Fiend', 'Effect'],
+        description,
+      });
+    const crimsonTears = lightFiend(80, 'Lacrima the Crimson Tears', 4);
+    const engraver = lightFiend(
+      81,
+      'Fiendsmith Engraver',
+      6,
+      'You can discard this card; add 1 "Fiendsmith" Spell/Trap from your Deck to your hand. If this card is in your GY: You can shuffle 1 other LIGHT Fiend monster from your GY into the Deck/Extra Deck; Special Summon this card.',
+    );
+    const requiem = makeCard({
+      id: 82,
+      name: "Fiendsmith's Requiem",
+      type: 'Link Monster',
+      frameType: 'link',
+      race: 'Fiend',
+      attribute: 'LIGHT',
+      typeline: ['Fiend', 'Link', 'Effect'],
+      description: '1 LIGHT Fiend monster\nYou can Tribute this card.',
+    });
+    const lacrima = makeCard({
+      id: 83,
+      name: "Fiendsmith's Lacrima",
+      type: 'Fusion Monster',
+      frameType: 'fusion',
+      race: 'Fiend',
+      attribute: 'LIGHT',
+      level: 6,
+      typeline: ['Fiend', 'Fusion', 'Effect'],
+      description: '2 LIGHT Fiend monsters\nMonsters lose 600 ATK.',
+    });
+    const tract = makeCard({
+      id: 84,
+      name: "Fiendsmith's Tract",
+      type: 'Spell Card',
+      frameType: 'spell',
+      race: 'Normal',
+    });
+    const cards = [crimsonTears, engraver, requiem, lacrima, tract];
+    const tribute = edge(requiem.id, crimsonTears.id, {
+      kind: 'summons',
+      evidence:
+        'During the Main Phase (Quick Effect): You can Tribute this card; Special Summon 1 "Fiendsmith" monster from your hand or Deck.',
+    });
+    const sendSentence =
+      'If this card is Normal or Special Summoned: You can send 1 "Fiendsmith" card from your Deck to the GY, except "Lacrima the Crimson Tears".';
+    const send = (dstId: number) =>
+      edge(crimsonTears.id, dstId, { kind: 'sends', evidence: sendSentence });
+    const fusion = edge(engraver.id, lacrima.id, {
+      kind: 'summons',
+      evidence:
+        'You can Fusion Summon 1 "Fiendsmith" Fusion Monster from your Extra Deck, using monsters you control.',
+    });
+
+    it('revives a monster sent to the GY by paying with another monster the path sent there', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([tribute, send(engraver.id), fusion]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: requiem.id },
+        to: { id: lacrima.id },
+      });
+
+      expect(result.paths).toHaveLength(1);
+      expect(result.paths[0]?.steps.map((step) => step.kind)).toEqual([
+        'summons',
+        'sends',
+        'summons',
+      ]);
+      expect(result.paths[0]?.steps.at(-1)?.materials).toEqual([
+        { id: crimsonTears.id, name: crimsonTears.name },
+        { id: engraver.id, name: engraver.name },
+      ]);
+    });
+
+    it('leaves a sent monster in the GY when nothing there can pay its revival', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([send(engraver.id), fusion]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: crimsonTears.id },
+        to: { id: lacrima.id },
+      });
+
+      expect(result.paths).toEqual([]);
+    });
+
+    it('never activates an on-field effect of a monster that stayed in the GY', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          send(engraver.id),
+          edge(engraver.id, tract.id, {
+            evidence:
+              'When this card is Normal Summoned: You can add 1 "Fiendsmith" Spell/Trap from your Deck to your hand.',
+          }),
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: crimsonTears.id },
+        to: { id: tract.id },
+      });
+
+      expect(result.paths).toEqual([]);
+    });
+
+    it('still activates the effect a monster has for being sent to the GY', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          send(engraver.id),
+          edge(engraver.id, tract.id, {
+            evidence:
+              'If this card is sent to the GY: You can add 1 "Fiendsmith" Spell/Trap from your Deck to your hand.',
+          }),
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: crimsonTears.id },
+        to: { id: tract.id },
+      });
+
+      expect(result.paths).toHaveLength(1);
+    });
+
+    it('never activates from the GY an effect of a sent Spell that is not a GY effect', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          send(tract.id),
+          edge(tract.id, engraver.id, {
+            evidence:
+              'Add 1 LIGHT Fiend monster from your Deck to your hand, then discard 1 card.',
+          }),
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: crimsonTears.id },
+        to: { id: engraver.id },
+      });
+
+      expect(result.paths).toEqual([]);
+    });
+  });
+
+  it('breaks a score tie in favor of the line that keeps the Normal Summon', async () => {
+    const tract = makeCard({
+      id: 60,
+      name: "Fiendsmith's Tract",
+      type: 'Spell Card',
+      frameType: 'spell',
+      race: 'Normal',
+    });
+    const plain = makeCard({
+      id: 61,
+      name: 'Plain Fiend',
+      race: 'Fiend',
+      attribute: 'LIGHT',
+      level: 4,
+      typeline: ['Fiend', 'Effect'],
+    });
+    const lurrie = makeCard({
+      id: 62,
+      name: 'Fabled Lurrie',
+      description: 'If this card is discarded to the GY: Special Summon it.',
+      race: 'Fiend',
+      attribute: 'LIGHT',
+      level: 1,
+      typeline: ['Fiend', 'Effect'],
+    });
+    const requiem = makeCard({
+      id: 63,
+      name: "Fiendsmith's Requiem",
+      type: 'Link Monster',
+      frameType: 'link',
+      race: 'Fiend',
+      attribute: 'LIGHT',
+      typeline: ['Fiend', 'Link', 'Effect'],
+      description: '1 LIGHT Fiend monster\nEffect.',
+    });
+    const search = (dstId: number) =>
+      edge(tract.id, dstId, {
+        kind: 'searches',
+        evidence:
+          'Add 1 LIGHT Fiend monster from your Deck to your hand, then discard 1 card.',
+        confidence: 0.7,
+      });
+    const useCase = new FindPaths({
+      repository: fakeRepository([tract, plain, lurrie, requiem]),
+      graphStore: fakeGraphStore([search(plain.id), search(lurrie.id)]),
+    });
+
+    const result = await useCase.execute({
+      from: { id: tract.id },
+      to: { id: requiem.id },
+    });
+
+    expect(result.paths.map((p) => p.steps[0]?.to.id)).toEqual([
+      lurrie.id,
+      plain.id,
+    ]);
+  });
+
+  describe('the hand and GY effects of cards already used', () => {
+    const gyFusion =
+      'You can banish this card from your GY; Fusion Summon 1 "Fiendsmith" Fusion Monster from your Extra Deck, using monsters from your hand or field.';
+    const tract = makeCard({
+      id: 50,
+      name: "Fiendsmith's Tract",
+      type: 'Spell Card',
+      frameType: 'spell',
+      race: 'Normal',
+    });
+    const lightFiend = (id: number, name: string, level: number) =>
+      makeCard({
+        id,
+        name,
+        race: 'Fiend',
+        attribute: 'LIGHT',
+        level,
+        typeline: ['Fiend', 'Effect'],
+      });
+    const searcher = lightFiend(51, 'Level 4 Searcher', 4);
+    const big = lightFiend(52, 'Level 6 Fiend', 6);
+    const lacrima = makeCard({
+      id: 53,
+      name: "Fiendsmith's Lacrima",
+      type: 'Fusion Monster',
+      frameType: 'fusion',
+      race: 'Fiend',
+      attribute: 'LIGHT',
+      level: 6,
+      typeline: ['Fiend', 'Fusion', 'Effect'],
+      description: '2 LIGHT Fiend monsters\nEffect.',
+    });
+    const cards = [tract, searcher, big, lacrima];
+    const search = (srcId: number, dstId: number) =>
+      edge(srcId, dstId, {
+        kind: 'searches',
+        evidence: 'Add 1 LIGHT Fiend monster from your Deck to your hand.',
+        confidence: 0.9,
+      });
+    const run = (fusionEvidence: string) =>
+      new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          search(tract.id, searcher.id),
+          search(searcher.id, big.id),
+          edge(tract.id, lacrima.id, {
+            kind: 'summons',
+            evidence: fusionEvidence,
+            confidence: 0.9,
+          }),
+        ]),
+      }).execute({ from: { id: tract.id }, to: { id: lacrima.id } });
+
+    it("activates a used Spell's GY effect later, with materials from the hand and field", async () => {
+      const result = await run(gyFusion);
+
+      expect(result.paths).toHaveLength(1);
+      expect(result.paths[0]?.steps.map((s) => [s.from.id, s.to.id])).toEqual([
+        [tract.id, searcher.id],
+        [searcher.id, big.id],
+        [tract.id, lacrima.id],
+      ]);
+      expect(result.paths[0]?.steps[2]?.materials).toEqual([
+        { id: searcher.id, name: searcher.name },
+        { id: big.id, name: big.name },
+      ]);
+    });
+
+    it('never re-activates an effect that is not activated from the GY', async () => {
+      const result = await run(
+        'Fusion Summon 1 "Fiendsmith" Fusion Monster from your Extra Deck, using monsters from your hand or field.',
+      );
+
+      expect(result.paths).toEqual([]);
+    });
   });
 
   describe('Extra Deck materials against the path board', () => {

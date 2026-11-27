@@ -1,3 +1,4 @@
+import { parseActivationCondition } from './activation-conditions.js';
 import type { Card } from './card.js';
 import { splitSentences } from './interaction-evidence.js';
 import {
@@ -6,6 +7,7 @@ import {
   matchesSpec,
   type OutgoingEffect,
   parseOutgoingEffects,
+  parseSendEffects,
   type TargetSpec,
 } from './outgoing-effects.js';
 import { parseRequirements } from './requirement-specs.js';
@@ -25,6 +27,7 @@ export const EDGE_KINDS = [
   'searches',
   'summons',
   'sets',
+  'sends',
   'material_for',
   'enables',
   'mentions',
@@ -58,8 +61,15 @@ export interface CardEdge {
  * v4: a search that starts its sentence with a capitalized `Add` (Fiendsmith's
  * Tract's `Add 1 LIGHT Fiend monster from your Deck to your hand`) is parsed,
  * so those cards gain `searches` edges.
+ *
+ * v5: a search/summon/set whose activation condition can never happen during
+ * your own combo (an opponent's attack or summon, a battle, the opponent's
+ * turn; see `parseActivationCondition`) is no longer an edge (Galactikuriboh).
+ *
+ * v6: a card sent from the Deck or Extra Deck to the GY (`parseSendEffects`,
+ * Lacrima the Crimson Tears) is a new `sends` edge.
  */
-export const EDGE_EXTRACTOR_VERSION = 4;
+export const EDGE_EXTRACTOR_VERSION = 6;
 
 /**
  * A structured spec matching more than this many cards is not materialized
@@ -254,10 +264,14 @@ interface InternalEdge extends CardEdge {
   specificity: number;
 }
 
-const OUTGOING_EDGE_KIND: Record<'search' | 'summon' | 'set', EdgeKind> = {
+const OUTGOING_EDGE_KIND: Record<
+  'search' | 'summon' | 'set' | 'send',
+  EdgeKind
+> = {
   search: 'searches',
   summon: 'summons',
   set: 'sets',
+  send: 'sends',
 };
 
 export interface ExtractEdgesOptions {
@@ -357,9 +371,17 @@ export function extractEdges(
   }
 
   for (const card of cards) {
-    for (const effect of parseOutgoingEffects(card)) {
+    for (const effect of [
+      ...parseOutgoingEffects(card),
+      ...parseSendEffects(card),
+    ]) {
+      if (parseActivationCondition(effect.sentence).impossible !== null) {
+        continue;
+      }
       const kind =
-        OUTGOING_EDGE_KIND[effect.action as 'search' | 'summon' | 'set'];
+        OUTGOING_EDGE_KIND[
+          effect.action as 'search' | 'summon' | 'set' | 'send'
+        ];
       processSpec(
         card.id,
         effect.spec,
@@ -415,6 +437,7 @@ export function extractEdges(
     searches: 0,
     summons: 0,
     sets: 0,
+    sends: 0,
     material_for: 0,
     enables: 0,
     mentions: 0,

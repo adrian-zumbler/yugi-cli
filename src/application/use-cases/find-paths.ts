@@ -1,5 +1,17 @@
+import {
+  type ActivationCondition,
+  conditionHolds,
+  parseActivationCondition,
+} from '../../domain/activation-conditions.js';
 import type { Card } from '../../domain/card.js';
 import type { CardEdge, EdgeKind } from '../../domain/card-edges.js';
+import {
+  activatesFromGy,
+  costPaysSelfFromHand,
+  costRemovesSelfFromField,
+  costSendsSelfToGy,
+  monsterActsFromGy,
+} from '../../domain/effect-costs.js';
 import {
   type MaterialRequirement,
   matchMaterials,
@@ -12,6 +24,12 @@ import {
   type OutgoingEffect,
 } from '../../domain/outgoing-effects.js';
 import { parseRequirements } from '../../domain/requirement-specs.js';
+import {
+  type GySummon,
+  gySummonOf,
+  type SelfSummon,
+  selfSummonOf,
+} from '../../domain/self-summon.js';
 import type { CardGraphStore } from '../ports/card-graph-store.js';
 import type { CardRepository } from '../ports/card-repository.js';
 import { encodeCatalogVersion } from './build-card-graph.js';
@@ -152,11 +170,31 @@ function versionLabel(encoded: string): string {
   return (JSON.parse(encoded) as { version: string }).version;
 }
 
-/** Score descending, then fewer steps, then the step destination ids in order. */
+/**
+ * The board each closed path leaves, kept beside the path (never in the
+ * public `CardPath` shape) for {@link rankPaths}' tie-break.
+ */
+const finalBoards = new WeakMap<CardPath, Board>();
+
+/**
+ * Score descending; on a tie, more monsters left on the field, then a line
+ * that still has its Normal Summon; then fewer steps, then the step
+ * destination ids in order.
+ */
 function rankPaths(paths: CardPath[]): CardPath[] {
   return [...paths].sort((x, y) => {
     if (x.score !== y.score) {
       return y.score - x.score;
+    }
+    const bx = finalBoards.get(x);
+    const by = finalBoards.get(y);
+    if (bx !== undefined && by !== undefined) {
+      if (bx.ids.length !== by.ids.length) {
+        return by.ids.length - bx.ids.length;
+      }
+      if (bx.normalSummonUsed !== by.normalSummonUsed) {
+        return bx.normalSummonUsed ? 1 : -1;
+      }
     }
     if (x.steps.length !== y.steps.length) {
       return x.steps.length - y.steps.length;
@@ -265,12 +303,98 @@ function isMonster(card: Card): boolean {
 interface Board {
   /** Ids of the monsters on the field, order irrelevant. */
   ids: number[];
+  /** Ids of the searched monsters that did not reach the field. */
+  hand: number[];
   /** The path's one Normal Summon is already spent. */
   normalSummonUsed: boolean;
+  /** The searched monster that took the Normal Summon, if any. */
+  normalSummoned: number | null;
+  /**
+   * Monsters the model only assumed on the field (the start card, the Normal
+   * Summon of a searched card): they may still be in hand instead, see
+   * {@link payFromHand}.
+   */
+  assumed: number[];
+  /** Spells/Traps of the path whose GY effect was already activated. */
+  gyUsed: number[];
+  /**
+   * Cards the path put in the GY: sent from the Deck, Tributed or discarded
+   * as a cost, or used as a non-Xyz material.
+   */
+  gy: number[];
 }
 
 function startingBoard(from: Card): Board {
-  return { ids: isMonster(from) ? [from.id] : [], normalSummonUsed: false };
+  return {
+    ids: isMonster(from) ? [from.id] : [],
+    hand: [],
+    normalSummonUsed: false,
+    normalSummoned: null,
+    assumed: isMonster(from) ? [from.id] : [],
+    gyUsed: [],
+    gy: [],
+  };
+}
+
+/** `board` with `ids` in the GY. */
+function bury(board: Board, ids: readonly number[]): Board {
+  const added = ids.filter((id) => !board.gy.includes(id));
+  return added.length === 0 ? board : { ...board, gy: [...board.gy, ...added] };
+}
+
+/** Xyz materials are attached, not sent to the GY. */
+function materialsReachGy(summoned: Card): boolean {
+  return !summoned.typeline.includes('Xyz');
+}
+
+/** `board` with `id` on the field (and no longer in hand or in the GY). */
+function place(board: Board, id: number): Board {
+  return {
+    ...board,
+    ids: board.ids.includes(id) ? board.ids : [...board.ids, id],
+    hand: board.hand.filter((h) => h !== id),
+    gy: board.gy.filter((g) => g !== id),
+  };
+}
+
+/**
+ * The board after a material summon: its materials leave the field and the
+ * hand, the summoned monster takes the field, the source pays its own field
+ * cost, and a GY-activated effect is spent.
+ */
+function summonWithMaterials(
+  board: Board,
+  kind: EdgeKind | 'generic',
+  materials: readonly { id: number }[],
+  src: Card,
+  dst: Card,
+  evidence: string,
+): Board {
+  const start = payFromHand(board, kind, src, evidence) ?? board;
+  const used = new Set(materials.map((m) => m.id));
+  const consumed: Board = bury(
+    {
+      ...start,
+      ids: start.ids.filter((id) => !used.has(id)),
+      hand: start.hand.filter((id) => !used.has(id)),
+    },
+    materialsReachGy(dst) ? [...used] : [],
+  );
+  return spendGyEffect(
+    payCost(place(consumed, dst.id), src, dst, evidence),
+    src,
+    evidence,
+  );
+}
+
+/**
+ * A Spell/Trap that activates an effect from the GY (`You can banish this
+ * card from your GY; ...`) can do so once per path.
+ */
+function spendGyEffect(board: Board, src: Card, evidence: string): Board {
+  return !isMonster(src) && activatesFromGy(evidence)
+    ? { ...board, gyUsed: [...board.gyUsed, src.id] }
+    : board;
 }
 
 /**
@@ -278,35 +402,211 @@ function startingBoard(from: Card): Board {
  * field; a `searches` puts a Main Deck monster of Level 4 or lower there once
  * per path (the Normal Summon), while a higher-Level one stays in hand; a
  * `material_for` consumes its source and puts its destination there; every
- * other kind leaves the board as it was.
+ * other kind leaves the board as it was. An effect whose cost takes its own
+ * card off the field (`You can Tribute this card; ...`) also removes the
+ * source, see {@link payCost}.
  */
 function advanceBoard(
   board: Board,
   kind: EdgeKind | 'generic',
   src: Card,
   dst: Card,
+  evidence: string,
+  cards: Map<number, Card>,
 ): Board {
-  const add = (ids: number[]) =>
-    ids.includes(dst.id) ? ids : [...ids, dst.id];
+  const start = payFromHand(board, kind, src, evidence) ?? board;
+  return spendGyEffect(
+    payCost(
+      transition(start, kind, src, dst, evidence, cards),
+      src,
+      dst,
+      evidence,
+    ),
+    src,
+    evidence,
+  );
+}
+
+/** Edge kinds whose evidence is the source's own effect, with its own trigger. */
+const CONDITIONAL_KINDS = new Set<EdgeKind | 'generic'>([
+  'searches',
+  'summons',
+  'sets',
+  'sends',
+]);
+
+/**
+ * The board an effect is activated from, its hand cost already paid. An
+ * effect that pays its own card from the hand (see
+ * {@link costPaysSelfFromHand}) needs that card in hand: one the model only
+ * assumed on the field was in hand all along (a Normal Summon it spent is
+ * free again), one an effect put on the field cannot activate it (`null`),
+ * and one the path never placed is taken to be in hand. Either way the card
+ * is gone afterwards. Any other effect is activated from `board` as it is.
+ */
+function payFromHand(
+  board: Board,
+  kind: EdgeKind | 'generic',
+  src: Card,
+  evidence: string,
+): Board | null {
+  if (!CONDITIONAL_KINDS.has(kind) || !costPaysSelfFromHand(evidence)) {
+    return board;
+  }
+  if (board.ids.includes(src.id) && !board.assumed.includes(src.id)) {
+    return null;
+  }
+  return {
+    ...bury(board, costSendsSelfToGy(evidence) ? [src.id] : []),
+    ids: board.ids.filter((id) => id !== src.id),
+    hand: board.hand.filter((id) => id !== src.id),
+    assumed: board.assumed.filter((id) => id !== src.id),
+    normalSummonUsed:
+      board.normalSummoned === src.id ? false : board.normalSummonUsed,
+    normalSummoned:
+      board.normalSummoned === src.id ? null : board.normalSummoned,
+  };
+}
+
+/** A search that also discards (`..., then discard 1 card`), Fiendsmith's Tract. */
+const DISCARD_PATTERN = /\bdiscard\b/i;
+const selfSummonCache = new Map<number, SelfSummon | null>();
+
+/**
+ * Whether a searched `dst` puts itself on the field without the Normal
+ * Summon: it Special Summons itself from the hand, or the same effect
+ * discards it and its discard trigger summons it; either way its own
+ * condition must hold on `board`.
+ */
+function summonsItself(
+  board: Board,
+  dst: Card,
+  evidence: string,
+  cards: Map<number, Card>,
+): boolean {
+  let self = selfSummonCache.get(dst.id);
+  if (self === undefined) {
+    self = selfSummonOf(dst);
+    selfSummonCache.set(dst.id, self);
+  }
+  if (self === null) {
+    return false;
+  }
+  if (self.trigger === 'discard' && !DISCARD_PATTERN.test(evidence)) {
+    return false;
+  }
+  return conditionHolds(
+    self.condition,
+    board.ids.map((id) => cards.get(id) as Card),
+    dst,
+  );
+}
+
+const gySummonCache = new Map<number, GySummon | null>();
+
+/**
+ * The board after `card`, just sent to the GY, Special Summons itself from
+ * there (Fiendsmith Engraver): its condition must hold on the field and its
+ * cost, if any, takes another matching monster of the path's GY away.
+ * Unchanged when it cannot, so the card stays in the GY.
+ */
+function revive(board: Board, card: Card, cards: Map<number, Card>): Board {
+  let revival = gySummonCache.get(card.id);
+  if (revival === undefined) {
+    revival = gySummonOf(card);
+    gySummonCache.set(card.id, revival);
+  }
+  if (
+    revival === null ||
+    !conditionHolds(
+      revival.condition,
+      board.ids.map((id) => cards.get(id) as Card),
+      card,
+    )
+  ) {
+    return board;
+  }
+  const cost = revival.cost;
+  if (cost === null) {
+    return place(board, card.id);
+  }
+  const paid = board.gy.find((id) => {
+    const other = cards.get(id);
+    return (
+      id !== card.id &&
+      other !== undefined &&
+      isMonster(other) &&
+      matchesSpec(other, cost)
+    );
+  });
+  return paid === undefined
+    ? board
+    : place({ ...board, gy: board.gy.filter((id) => id !== paid) }, card.id);
+}
+
+/**
+ * The board once the step's own cost is paid: a source that Tributes, banishes,
+ * or sends itself from the field as the cost of the effect leaves the board.
+ */
+function payCost(board: Board, src: Card, dst: Card, evidence: string): Board {
+  if (src.id === dst.id || !costRemovesSelfFromField(evidence)) {
+    return board;
+  }
+  return {
+    ...bury(board, costSendsSelfToGy(evidence) ? [src.id] : []),
+    ids: board.ids.filter((id) => id !== src.id),
+  };
+}
+
+function transition(
+  board: Board,
+  kind: EdgeKind | 'generic',
+  src: Card,
+  dst: Card,
+  evidence: string,
+  cards: Map<number, Card>,
+): Board {
   switch (kind) {
     case 'summons':
-      return isMonster(dst) ? { ...board, ids: add(board.ids) } : board;
-    case 'searches':
+      return isMonster(dst) ? place(board, dst.id) : board;
+    case 'searches': {
       if (
-        board.normalSummonUsed ||
         !isMonster(dst) ||
-        dst.level === null ||
-        dst.level > NORMAL_SUMMON_MAX_LEVEL ||
         EXTRA_DECK_WORDS.some((word) => dst.typeline.includes(word))
       ) {
         return board;
       }
-      return { ids: add(board.ids), normalSummonUsed: true };
-    case 'material_for':
+      if (summonsItself(board, dst, evidence, cards)) {
+        return place(board, dst.id);
+      }
+      if (
+        board.normalSummonUsed ||
+        dst.level === null ||
+        dst.level > NORMAL_SUMMON_MAX_LEVEL
+      ) {
+        // Searched but not summoned: it stays in hand for a later effect
+        // that takes materials from the hand.
+        return board.hand.includes(dst.id)
+          ? board
+          : { ...board, hand: [...board.hand, dst.id] };
+      }
       return {
-        ...board,
-        ids: add(board.ids.filter((id) => id !== src.id)),
+        ...place(board, dst.id),
+        normalSummonUsed: true,
+        normalSummoned: dst.id,
+        assumed: [...board.assumed, dst.id],
       };
+    }
+    case 'sends':
+      return revive(bury(board, [dst.id]), dst, cards);
+    case 'material_for':
+      return place(
+        bury(
+          { ...board, ids: board.ids.filter((id) => id !== src.id) },
+          materialsReachGy(dst) ? [src.id] : [],
+        ),
+        dst.id,
+      );
     default:
       return board;
   }
@@ -347,6 +647,14 @@ function boardMaterialSummon(
   e: CardEdge,
   dst: Card,
 ): MaterialRequirement | null {
+  if (e.kind === 'material_for') {
+    // A stored edge from the destination's own material line names one
+    // fragment; summoning it still takes the whole line from the board.
+    const requirement = parseMaterialRequirement(dst);
+    return requirement !== null && requirement.line === e.evidence
+      ? requirement
+      : null;
+  }
   if (e.kind !== 'summons') {
     return null;
   }
@@ -359,6 +667,24 @@ function boardMaterialSummon(
     return null;
   }
   return parseMaterialRequirement(dst);
+}
+
+/** A material summon that may also take its materials from the hand. */
+const HAND_MATERIAL_PATTERN =
+  /\bfrom your hand\b|\bhand or field\b|\bhand and\/or field\b/i;
+
+/** A trigger clause the parser cannot classify keeps the step, at this cost. */
+const UNRECOGNIZED_CONDITION_FACTOR = 0.8;
+const conditionCache = new Map<string, ActivationCondition>();
+
+/** {@link parseActivationCondition}, memoized per evidence sentence. */
+function conditionOf(evidence: string): ActivationCondition {
+  let condition = conditionCache.get(evidence);
+  if (condition === undefined) {
+    condition = parseActivationCondition(evidence);
+    conditionCache.set(evidence, condition);
+  }
+  return condition;
 }
 
 /**
@@ -375,34 +701,81 @@ function storedStep(
   board: Board,
   cards: Map<number, Card>,
 ): { step: PathStep; board: Board } | null {
+  if (e.kind === 'material_for' && !board.ids.includes(src.id)) {
+    // A material must be on the field: a card still in hand (or never put
+    // there by the path) cannot be used for the destination's summon.
+    return null;
+  }
+  if (activatesFromGy(e.evidence) && board.gyUsed.includes(src.id)) {
+    return null;
+  }
+  if (
+    board.gy.includes(src.id) &&
+    CONDITIONAL_KINDS.has(e.kind) &&
+    !(isMonster(src)
+      ? monsterActsFromGy(e.evidence)
+      : activatesFromGy(e.evidence))
+  ) {
+    // A card the path left in the GY acts only from there: a Spell/Trap
+    // through a GY effect, a monster through an effect about being in, or
+    // sent to, the GY.
+    return null;
+  }
+  const activation = payFromHand(board, e.kind, src, e.evidence);
+  if (activation === null) {
+    return null;
+  }
+  let confidence = e.confidence;
+  if (CONDITIONAL_KINDS.has(e.kind)) {
+    const condition = conditionOf(e.evidence);
+    const onBoard = activation.ids.map((id) => cards.get(id) as Card);
+    if (!conditionHolds(condition, onBoard, src)) {
+      return null;
+    }
+    if (condition.unrecognized !== null) {
+      // Rounded so a penalized step prints as 0.72, not 0.7200000000000001.
+      confidence =
+        Math.round(confidence * UNRECOGNIZED_CONDITION_FACTOR * 1000) / 1000;
+    }
+  }
   const step: PathStep = {
     from: { id: src.id, name: src.name },
     to: { id: dst.id, name: dst.name },
     kind: e.kind,
-    confidence: e.confidence,
+    confidence,
     evidence: e.evidence,
   };
   const requirement = boardMaterialSummon(e, dst);
   if (requirement === null) {
-    return { step, board: advanceBoard(board, e.kind, src, dst) };
+    return {
+      step,
+      board: advanceBoard(board, e.kind, src, dst, e.evidence, cards),
+    };
   }
+  const pool =
+    e.kind === 'summons' && HAND_MATERIAL_PATTERN.test(e.evidence)
+      ? [...activation.ids, ...activation.hand]
+      : activation.ids;
   const match = matchMaterials(
-    board.ids.map((id) => cards.get(id) as Card),
+    pool.map((id) => cards.get(id) as Card),
     requirement,
   );
   if (match === null) {
     return null;
   }
-  const used = new Set(match.materials.map((m) => m.id));
   return {
     step: {
       ...step,
       materials: match.materials.map((m) => ({ id: m.id, name: m.name })),
     },
-    board: {
-      ...board,
-      ids: [...board.ids.filter((id) => !used.has(id)), dst.id],
-    },
+    board: summonWithMaterials(
+      board,
+      e.kind,
+      match.materials,
+      src,
+      dst,
+      e.evidence,
+    ),
   };
 }
 
@@ -478,6 +851,38 @@ function topPerLength(paths: CardPath[], limit: number): CardPath[] {
 }
 
 /**
+ * The board after an already-taken step, with the same transition the search
+ * applied: a step naming its `materials` (a material summon, or a generic
+ * final step) consumes them; any other step goes through `advanceBoard`.
+ */
+function replayStep(
+  board: Board,
+  step: PathStep,
+  cards: Map<number, Card>,
+): Board {
+  const src = cards.get(step.from.id) as Card;
+  const dst = cards.get(step.to.id) as Card;
+  if (step.materials) {
+    return summonWithMaterials(
+      board,
+      step.kind,
+      step.materials,
+      src,
+      dst,
+      step.evidence,
+    );
+  }
+  return advanceBoard(
+    board,
+    step.kind as EdgeKind | 'generic',
+    src,
+    dst,
+    step.evidence,
+    cards,
+  );
+}
+
+/**
  * A partial for the last segment of a via search: the combined prefix's steps
  * and score, every card it already used, and the board its steps built,
  * replayed with the same transition the search itself applies.
@@ -490,21 +895,7 @@ function seedFromPrefix(
 ): Partial {
   let board = startingBoard(from);
   for (const step of prefix.steps) {
-    if (step.kind === 'summons' && step.materials) {
-      // A material summon (see `storedStep`): its materials leave the board.
-      const used = new Set(step.materials.map((m) => m.id));
-      board = {
-        ...board,
-        ids: [...board.ids.filter((id) => !used.has(id)), step.to.id],
-      };
-      continue;
-    }
-    board = advanceBoard(
-      board,
-      step.kind as EdgeKind | 'generic',
-      cards.get(step.from.id) as Card,
-      cards.get(step.to.id) as Card,
-    );
+    board = replayStep(board, step, cards);
   }
   return {
     currentId: waypoint.id,
@@ -699,15 +1090,47 @@ export class FindPaths {
     const paths: CardPath[] = [];
     let explored = 0;
 
+    /**
+     * Spells/Traps the path already used whose GY effect is still unspent:
+     * besides its current card, a partial may also act from these.
+     */
+    const gySources = (partial: Partial): number[] =>
+      [...partial.visited].filter((id) => {
+        const card = cards.get(id);
+        return (
+          id !== partial.currentId &&
+          card !== undefined &&
+          !isMonster(card) &&
+          !partial.board.gyUsed.includes(id)
+        );
+      });
+    /** An edge from the current card, or a GY-activated one from a used Spell/Trap. */
+    const usableFrom = (partial: Partial, e: CardEdge): boolean =>
+      e.srcId === partial.currentId || activatesFromGy(e.evidence);
+
     /** Records the best final step into `to` from `partial`, if any. */
     const close = (partial: Partial): void => {
       const src = cards.get(partial.currentId) as Card;
       const final = pickFinalStep(
-        (closers.get(partial.currentId) ?? []).flatMap(
-          (e) => storedStep(e, src, to, partial.board, cards)?.step ?? [],
+        [partial.currentId, ...gySources(partial)].flatMap((srcId) =>
+          (closers.get(srcId) ?? []).flatMap((e) =>
+            usableFrom(partial, e)
+              ? (storedStep(
+                  e,
+                  cards.get(srcId) as Card,
+                  to,
+                  partial.board,
+                  cards,
+                )?.step ?? [])
+              : [],
+          ),
         ),
         materialRequirement === null
-          ? matchGenericRequirement(src, to, targetSpecs, minConfidence)
+          ? // A card the path left in the GY is not the one the target's
+            // own cost or condition clause is checked against.
+            partial.board.gy.includes(src.id)
+            ? null
+            : matchGenericRequirement(src, to, targetSpecs, minConfidence)
           : matchMaterialRequirement(
               src,
               partial.board.ids.map((id) => cards.get(id) as Card),
@@ -717,10 +1140,12 @@ export class FindPaths {
             ),
       );
       if (final) {
-        paths.push({
+        const path: CardPath = {
           score: partial.score * final.confidence,
           steps: [...partial.steps, final],
-        });
+        };
+        finalBoards.set(path, replayStep(partial.board, final, cards));
+        paths.push(path);
       }
     };
 
@@ -773,7 +1198,7 @@ export class FindPaths {
     while (frontier.length > 0) {
       const edges = (
         await graphStore.outgoing([
-          ...new Set(frontier.map((p) => p.currentId)),
+          ...new Set(frontier.flatMap((p) => [p.currentId, ...gySources(p)])),
         ])
       ).filter((e) => e.confidence >= minConfidence);
       const missing = [
@@ -793,13 +1218,20 @@ export class FindPaths {
 
       const next: Partial[] = [];
       for (const partial of frontier) {
-        const src = cards.get(partial.currentId) as Card;
+        const gy = new Set(gySources(partial));
         close(partial);
         for (const e of edges) {
           // Edges into `to` were already folded into the final step above.
-          if (e.srcId !== partial.currentId || e.dstId === to.id) {
+          if (
+            e.dstId === to.id ||
+            !(
+              e.srcId === partial.currentId ||
+              (gy.has(e.srcId) && usableFrom(partial, e))
+            )
+          ) {
             continue;
           }
+          const src = cards.get(e.srcId) as Card;
           if (!passesFormat(cards.get(e.dstId) as Card, format)) {
             continue;
           }
@@ -814,7 +1246,7 @@ export class FindPaths {
           const expanded: Partial = {
             currentId: e.dstId,
             steps: [...partial.steps, taken.step],
-            score: partial.score * e.confidence,
+            score: partial.score * taken.step.confidence,
             visited: new Set([...partial.visited, e.dstId]),
             board: taken.board,
           };

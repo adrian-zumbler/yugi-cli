@@ -8,12 +8,15 @@ import type { NumericRange, SearchQuery } from './search-query.js';
  * requirement spec (`parseRequirements`, `requirement-specs.ts`), what it
  * demands the source card have: `material` (an Extra Deck material line or an
  * in-text material/cost clause) or `condition` (a "you control" clause). A
- * requirement effect always has `from: []` (it names no zone).
+ * requirement effect always has `from: []` (it names no zone). `send` (a
+ * card sent from the Deck or Extra Deck to the GY) comes only from
+ * `parseSendEffects`, never from `parseOutgoingEffects`.
  */
 export type OutgoingAction =
   | 'search'
   | 'summon'
   | 'set'
+  | 'send'
   | 'material'
   | 'condition';
 
@@ -201,6 +204,11 @@ const SEARCH_PATTERN = new RegExp(
 const SUMMON_VERB_PATTERN = '(?:Special|Fusion|Synchro|Xyz|Link|Ritual) Summon';
 const SUMMON_PATTERN = new RegExp(
   `\\b${SUMMON_VERB_PATTERN}\\s+${COUNT_PATTERN}\\s+(.+?)\\s+from\\s+(?:your|their)\\s+(${ZONE_LIST_PATTERN})`,
+  'g',
+);
+// `send 1 "Fiendsmith" card from your Deck to the GY`: a tutor to the GY.
+const SEND_PATTERN = new RegExp(
+  `\\b[Ss]end\\s+${COUNT_PATTERN}\\s+(.+?)\\s+from\\s+(?:your|their)\\s+(${ZONE_LIST_PATTERN})\\s+to\\s+the\\s+(?:GY|Graveyard)\\b`,
   'g',
 );
 const SET_PATTERN = new RegExp(
@@ -545,6 +553,22 @@ export function parseOutgoingEffects(card: Card): OutgoingEffect[] {
     effects.push(...collectMatches(sentence, SET_PATTERN, 'set'));
   }
   return effects;
+}
+
+/**
+ * Parses `card`'s description for sentences that send another card from the
+ * Deck or Extra Deck to the GY (`send 1 "Fiendsmith" card from your Deck to
+ * the GY`, Lacrima the Crimson Tears), each as a `send` effect. A send from
+ * only the hand or the field is a cost, not a way to reach a chosen card, so
+ * it is not returned. Kept apart from {@link parseOutgoingEffects} so the
+ * callers that group effects by search/summon/set are unaffected.
+ */
+export function parseSendEffects(card: Card): OutgoingEffect[] {
+  return splitSentences(card.description)
+    .flatMap((sentence) => collectMatches(sentence, SEND_PATTERN, 'send'))
+    .filter((effect) =>
+      effect.from.some((zone) => zone === 'Deck' || zone === 'Extra Deck'),
+    );
 }
 
 /**

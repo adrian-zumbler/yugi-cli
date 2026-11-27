@@ -237,6 +237,7 @@ export const outgoingActionSchema: z.ZodType<OutgoingAction> = z.enum([
   'search',
   'summon',
   'set',
+  'send',
   'material',
   'condition',
 ]);

@@ -19,15 +19,15 @@ Objective: make `FindPaths` lines playable from a real hand: model costs, activa
 
 | ID | Specs | Route | Status | Commit |
 |---|---|---|---|---|
-| T1 | S1 | inline | done (uncommitted: commit denied) | |
-| T2 | S2 | inline | done (uncommitted); "CT #1 hacia Requiem" pending T5 | |
-| T3 | S3, S4 | inline | done (uncommitted); the direct Lurrie line needs T4 (hand) | |
-| T4 | S5 | inline | done (uncommitted) | |
-| T5 | S6 | inline | done (uncommitted) | |
-| T6 | S7 | inline | done (uncommitted) | |
-| T7 | S8 | inline | done (uncommitted) | |
-| T8 | S9 | inline | done (uncommitted) | |
-| T9 | S10 | inline | done (uncommitted); verified, 1 blocker fixed | |
+| T1 | S1 | inline | done | acb903b |
+| T2 | S2 | inline | done | acb903b |
+| T3 | S3, S4 | inline | done | acb903b |
+| T4 | S5 | inline | done | acb903b |
+| T5 | S6 | inline | done | acb903b |
+| T6 | S7 | inline | done | acb903b |
+| T7 | S8 | inline | done | acb903b |
+| T8 | S9 | inline | done | acb903b |
+| T9 | S10 | inline | done | acb903b |
 
 Route evidence: one sequential dependency chain over `find-paths.ts`/domain parsers; no independent parallel units, so no writer trigger.
 
@@ -47,3 +47,4 @@ Route evidence: one sequential dependency chain over `find-paths.ts`/domain pars
 - L12 T8: RED `never activates a discard cost from a card an effect put on the field`, `never uses a card that paid itself from the hand as a material, and gives the Normal Summon back`, `checks a hand effect condition without counting its own card on the field` (+4 `costPaysSelfFromHand`) → GREEN with `payFromHand` and `Board.assumed`/`normalSummoned`; `pnpm test` 61 files / 783 tests.
 - L13 T9: RED `parseSendEffects` (2), `sends` edge (1), `gySummonOf` (4), FindPaths `cards sent to the GY` (2 of 3) → GREEN: `send` action, `sends` kind, extractor v6, `Board.gy`, `revive`. Also `If this card is Normal or Special Summoned` is now a neutral trigger (RED/GREEN in activation-conditions.test.ts; it cost Lacrima the Crimson Tears 20%). `pnpm test` 61 files / 795 tests; `pnpm lint` and `pnpm typecheck` clean (5 CSS warnings in the user's untracked `docs/index.html`). Differential on the real catalog (14,642 cards): every non-`sends` edge of v6 is byte-identical to v5 (245,420 rows, `cmp`); v6 adds 17,252 `sends` edges from 278 cards (262,672 total). Real lines: Requiem → Lacrima the Crimson Tears → (sends) Fiendsmith Engraver → Fiendsmith's Lacrima [CT + Engraver] 0.567; Tract → X → Requiem → CT → Engraver → Tract (GY) Fusion → Lacrima 0.357 with `--via Requiem --via "Lacrima the Crimson Tears"`; the Grimro-as-material line is gone. Remaining approximations found: Highness Archfiend's GY banish cost and Extra Deck lock-out are not modeled (its Tract → Lacrima line still ranks #1), and middle `--via` segments start from the waypoint alone.
 - L14 independent verifier (Risk item 3): S9 holds; S10 spec case holds; shared consumers (deck roles, FindInteractions, MCP enums, web render) show no regression from `sends`; `sends` precision ~97% on ~105 of 280 source groups read. Blocker: a monster left in the GY still used its on-field effects (`path "Chronomaly Tuspa Rocket" "Chronomaly City Babylon" --max-steps 2` → 0.810 through Nebra Disk's Normal Summon trigger). One correction batch: RED `never activates an on-field effect of a monster that stayed in the GY` → GREEN with `monsterActsFromGy`; the no-material-line generic check skips a GY card. `pnpm check` 61 files / 799 tests. Recheck limited to the blocker: the Chronomaly probe returns 0 paths; Requiem → CT → Engraver → Lacrima still 0.567; Tract → Lurrie → Requiem → CT → Engraver → Tract (GY) → Lacrima 0.357. Verifier's non-blocking findings, not fixed (follow-ups): `sends` false positives from six "would ... instead" replacement effects (476 edges, 2.8%) and an unhonoured `except a Level 5 monster`; `revive` runs before the source's own Tribute reaches the GY (conservative); middle `--via` segments start from a fresh board; a discard trigger (Fabled Marcosia) leaves the discarded card usable as material; module-level caches survive a catalog sync in a long-lived MCP process. Not checked by the verifier: base-vs-tree `deck` output differential, live MCP/web, `gySummonOf` precision catalog-wide.
+- L15 (2026-11-26, user): "haz commit de todo y mete a main todo esto no importa". T1-T9 committed as `acb903b`; tooling and design docs as `975ee05`; `main` fast-forwarded to it (no remote, nothing pushed). Native review: consent prompt left unanswered (neither `granted` nor `declined` was selected), no review started; delivery followed the user's instruction.

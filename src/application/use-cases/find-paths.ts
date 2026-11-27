@@ -318,24 +318,92 @@ function advanceBoard(
  * produces two near-duplicate paths.
  */
 function pickFinalStep(
-  src: Card,
-  to: Card,
-  stored: CardEdge[],
+  stored: PathStep[],
   generic: PathStep | null,
 ): PathStep | null {
   let best = generic;
-  for (const e of stored) {
-    if (best === null || e.confidence > best.confidence) {
-      best = {
-        from: { id: src.id, name: src.name },
-        to: { id: to.id, name: to.name },
-        kind: e.kind,
-        confidence: e.confidence,
-        evidence: e.evidence,
-      };
+  for (const step of stored) {
+    if (best === null || step.confidence > best.confidence) {
+      best = step;
     }
   }
   return best;
+}
+
+/** `Fusion Summon 1 ...`: an effect that summons an Extra Deck monster with its materials. */
+const MATERIAL_SUMMON_PATTERN =
+  /\b(?:Fusion|Synchro|Xyz|Link) Summon (?:\d|up to)/;
+/** Material sources the board does not model: these effects keep the old, unchecked step. */
+const OFF_BOARD_MATERIAL_PATTERN = /\b(?:Deck|GY|Graveyard|banished)\b/;
+
+/**
+ * The material line a `summons` edge must satisfy from the board: set when its
+ * evidence is a Fusion/Synchro/Xyz/Link Summon effect whose materials come
+ * from the hand or field (Fiendsmith's Tract), `null` otherwise. Effects that
+ * take materials from the Deck, GY, or banishment (Branded Fusion, Fiendsmith's
+ * Sequence) are not checked, since the board does not model those zones.
+ */
+function boardMaterialSummon(
+  e: CardEdge,
+  dst: Card,
+): MaterialRequirement | null {
+  if (e.kind !== 'summons') {
+    return null;
+  }
+  const verb = MATERIAL_SUMMON_PATTERN.exec(e.evidence);
+  if (verb === null) {
+    return null;
+  }
+  const source = e.evidence.slice(verb.index).replace(/\bExtra Deck\b/g, '');
+  if (OFF_BOARD_MATERIAL_PATTERN.test(source)) {
+    return null;
+  }
+  return parseMaterialRequirement(dst);
+}
+
+/**
+ * One stored edge as a path step from `board`, with the board it leaves.
+ * A Fusion/Synchro/Xyz/Link Summon effect (see {@link boardMaterialSummon})
+ * needs distinct board monsters covering the destination's material line:
+ * the step names them and they leave the board for the summoned monster;
+ * `null` when the board cannot cover it, so the step is never taken.
+ */
+function storedStep(
+  e: CardEdge,
+  src: Card,
+  dst: Card,
+  board: Board,
+  cards: Map<number, Card>,
+): { step: PathStep; board: Board } | null {
+  const step: PathStep = {
+    from: { id: src.id, name: src.name },
+    to: { id: dst.id, name: dst.name },
+    kind: e.kind,
+    confidence: e.confidence,
+    evidence: e.evidence,
+  };
+  const requirement = boardMaterialSummon(e, dst);
+  if (requirement === null) {
+    return { step, board: advanceBoard(board, e.kind, src, dst) };
+  }
+  const match = matchMaterials(
+    board.ids.map((id) => cards.get(id) as Card),
+    requirement,
+  );
+  if (match === null) {
+    return null;
+  }
+  const used = new Set(match.materials.map((m) => m.id));
+  return {
+    step: {
+      ...step,
+      materials: match.materials.map((m) => ({ id: m.id, name: m.name })),
+    },
+    board: {
+      ...board,
+      ids: [...board.ids.filter((id) => !used.has(id)), dst.id],
+    },
+  };
 }
 
 function passesFormat(card: Card, format: string | undefined): boolean {
@@ -422,6 +490,15 @@ function seedFromPrefix(
 ): Partial {
   let board = startingBoard(from);
   for (const step of prefix.steps) {
+    if (step.kind === 'summons' && step.materials) {
+      // A material summon (see `storedStep`): its materials leave the board.
+      const used = new Set(step.materials.map((m) => m.id));
+      board = {
+        ...board,
+        ids: [...board.ids.filter((id) => !used.has(id)), step.to.id],
+      };
+      continue;
+    }
     board = advanceBoard(
       board,
       step.kind as EdgeKind | 'generic',
@@ -626,9 +703,9 @@ export class FindPaths {
     const close = (partial: Partial): void => {
       const src = cards.get(partial.currentId) as Card;
       const final = pickFinalStep(
-        src,
-        to,
-        closers.get(partial.currentId) ?? [],
+        (closers.get(partial.currentId) ?? []).flatMap(
+          (e) => storedStep(e, src, to, partial.board, cards)?.step ?? [],
+        ),
         materialRequirement === null
           ? matchGenericRequirement(src, to, targetSpecs, minConfidence)
           : matchMaterialRequirement(
@@ -730,21 +807,16 @@ export class FindPaths {
             continue;
           }
           const dst = cards.get(e.dstId) as Card;
+          const taken = storedStep(e, src, dst, partial.board, cards);
+          if (taken === null) {
+            continue;
+          }
           const expanded: Partial = {
             currentId: e.dstId,
-            steps: [
-              ...partial.steps,
-              {
-                from: { id: src.id, name: src.name },
-                to: { id: dst.id, name: dst.name },
-                kind: e.kind,
-                confidence: e.confidence,
-                evidence: e.evidence,
-              },
-            ],
+            steps: [...partial.steps, taken.step],
             score: partial.score * e.confidence,
             visited: new Set([...partial.visited, e.dstId]),
-            board: advanceBoard(partial.board, e.kind, src, dst),
+            board: taken.board,
           };
           if (!canComplete(expanded)) {
             continue;

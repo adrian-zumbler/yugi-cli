@@ -469,6 +469,17 @@ dependencies).
   `searches` adds a Main Deck monster of Level <= 4 once per path (the Normal
   Summon; higher Levels stay in hand); `material_for` adds its destination and
   removes its source; `enables`/`mentions`/`sets` change nothing.
+- Material summon effects: a stored `summons` edge whose evidence is a
+  `Fusion|Synchro|Xyz|Link Summon <count>` effect taking materials from the
+  hand or field (Fiendsmith's Tract) is checked at query time by `storedStep`,
+  both when expanding and as a final step: `matchMaterials(board,
+  parseMaterialRequirement(dst))` must succeed, the step gets `materials`, and
+  those monsters leave the board for the summoned one; otherwise the edge is
+  never taken. Effects naming a Deck, GY, or banished material source (Branded
+  Fusion, Fiendsmith's Sequence) stay unchecked, since the board does not model
+  those zones; the hand is not modeled either, so hand-only materials fail
+  closed. `seedFromPrefix` replays the same consumption for `--via`. The
+  stored graph is unchanged (no extractor bump).
 - Full-material rule: when `parseMaterialRequirement(to)`
   (`domain/material-requirements.ts`, sharing `splitMaterialLine` with
   `parseRequirements` so line detection never diverges) is non-null, the

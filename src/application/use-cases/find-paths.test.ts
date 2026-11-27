@@ -439,6 +439,117 @@ describe('FindPaths', () => {
     expect(result.paths).toEqual([]);
   });
 
+  describe('Fusion/Synchro/Xyz/Link Summon effects consume board materials', () => {
+    const fusionSentence =
+      'You can banish this card from your GY; Fusion Summon 1 "Fiendsmith" Fusion Monster from your Extra Deck, using monsters from your hand or field.';
+    const tract = makeCard({
+      id: 10,
+      name: "Fiendsmith's Tract",
+      type: 'Spell Card',
+      frameType: 'spell',
+      race: 'Normal',
+    });
+    const lightFiend = (id: number, name: string) =>
+      makeCard({
+        id,
+        name,
+        race: 'Fiend',
+        attribute: 'LIGHT',
+        level: 4,
+        typeline: ['Fiend', 'Effect'],
+      });
+    const engraver = lightFiend(11, 'Fiendsmith Engraver');
+    const crimsonTears = lightFiend(12, 'Lacrima the Crimson Tears');
+    const lacrima = makeCard({
+      id: 13,
+      name: "Fiendsmith's Lacrima",
+      type: 'Fusion Monster',
+      frameType: 'fusion',
+      race: 'Fiend',
+      attribute: 'LIGHT',
+      level: 6,
+      typeline: ['Fiend', 'Fusion', 'Effect'],
+      description:
+        '2 LIGHT Fiend monsters\nMonsters your opponent controls lose 600 ATK.',
+    });
+    const requiem = makeCard({
+      id: 14,
+      name: "Fiendsmith's Requiem",
+      type: 'Link Monster',
+      frameType: 'link',
+      race: 'Fiend',
+      attribute: 'LIGHT',
+      typeline: ['Fiend', 'Link', 'Effect'],
+      description: '1 LIGHT Fiend monster\nYou can Tribute this card.',
+    });
+    const cards = [tract, engraver, crimsonTears, lacrima, requiem];
+    const fusionEdge = (srcId: number) =>
+      edge(srcId, lacrima.id, {
+        kind: 'summons',
+        evidence: fusionSentence,
+        confidence: 0.9,
+      });
+
+    it('never closes a path with a Fusion Summon whose materials are not on the board', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([fusionEdge(tract.id)]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: tract.id },
+        to: { id: lacrima.id },
+      });
+
+      expect(result.paths).toEqual([]);
+    });
+
+    it('never expands a Fusion Summon whose materials are not on the board', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([fusionEdge(tract.id)]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: tract.id },
+        to: { id: requiem.id },
+      });
+
+      expect(result.paths).toEqual([]);
+    });
+
+    it('uses a Fusion Summon once the board covers the material line, naming and consuming the materials', async () => {
+      const useCase = new FindPaths({
+        repository: fakeRepository(cards),
+        graphStore: fakeGraphStore([
+          edge(engraver.id, crimsonTears.id, {
+            kind: 'summons',
+            confidence: 0.9,
+          }),
+          fusionEdge(crimsonTears.id),
+        ]),
+      });
+
+      const result = await useCase.execute({
+        from: { id: engraver.id },
+        to: { id: lacrima.id },
+      });
+
+      expect(result.paths).toHaveLength(1);
+      expect(result.paths[0]?.steps.at(-1)).toEqual({
+        from: { id: crimsonTears.id, name: crimsonTears.name },
+        to: { id: lacrima.id, name: lacrima.name },
+        kind: 'summons',
+        confidence: 0.9,
+        evidence: fusionSentence,
+        materials: [
+          { id: engraver.id, name: engraver.name },
+          { id: crimsonTears.id, name: crimsonTears.name },
+        ],
+      });
+    });
+  });
+
   it('finds the Diabellstar to Cyberse Contract Witch golden lines over the extracted fixture graph', async () => {
     const edges = extractEdges(fixtureCards).edges;
     const useCase = new FindPaths({

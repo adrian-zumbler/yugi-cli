@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-21T00:00:00Z",
+  "title": "Design System: yugi-cli",
+  "extensions": {
+    "colorMeta": {
+      "ground-black": { "role": "neutral", "displayName": "Ground Black", "canonical": "#000000", "tonalRamp": ["#0a0a0a", "#1c1c1c", "#2e2e2e", "#444444", "#606060", "#808080", "#a8a8a8", "#d4d4d4"] },
+      "terminal-surface": { "role": "neutral", "displayName": "Terminal Surface", "canonical": "#0A0A0A", "tonalRamp": ["#0a0a0a", "#1c1c1c", "#2e2e2e", "#444444", "#606060", "#808080", "#a8a8a8", "#d4d4d4"] },
+      "hairline-grey": { "role": "neutral", "displayName": "Hairline Grey", "canonical": "#333333", "tonalRamp": ["#0a0a0a", "#1c1c1c", "#2e2e2e", "#444444", "#606060", "#808080", "#a8a8a8", "#d4d4d4"] },
+      "text-white": { "role": "primary", "displayName": "Text White", "canonical": "#EDEDED", "tonalRamp": ["#0a0a0a", "#1c1c1c", "#2e2e2e", "#444444", "#606060", "#808080", "#a8a8a8", "#ededed"] },
+      "text-muted": { "role": "neutral", "displayName": "Text Muted", "canonical": "#A1A1A1", "tonalRamp": ["#0a0a0a", "#1c1c1c", "#2e2e2e", "#444444", "#606060", "#808080", "#a1a1a1", "#d4d4d4"] },
+      "text-dim": { "role": "neutral", "displayName": "Text Dim", "canonical": "#8A8A8A", "tonalRamp": ["#0a0a0a", "#1c1c1c", "#2e2e2e", "#444444", "#606060", "#8a8a8a", "#a8a8a8", "#d4d4d4"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The single hero headline." },
+      "headline": { "displayName": "Headline", "purpose": "Section titles." },
+      "title": { "displayName": "Title", "purpose": "Purpose-column headings." },
+      "body": { "displayName": "Body", "purpose": "Command descriptions and prose." },
+      "lede": { "displayName": "Lede", "purpose": "Hero supporting sentence, #A1A1A1." },
+      "command-title": { "displayName": "Command Title", "purpose": "Command names in mono." },
+      "terminal": { "displayName": "Terminal", "purpose": "Commands and real tool output." },
+      "label": { "displayName": "Label", "purpose": "Terminal bar titles and the Copy control." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "hover-ease", "value": "150ms ease-out", "purpose": "Color, background and border-color on hover and focus." },
+      { "name": "caret-blink", "value": "1.1s steps(1) infinite", "purpose": "Hero terminal caret; disabled under prefers-reduced-motion." },
+      { "name": "copied-hold", "value": "2000ms", "purpose": "Copy control reads Copied before reverting." }
+    ],
+    "breakpoints": [
+      { "name": "md", "value": "860px" },
+      { "name": "sm", "value": "600px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "custom",
+      "refersTo": "button-primary",
+      "description": "White-on-black action that inverts on hover.",
+      "html": "<a class=\"ds-btn\" href=\"#\">Build from source</a>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:6px;font-family:\"Schibsted Grotesk\",sans-serif;font-size:15px;font-weight:500;border:1px solid #EDEDED;background:#EDEDED;color:#000;text-decoration:none;transition:background 150ms ease-out,color 150ms ease-out,border-color 150ms ease-out}.ds-btn:hover{background:#000;color:#EDEDED}.ds-btn:focus-visible{outline:2px solid #EDEDED;outline-offset:3px;border-radius:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "custom",
+      "refersTo": "button-ghost",
+      "description": "Outlined secondary action.",
+      "html": "<a class=\"ds-btn-ghost\" href=\"#\">Register with Claude Code</a>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:6px;font-family:\"Schibsted Grotesk\",sans-serif;font-size:15px;font-weight:500;border:1px solid #333;background:transparent;color:#EDEDED;text-decoration:none;transition:border-color 150ms ease-out}.ds-btn-ghost:hover{border-color:#EDEDED}.ds-btn-ghost:focus-visible{outline:2px solid #EDEDED;outline-offset:3px;border-radius:2px}"
+    },
+    {
+      "name": "Terminal Frame",
+      "kind": "card",
+      "refersTo": "terminal-frame",
+      "description": "Real tool output in a hairline frame with a title bar and Copy control.",
+      "html": "<figure class=\"ds-term\"><div class=\"ds-term-bar\"><span>search</span><button class=\"ds-copy\" type=\"button\">Copy</button></div><pre><span class=\"ds-cmd\">yugi-cli search \"ritual monster\" --limit 3</span>\n81560239  Mitsurugi Ritual — Spell Card · Ritual\n36350300  High Ritual Art — Spell Card · Ritual</pre></figure>",
+      "css": ".ds-term{margin:0;background:#0A0A0A;border:1px solid #333;border-radius:6px;overflow:hidden;text-align:left;font-family:\"Spline Sans Mono\",monospace}.ds-term-bar{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #333;font-size:12px;color:#8A8A8A}.ds-term pre{margin:0;padding:18px 20px;overflow-x:auto;font-size:13.5px;line-height:1.7;color:#A1A1A1;font-variant-numeric:tabular-nums}.ds-cmd{color:#EDEDED}.ds-cmd::before{content:\"$ \";color:#8A8A8A}"
+    },
+    {
+      "name": "Copy Control",
+      "kind": "button",
+      "refersTo": "copy-control",
+      "description": "Text-only copy button that reads Copied for two seconds.",
+      "html": "<button class=\"ds-copy\" type=\"button\">Copy</button>",
+      "css": ".ds-copy{appearance:none;border:1px solid transparent;background:transparent;color:#8A8A8A;font-family:\"Spline Sans Mono\",monospace;font-size:12px;padding:4px 8px;border-radius:4px;cursor:pointer;transition:color 150ms ease-out,border-color 150ms ease-out}.ds-copy:hover{color:#EDEDED;border-color:#333}.ds-copy:focus-visible{outline:2px solid #EDEDED;outline-offset:3px}"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "top-bar",
+      "description": "Sticky 64px bar with mono wordmark and anchor links over a hairline.",
+      "html": "<header class=\"ds-top\"><a class=\"ds-brand\" href=\"#\">yugi-cli</a><nav class=\"ds-nav\"><a href=\"#\">Commands</a><a href=\"#\">MCP</a><a href=\"#\">Get started</a></nav></header>",
+      "css": ".ds-top{height:64px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:0 24px;background:rgba(0,0,0,.8);backdrop-filter:saturate(180%) blur(8px);border-bottom:1px solid #333}.ds-brand{font-family:\"Spline Sans Mono\",monospace;font-weight:500;font-size:15px;letter-spacing:-.01em;color:#EDEDED;text-decoration:none}.ds-nav{display:flex;gap:28px;font-family:\"Schibsted Grotesk\",sans-serif;font-size:14px}.ds-nav a{color:#A1A1A1;text-decoration:none;padding:6px 0;transition:color 150ms ease-out}.ds-nav a:hover{color:#EDEDED}"
+    },
+    {
+      "name": "MCP Tool List",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Two-column definition list with hairline rows.",
+      "html": "<dl class=\"ds-tools\"><dt>search_cards</dt><dd>Full-text query plus structured filters.</dd><dt>get_card</dt><dd>One card by id or exact name.</dd></dl>",
+      "css": ".ds-tools{margin:0;display:grid;grid-template-columns:max-content 1fr;column-gap:32px;border-top:1px solid #333;font-family:\"Schibsted Grotesk\",sans-serif;font-size:15px}.ds-tools dt,.ds-tools dd{padding:12px 0;border-bottom:1px solid #333}.ds-tools dt{font-family:\"Spline Sans Mono\",monospace;font-size:14px;color:#EDEDED}.ds-tools dd{margin:0;color:#A1A1A1}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Plain Terminal",
+    "overview": "The developer-tool landing played straight: pure black ground, white type, one cool grey scale, no accent hue. The product's own terminal output is the only picture; there is no illustration, no raster, no icon. Credibility comes from real command output set in mono, not from decoration. The user chose the category standard with Vercel as the craft bar, and the build holds to it.\n\nDensity is calm and editorial: a 1080px column, 88px section rhythm, hairlines instead of boxes. Hierarchy is carried by size, weight (600 for headings, 400 for reading) and a three-step grey ladder. Motion is nearly absent: 150ms ease-out color changes on hover, a blinking caret in the hero terminal, a two-second \"Copied\" confirmation.",
+    "keyCharacteristics": [
+      "Monochrome: black, near-black, hairline grey, three text greys. No hue anywhere.",
+      "Two faces: Schibsted Grotesk for every word, Spline Sans Mono for commands and output.",
+      "1px #333 hairlines divide sections, columns, rows; they replace cards.",
+      "6px radius only on buttons and terminal frames; 4px on the small copy control.",
+      "Real output as proof; the hero terminal is the memorable moment."
+    ],
+    "rules": [
+      { "name": "The No Hue Rule", "body": "No accent color exists. Emphasis is white against grey, never a tint. A new accent requires a new world decision, not a local addition.", "section": "colors" },
+      { "name": "The Grey Ladder Rule", "body": "Text uses exactly three steps: white for what to read first, #A1A1A1 for explanation, #8A8A8A for metadata. Do not add a fourth grey for text; #8A8A8A is the floor for legible text on black.", "section": "colors" },
+      { "name": "The Two Voices Rule", "body": "Prose is Schibsted Grotesk; anything the user could type or the tool prints is Spline Sans Mono. Inline code is mono at 0.92em.", "section": "typography" },
+      { "name": "The Flat Rule", "body": "Surfaces are flat at rest and on hover. Hover changes color or border color, never lift or glow.", "section": "elevation" },
+      { "name": "The Two Radii Rule", "body": "Controls and terminals use 6px; the nested small control uses 4px. Do not give text blocks, columns or sections a radius.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do keep the palette to #000, #0A0A0A, #333 and the three text greys (#EDEDED, #A1A1A1, #8A8A8A).",
+      "Do show real captured tool output in terminals and give every block a Copy control.",
+      "Do divide content with 1px #333 hairlines instead of cards, boxes or tiles.",
+      "Do use 150ms ease-out for hover and focus, and honor prefers-reduced-motion.",
+      "Do keep primary actions white-on-black with an inverting hover, with a 44px target height.",
+      "Do set commands, output, parameter names and tool names in Spline Sans Mono."
+    ],
+    "donts": [
+      "Don't add an accent hue, gradient, glow, or drop shadow; depth is one tonal step and hairlines.",
+      "Don't add icons, illustrations or decorative imagery; the product output is the picture.",
+      "Don't wrap features in identical rounded cards or icon tiles.",
+      "Don't mock a terminal with invented text; every line must come from the tool.",
+      "Don't use Geist or a system display face; Schibsted Grotesk and Spline Sans Mono are the pair.",
+      "Don't add entrance animations or any motion beyond hover, the caret and the Copied confirmation.",
+      "Don't set text below #8A8A8A on black."
+    ]
+  }
+}

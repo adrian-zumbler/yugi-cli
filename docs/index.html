@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="yugi-cli mirrors the Yu-Gi-Oh! card catalog locally and answers questions about it from the terminal and from AI agents over MCP: full-text search, multilingual questions, evidence-backed card interactions.">
+<title>yugi-cli: local Yu-Gi-Oh! card catalog for terminals and AI agents</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --bg: #000000;
+    --fg: #EDEDED;
+    --muted: #A1A1A1;
+    --dim: #8A8A8A;
+    --line: #333333;
+    --surface: #0A0A0A;
+    --sans: "Schibsted Grotesk", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: "Spline Sans Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --max: 1080px;
+    --gutter: 24px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: var(--fg); color: var(--bg); }
+  :focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 2px; }
+  a { color: inherit; text-decoration: none; }
+  p { margin: 0; }
+  code { font-family: var(--mono); font-size: 0.92em; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 10px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  .wrap {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+  }
+
+  /* Top bar */
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: saturate(180%) blur(8px);
+    -webkit-backdrop-filter: saturate(180%) blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .top .wrap {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .brand { font-family: var(--mono); font-weight: 500; font-size: 15px; letter-spacing: -0.01em; }
+  .nav { display: flex; gap: 28px; font-size: 14px; color: var(--muted); }
+  .nav a { transition: color 150ms ease-out; padding: 6px 0; }
+  .nav a:hover { color: var(--fg); }
+
+  /* Hero */
+  .hero {
+    padding-top: 88px;
+    padding-bottom: 56px;
+    text-align: center;
+    display: grid;
+    justify-items: center;
+    gap: 28px;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(36px, 5.2vw, 56px);
+    line-height: 1.08;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    max-width: 34ch;
+    text-wrap: balance;
+  }
+  .nowrap { white-space: nowrap; }
+  .lede {
+    font-size: 18px;
+    line-height: 1.55;
+    color: var(--muted);
+    max-width: 56ch;
+    text-wrap: pretty;
+  }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 20px;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 500;
+    border: 1px solid var(--fg);
+    background: var(--fg);
+    color: var(--bg);
+    transition: background 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out;
+  }
+  .btn:hover { background: var(--bg); color: var(--fg); }
+  .btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+  .btn.ghost:hover { border-color: var(--fg); }
+
+  /* Terminal frame */
+  .term {
+    width: 100%;
+    max-width: 840px;
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    text-align: left;
+  }
+  .term-bar {
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--dim);
+  }
+  .term pre {
+    margin: 0;
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .term .cmd { color: var(--fg); }
+  .term .cmd::before { content: "$ "; color: var(--dim); }
+  .term .caret {
+    display: inline-block;
+    width: 7px;
+    height: 1.1em;
+    vertical-align: text-bottom;
+    background: var(--fg);
+    margin-left: 2px;
+    animation: blink 1.1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .term .caret { animation: none; } }
+  .copy {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--dim);
+    font: inherit;
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: color 150ms ease-out, border-color 150ms ease-out;
+  }
+  .copy:hover { color: var(--fg); border-color: var(--line); }
+  .copy[data-state="copied"] { color: var(--fg); }
+
+  /* Sections */
+  section { border-top: 1px solid var(--line); padding-top: 88px; padding-bottom: 88px; }
+  .section-head { display: grid; gap: 12px; max-width: 60ch; margin-bottom: 48px; }
+  h2 { margin: 0; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }
+  .section-head p { color: var(--muted); font-size: 17px; }
+
+  /* Purpose: three columns divided by hairlines */
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--line);
+  }
+  .cols > div {
+    padding: 28px 28px 28px 0;
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    min-width: 0;
+  }
+  .cols > div:nth-child(even) { padding-left: 28px; border-left: 1px solid var(--line); }
+  .cols > div:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .cols h3 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+  .cols p { color: var(--muted); font-size: 15px; line-height: 1.6; }
+
+  /* Commands */
+  .commands { display: grid; gap: 0; }
+  .command {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding-top: 40px;
+    padding-bottom: 40px;
+    border-top: 1px solid var(--line);
+  }
+  .command:first-child { border-top: 0; padding-top: 0; }
+  .command .info { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 12px 48px; align-content: start; min-width: 0; }
+  .command .info h3 { grid-column: 1 / -1; }
+  .command .info .what { grid-column: 1; }
+  .command .info .how { grid-column: 2; grid-row: 2; }
+  .command h3 { margin: 0; font-family: var(--mono); font-weight: 500; font-size: 20px; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  .command h3 span { color: var(--dim); }
+  .command .what { font-size: 16px; }
+  .command .how { font-size: 14.5px; color: var(--muted); line-height: 1.6; }
+  .command .how code { color: var(--fg); }
+  .command .term { max-width: none; align-self: start; }
+  .command .term pre { font-size: 13px; }
+
+  /* MCP tools */
+  .tools {
+    margin: 0;
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    column-gap: 32px;
+    row-gap: 0;
+    border-top: 1px solid var(--line);
+    font-size: 15px;
+  }
+  .tools dt, .tools dd { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .tools dt { font-family: var(--mono); font-size: 14px; }
+  .tools dd { margin: 0; color: var(--muted); min-width: 0; }
+
+  /* Steps */
+  .steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 32px; counter-reset: step; max-width: 840px; }
+  .steps li { display: grid; grid-template-columns: 40px 1fr; gap: 16px; }
+  .steps li::before {
+    counter-increment: step;
+    content: counter(step);
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--dim);
+    padding-top: 3px;
+  }
+  .steps li > div { display: grid; gap: 12px; min-width: 0; }
+  .steps p { color: var(--muted); font-size: 15px; max-width: 60ch; }
+  .steps .term { max-width: none; }
+
+  /* Footer */
+  footer { border-top: 1px solid var(--line); }
+  footer .wrap {
+    padding-top: 32px;
+    padding-bottom: 32px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    font-size: 13px;
+    color: var(--dim);
+  }
+  footer span { white-space: nowrap; }
+
+  @media (max-width: 860px) {
+    .command { gap: 20px; }
+    .command .info { grid-template-columns: 1fr; }
+    .command .info .what { grid-column: 1; }
+    .command .info .how { grid-column: 1; grid-row: auto; }
+    .cols { grid-template-columns: 1fr; }
+    .cols > div { padding: 24px 0 24px 0; }
+    .cols > div:nth-child(even) { padding-left: 0; border-left: 0; }
+    .cols > div + div { border-top: 1px solid var(--line); }
+  }
+  @media (max-width: 600px) {
+    .hero { padding-top: 72px; padding-bottom: 48px; gap: 22px; }
+    .lede { font-size: 16px; }
+    section { padding-top: 64px; padding-bottom: 64px; }
+    h2 { font-size: 26px; }
+    .nav { gap: 18px; }
+    .nav a:not(:last-child) { display: none; }
+    .tools { grid-template-columns: 1fr; }
+    .tools dt { padding-bottom: 2px; border-bottom: 0; }
+    .tools dd { padding-top: 0; }
+    .term pre, .command .term pre { font-size: 12.5px; padding: 14px 16px; }
+    .hero .term pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .steps li { grid-template-columns: 28px 1fr; gap: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">yugi-cli</a>
+    <nav class="nav" aria-label="Page">
+      <a href="#commands">Commands</a>
+      <a href="#mcp">MCP</a>
+      <a href="#get-started">Get started</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="wrap hero">
+    <h1>A local <span class="nowrap">Yu-Gi-Oh!</span> card catalog for your terminal and your AI agent.</h1>
+    <p class="lede">All 14,618 YGOPRODeck cards mirrored into SQLite, with full-text search, multilingual questions, and card interactions proven by the card text itself. CLI and MCP server, same core. No API key.</p>
+    <div class="actions">
+      <a class="btn" href="#get-started">Build from source</a>
+      <a class="btn ghost" href="#mcp">Register with Claude Code</a>
+    </div>
+    <figure class="term">
+      <div class="term-bar"><span>yugi-cli</span><button class="copy" type="button" data-copy='yugi-cli question "Dame las cartas que puedan buscar un ritual level 8 a la mano" --limit 3'>Copy</button></div>
+      <pre><span class="cmd">yugi-cli question "Dame las cartas que puedan buscar un ritual level 8 a la mano" --limit 3</span>
+1. 60369732  Final Ritual of the Ancients — Spell Card · Ritual  (score 0.0320, vector #1, text #4)
+2. 81756897  Zera Ritual — Spell Card · Ritual  (score 0.0320, vector #4, text #1)
+3. 96420087  Contract with the Dark Master — Spell Card · Ritual  (score 0.0305, vector #5, text #6)
+<span class="cmd"></span><span class="caret" aria-hidden="true"></span></pre>
+    </figure>
+  </div>
+
+  <section id="purpose">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>What it is for</h2>
+        <p>Four jobs, one local database. Nothing leaves your machine after the first sync and model download.</p>
+      </div>
+      <div class="cols">
+        <div>
+          <h3>Find the card you half remember</h3>
+          <p>Describe what it does, in English or Spanish, and get ranked candidates. Then read the exact card text with one more command.</p>
+        </div>
+        <div>
+          <h3>Prove an interaction, not guess it</h3>
+          <p>For any card, list the cards that search it, summon it, fit its Level window or satisfy its material line, each with the sentence that proves it.</p>
+        </div>
+        <div>
+          <h3>Search a combo line between two cards</h3>
+          <p>A bounded search over the extracted interaction graph returns candidate paths, each step with its confidence and the quoted sentence behind it.</p>
+        </div>
+        <div>
+          <h3>Give your agent the same tools</h3>
+          <p>Nine typed MCP tools call the same use cases as the CLI, so Claude Code or Codex can chain search, lookup, interactions and paths without inventing effects.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="commands">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Commands</h2>
+        <p>In the order you will reach for them. Every command takes <code>--json</code>, exits 0 on success and 1 on error, and prints errors as one line on stderr.</p>
+      </div>
+      <div class="commands">
+
+        <article class="command">
+          <div class="info">
+            <h3>question <span>&lt;text&gt;</span></h3>
+            <p class="what">Answers a natural-language question about the catalog. Spanish works against the English card text because the embedding model is multilingual.</p>
+            <p class="how">Hybrid retrieval: a local vector index and a full-text query, fused by rank. <code>vector #</code> and <code>text #</code> show where each leg ranked the card. Phrasing close to real card wording works best; Spanish jargon absent from English card text can miss cards.</p>
+          </div>
+          <figure class="term">
+            <div class="term-bar"><span>question</span><button class="copy" type="button" data-copy='yugi-cli question "cards that add a Level 8 Ritual Monster from the deck to the hand" --type "Spell Card" --limit 4'>Copy</button></div>
+            <pre><span class="cmd">yugi-cli question "cards that add a Level 8 Ritual Monster from the deck to the hand" --type "Spell Card" --limit 4</span>
+1. 81756897  Zera Ritual — Spell Card · Ritual  (score 0.0266, vector #38, text #1)
+2. 81560239  Mitsurugi Ritual — Spell Card · Ritual  (score 0.0265, vector #4, text #32)
+3. 20071842  Heavy Interlock — Spell Card · Ritual  (score 0.0262, vector #13, text #20)
+4. 36350300  High Ritual Art — Spell Card · Ritual  (score 0.0249, vector #7, text #40)</pre>
+          </figure>
+        </article>
+
+        <article class="command">
+          <div class="info">
+            <h3>search <span>[terms...]</span></h3>
+            <p class="what">Exact, BM25-ranked full-text search over name, text, archetype, race and type, combined with structured filters. Use it when you know the wording.</p>
+            <p class="how">Filters for type, frame, race, attribute, archetype, Level, ATK, DEF, Link, Scale, format and banlist. Ranges read <code>8-</code> or <code>2000-3000</code>; a quoted argument is a phrase; a trailing <code>*</code> is a prefix.</p>
+          </div>
+          <figure class="term">
+            <div class="term-bar"><span>search</span><button class="copy" type="button" data-copy='yugi-cli search "ritual monster" hand --type "Spell Card" --limit 3'>Copy</button></div>
+            <pre><span class="cmd">yugi-cli search "ritual monster" hand --type "Spell Card" --limit 3</span>
+81560239  Mitsurugi Ritual — Spell Card · Ritual
+46159582  Gishki Aquamirror — Spell Card · Ritual
+36350300  High Ritual Art — Spell Card · Ritual
+Showing 1-3 of 86</pre>
+          </figure>
+        </article>
+
+        <article class="command">
+          <div class="info">
+            <h3>interactions <span>&lt;id|name&gt;</span></h3>
+            <p class="what">Lists the cards that interact with one card and quotes the sentence that proves each hit. Seven groups, always in the same order.</p>
+            <p class="how">Quoted references, satisfied properties (attribute, race, Level window, Extra Deck frame), and what the card itself searches, summons, sets or requires, parsed from its own text. Unresolved specs are listed, never dropped; truncated groups say so.</p>
+          </div>
+          <figure class="term">
+            <div class="term-bar"><span>interactions</span><button class="copy" type="button" data-copy='yugi-cli interactions "Dark Magician" --limit 2'>Copy</button></div>
+            <pre><span class="cmd">yugi-cli interactions "Dark Magician" --limit 2</span>
+Interactions for Dark Magician (46986420)
+
+== mentioned_by_name (2/62) ==
+Apprentice Illusion Magician (30603688) · Effect Monster · Spellcaster · DARK · Level 6
+  evidence: If this card is Normal or Special Summoned: You can add 1 "Dark Magician" from your Deck to your hand.
+
+== enabled_by_properties (2/873) ==
+  truncated: totals are a lower bound (500-candidate pool reached)
+Dark Magician of Destruction (59400890) · Fusion Monster · Spellcaster · DARK · Level 8
+  evidence: Must be either Fusion Summoned, or Special Summoned (from your Extra Deck) during the turn a Spell Card or effect is activated, by banishing 1 Level 6 or higher DARK Spellcaster monster you control as material.</pre>
+          </figure>
+        </article>
+
+        <article class="command">
+          <div class="info">
+            <h3>graph</h3>
+            <p class="what">Extracts a directed interaction graph from every card's text into SQLite, so <code>path</code> can search combo lines between two cards.</p>
+            <p class="how">Each edge has a kind (<code>searches</code>, <code>summons</code>, <code>sets</code>, <code>material_for</code>, <code>enables</code>, <code>mentions</code>), its evidence sentence and a confidence from 1.0 for an exact name down to 0.3 for a bare mention.</p>
+          </div>
+          <figure class="term">
+            <div class="term-bar"><span>graph</span><button class="copy" type="button" data-copy="yugi-cli graph">Copy</button></div>
+            <pre><span class="cmd">yugi-cli graph</span>
+Built graph: 14618 cards, 237261 edges in 2.7s
+edges: searches 41024 · summons 64362 · sets 738 · material_for 109870 · enables 17879 · mentions 3388
+coverage: 10812 cards (74.0%) with outgoing edges, 11664 (79.8%) with incoming
+skipped: 1572 broad specs (&gt; 500 matches), 2939 unresolved specs</pre>
+          </figure>
+        </article>
+
+        <article class="command">
+          <div class="info">
+            <h3>path <span>&lt;from&gt; &lt;to&gt;</span></h3>
+            <p class="what">Finds candidate lines from one card to another over the stored graph, each step carrying its kind, confidence and the sentence that justifies it.</p>
+            <p class="how">Bounded forward search: at most <code>--max-steps</code> edges (default 4), steps below <code>--min-confidence</code> dropped (default 0.5), score is the product of step confidences. <code>--format tcg</code> keeps every card legal. Results are lines for a human to verify, not a ruling.</p>
+          </div>
+          <figure class="term">
+            <div class="term-bar"><span>path</span><button class="copy" type="button" data-copy='yugi-cli path "Apprentice Illusion Magician" "Dark Magician of Destruction" --limit 3'>Copy</button></div>
+            <pre><span class="cmd">yugi-cli path "Apprentice Illusion Magician" "Dark Magician of Destruction" --limit 3</span>
+Paths from Apprentice Illusion Magician (30603688) to Dark Magician of Destruction (59400890): 3 found
+
+#1 score 1.000 (2 steps)
+  1. Apprentice Illusion Magician --(searches 1)--&gt; Dark Magician: "If this card is Normal or Special Summoned: You can add 1 "Dark Magician" from your Deck to your hand."
+  2. Dark Magician --(material_for 1)--&gt; Dark Magician of Destruction: ""Dark Magician" + 1 LIGHT or DARK monster"
+
+#2 score 0.700 (1 step)
+  1. Apprentice Illusion Magician --(generic 0.7)--&gt; Dark Magician of Destruction: ""Dark Magician" + 1 LIGHT or DARK monster"
+
+#3 score 0.700 (3 steps)
+  1. Apprentice Illusion Magician --(searches 1)--&gt; Dark Magician: "If this card is Normal or Special Summoned: You can add 1 "Dark Magician" from your Deck to your hand."
+  2. Dark Magician --(material_for 1)--&gt; Dark Magician the Knight of Dragon Magic: ""Dark Magician" + 1 Level 7 or higher Dragon or Warrior monster"
+  3. Dark Magician the Knight of Dragon Magic --(generic 0.7)--&gt; Dark Magician of Destruction: ""Dark Magician" + 1 LIGHT or DARK monster"
+
+truncated: the search hit a bound, so better paths may exist</pre>
+          </figure>
+        </article>
+
+        <article class="command">
+          <div class="info">
+            <h3>sync <span>·</span> index <span>·</span> status</h3>
+            <p class="what">The local catalog. One request mirrors every card into <code>~/.yugi-cli/cards.db</code>; indexing embeds them with a local ONNX model on CPU, with no key and no network after the one-time model download.</p>
+            <p class="how">Both skip work when nothing changed and accept <code>--force</code>. A failed download leaves the previous catalog intact. Database about 84 MB with the vector index and graph; model 144 MB, cached once.</p>
+          </div>
+          <figure class="term">
+            <div class="term-bar"><span>status</span><button class="copy" type="button" data-copy="yugi-cli status">Copy</button></div>
+            <pre><span class="cmd">yugi-cli status</span>
+remote: 147.37 (2026-10-16 16:01:51)
+local: 147.37 (2026-10-16 16:01:51), 14618 cards
+state: up-to-date
+index: multilingual-e5-small, 14618 vectors (catalog 147.37)</pre>
+          </figure>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <section id="mcp">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Use it from an AI agent</h2>
+        <p><code>yugi-cli mcp</code> runs a Model Context Protocol server over stdio. Every command becomes a typed tool with JSON input and output schemas, backed by the same use case. Errors come back as an <code>isError</code> result with the message the CLI prints, never a stack trace.</p>
+      </div>
+      <figure class="term" style="margin-bottom: 40px;">
+        <div class="term-bar"><span>register</span><button class="copy" type="button" data-copy="claude mcp add yugi-cli -- node /absolute/path/to/yugi-cli/dist/main.js mcp">Copy</button></div>
+        <pre><span class="cmd">claude mcp add yugi-cli -- node /absolute/path/to/yugi-cli/dist/main.js mcp</span></pre>
+      </figure>
+      <figure class="term" style="margin-bottom: 40px;">
+        <div class="term-bar"><span>~/.codex/config.toml</span><button class="copy" type="button" data-copy='[mcp_servers.yugi-cli]
+command = "node"
+args = ["/absolute/path/to/yugi-cli/dist/main.js", "mcp"]'>Copy</button></div>
+        <pre>[mcp_servers.yugi-cli]
+command = "node"
+args = ["/absolute/path/to/yugi-cli/dist/main.js", "mcp"]</pre>
+      </figure>
+      <dl class="tools">
+        <dt>catalog_status</dt><dd>Remote and local catalog versions, sync state, vector index status.</dd>
+        <dt>catalog_sync</dt><dd>Download the catalog; skipped when already current.</dd>
+        <dt>catalog_index</dt><dd>Build the vector index; reports progress when the client asks for it.</dd>
+        <dt>search_cards</dt><dd>Full-text query plus structured filters.</dd>
+        <dt>get_card</dt><dd>One card by id or exact name.</dd>
+        <dt>ask_question</dt><dd>Hybrid semantic retrieval with filters.</dd>
+        <dt>card_interactions</dt><dd>The seven evidence groups for one card.</dd>
+        <dt>catalog_graph</dt><dd>Build the interaction graph; idempotent.</dd>
+        <dt>card_paths</dt><dd>Candidate lines from one card to another over the graph.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="get-started">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Get started</h2>
+        <p>Five commands from a clone to a working question. Node 22 or newer and pnpm 10.</p>
+      </div>
+      <ol class="steps">
+        <li><div>
+          <p>Build from source.</p>
+          <figure class="term"><div class="term-bar"><span>build</span><button class="copy" type="button" data-copy="pnpm install &amp;&amp; pnpm build">Copy</button></div><pre><span class="cmd">pnpm install &amp;&amp; pnpm build</span></pre></figure>
+        </div></li>
+        <li><div>
+          <p>Mirror the catalog. About 25 MB, a few seconds.</p>
+          <figure class="term"><div class="term-bar"><span>sync</span><button class="copy" type="button" data-copy="yugi-cli sync">Copy</button></div><pre><span class="cmd">yugi-cli sync</span>
+Catalog 147.37 (2026-10-16 16:01:51): synced 14618 cards in 4.3s</pre></figure>
+        </div></li>
+        <li><div>
+          <p>Build the vector index. A few minutes on CPU the first time; needed only by <code>question</code> and <code>ask_question</code>.</p>
+          <figure class="term"><div class="term-bar"><span>index</span><button class="copy" type="button" data-copy="yugi-cli index">Copy</button></div><pre><span class="cmd">yugi-cli index</span>
+Indexed 14618 cards with multilingual-e5-small (384 dims) in 186.8s</pre></figure>
+        </div></li>
+        <li><div>
+          <p>Build the interaction graph. Seconds; needed only by <code>path</code> and <code>card_paths</code>.</p>
+          <figure class="term"><div class="term-bar"><span>graph</span><button class="copy" type="button" data-copy="yugi-cli graph">Copy</button></div><pre><span class="cmd">yugi-cli graph</span>
+Built graph: 14618 cards, 237261 edges in 2.7s</pre></figure>
+        </div></li>
+        <li><div>
+          <p>Ask.</p>
+          <figure class="term"><div class="term-bar"><span>question</span><button class="copy" type="button" data-copy='yugi-cli question "negar la invocación de un monstruo y destruirlo" --type "Trap Card"'>Copy</button></div><pre><span class="cmd">yugi-cli question "negar la invocación de un monstruo y destruirlo" --type "Trap Card"</span></pre></figure>
+        </div></li>
+      </ol>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>yugi-cli 0.1.0</span>
+    <span>MIT license</span>
+    <span>TypeScript, Node 22, SQLite</span>
+    <span>Card data from YGOPRODeck</span>
+    <span>Next: .ydk deck files</span>
+  </div>
+</footer>
+
+<script>
+  (() => {
+    const buttons = document.querySelectorAll('.copy[data-copy]');
+    const done = (button) => {
+      button.textContent = 'Copied';
+      button.setAttribute('data-state', 'copied');
+      clearTimeout(button._t);
+      button._t = setTimeout(() => {
+        button.textContent = 'Copy';
+        button.removeAttribute('data-state');
+      }, 2000);
+    };
+    const fallback = (text, button) => {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try {
+        document.execCommand('copy');
+        done(button);
+      } catch {
+        button.textContent = 'Select and copy';
+      }
+      document.body.removeChild(area);
+    };
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const text = button.getAttribute('data-copy');
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(text).then(() => done(button), () => fallback(text, button));
+        } else {
+          fallback(text, button);
+        }
+      });
+    }
+  })();
+</script>
+</body>
+</html>

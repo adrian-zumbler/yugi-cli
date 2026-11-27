@@ -12,6 +12,8 @@
       "!**/dist",
       "!**/node_modules",
       "!pnpm-lock.yaml",
+      "!.claude/skills/impeccable",
+      "!.impeccable",
       "!src/**/fixtures/*.html"
     ]
   },

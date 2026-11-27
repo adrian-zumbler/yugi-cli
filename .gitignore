@@ -5,3 +5,9 @@ coverage/
 *.db-journal
 .DS_Store
 .atl/
+
+# Impeccable machine-local files
+.claude/settings.local.json
+.impeccable/config.local.json
+.impeccable/review/
+.impeccable/mocks/
